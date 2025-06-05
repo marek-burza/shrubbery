@@ -1,0 +1,604 @@
+_target_: shrubbery.main.NumeraiRunner
+notes: Drawdown vs Sharpe
+numerai_model_id: against
+version: latest
+feature_set_name: small  # fncv3_features
+retrain: false
+extra_training_targets: 2
+data_preprocessors:
+  - _target_: shrubbery.data.augmentation.numeric_eras
+    _partial_: true
+  - _target_: shrubbery.data.augmentation.numerai_keep_ids
+    _partial_: true
+  # - _target_: shrubbery.adversarial_validation.adversarial_downsampling
+  #   _partial_: true
+  #   downsampling_ratio: 0.7
+estimator:
+  _target_: sklearn.pipeline.Pipeline
+  steps:
+    # - _target_: builtins.tuple
+    #   _args_:
+    #     -
+    #       - plotter
+    #       - _target_: shrubbery.data.basics.PlotBasicDataInformation
+    - _target_: builtins.tuple
+      _args_:
+        # -
+        #   # Note: Early on this used to use https://github.com/danielfrg/tsne
+        #   # Note: Abandoned MulticoreTSNE(n_components=3,perplexity=30,angle=0.5) because it is too time-consuming to train
+        #   # Note: Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
+        #   - embedder
+        #   - _target_: shrubbery.embeddings.simple.GenericEmbedder
+        #     target_column_index: shrubbery.constants.COLUMN_INDEX_TARGET
+        #     estimators:
+        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
+        #         name: tsne_2d_perplexity5
+        #         estimator:
+        #           _target_: openTSNE.TSNE
+        #           n_components: 2
+        #           perplexity: 5
+        #           n_jobs: -1
+        #           verbose: true
+        #         portion: 1.0
+        #         chunk_size: -1
+        #         verbosity: 1
+        #         dbscan_count: 100000
+        #         dbscan_eps: 0.6
+        #         dbscan_min_samples: 5
+        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
+        #         name: tsne_2d_perplexity10
+        #         estimator:
+        #           _target_: openTSNE.TSNE
+        #           n_components: 2
+        #           perplexity: 10
+        #           n_jobs: -1
+        #           verbose: true
+        #         portion: 1.0
+        #         chunk_size: -1
+        #         verbosity: 1
+        #         dbscan_count: 100000
+        #         dbscan_eps: 0.6
+        #         dbscan_min_samples: 5
+        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
+        #         name: tsne_2d_perplexity15
+        #         estimator:
+        #           _target_: openTSNE.TSNE
+        #           n_components: 2
+        #           perplexity: 15
+        #           n_jobs: -1
+        #           verbose: true
+        #         portion: 1.0
+        #         chunk_size: -1
+        #         verbosity: 1
+        #         dbscan_count: 100000
+        #         dbscan_eps: 0.6
+        #         dbscan_min_samples: 5
+        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
+        #         name: kernelpca
+        #         estimator:
+        #           _target_: shrubbery.embeddings.simple.RandomizedSearchEmbedder
+        #           estimator:
+        #             _target_: sklearn.decomposition.KernelPCA
+        #             n_components: 2
+        #             kernel: linear
+        #             gamma: null
+        #             degree: 3
+        #             coef0: 1
+        #             kernel_params: null
+        #             alpha: 1.0
+        #             fit_inverse_transform: false
+        #             eigen_solver: auto
+        #             tol: 0
+        #             max_iter: null
+        #             remove_zero_eig: false
+        #           params:
+        #             n_components:
+        #               _target_: builtins.range
+        #               _args_: [2, 102, 2]
+        #             degree: [2, 3]
+        #             kernel: ['cosine', 'rbf']
+        #         portion: 0.01  # Was: 0.1
+        #         chunk_size: -1
+        #         verbosity: 1
+        #         dbscan_count: 10000
+        #         dbscan_eps: 0.2
+        #         dbscan_min_samples: 30
+        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
+        #         name: isomap
+        #         estimator:
+        #           _target_: shrubbery.embeddings.simple.RandomizedSearchEmbedder
+        #           estimator:
+        #             _target_: sklearn.manifold.Isomap
+        #             n_neighbors: 5
+        #             n_components: 2
+        #             eigen_solver: auto
+        #             tol: 0
+        #             max_iter: null
+        #             path_method: auto
+        #             neighbors_algorithm: auto
+        #           params:
+        #             n_neighbors:
+        #               _target_: builtins.range
+        #               _args_: [1, 11]
+        #             n_components:
+        #               _target_: builtins.range
+        #               _args_: [2, 102, 2]
+        #             degree: [2, 3]
+        #             kernel: ['cosine', 'rbf']
+        #         portion: 0.01  # Was: 0.1
+        #         chunk_size: 10000
+        #         verbosity: 1
+        #         dbscan_count: 10000
+        #         dbscan_eps: 0.2
+        #         dbscan_min_samples: 30
+        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
+        #         name: som
+        #         estimator:
+        #           _target_: shrubbery.embeddings.som.SOM
+        #         chunk_size: -1
+        #         verbosity: 0
+        #         dbscan_count: 0
+        #         dbscan_eps: 0.0
+        #         dbscan_min_samples: 0
+        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
+        #         name: autoencoder
+        #         estimator:
+        #           _target_: shrubbery.embeddings.autoencoder.Autoencoder
+        #           batch_size: 128
+        #           epochs: 30
+        #           layer_units: [32, 24, 16]
+        #           denoise: true
+        #         portion: 1.0
+        #         chunk_size: -1
+        #         verbosity: 0
+        #         dbscan_count: 0
+        #         dbscan_eps: 0.0
+        #         dbscan_min_samples: 0
+        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
+        #         name: gan
+        #         estimator:
+        #           _target_: shrubbery.embeddings.autoencoder.GANEmbedder
+        #           batch_size: 128
+        #           epochs: 30
+        #           latent_dim: 10
+        #           generator_layer_units: [16, 24, 32]
+        #           discriminator_layer_units: [32, 24, 16]
+        #         portion: 1.0
+        #         chunk_size: -1
+        #         verbosity: 0
+        #         dbscan_count: 0
+        #         dbscan_eps: 0.0
+        #         dbscan_min_samples: 0
+        -
+          - ensembler
+          - _target_: shrubbery.ensemble.Ensembler
+            numerai_model_id: ${.......numerai_model_id}
+            training_metric: Sharpe
+            ensemble_metric: Max Drawdown
+            ensemble_type: sum_and_rank
+            mix_combinatorial_cap: 20
+            neutralization_feature_indices: null
+            neutralization_proportion: 1.0
+            neutralization_normalize: true
+            tb: 200
+            estimators:
+              - _target_: shrubbery.ensemble.EstimatorConfig
+                name: lightgbm
+                estimator:
+                  _target_: shrubbery.main.NumeraiBestGridSearchEstimator
+                  estimator:
+                    _target_: lightgbm.LGBMRegressor
+                    # Parameters we shall use to train all of lightgbm models.
+                    # Ideal params would be more like 20000, 0.001, 6, 2**6-1, 0.1,
+                    # but this is slow enough as it is.
+                    # Better yet: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
+                    device: gpu  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
+                    verbose: -1
+                    n_estimators: 30000
+                    learning_rate: 0.001
+                    max_depth: 10  # 5, 6, 7, 10
+                    num_leaves: 1023  # 2**max_depth - 1
+                    colsample_bytree: 0.1
+                  numerai_model_id: ${....numerai_model_id}
+                  model_name: ${..name}
+                  drop_era_column: true
+                  downsample_cross_validation: 10
+                  downsample_full_train: 1
+                  cv: 3
+                  cv_param_grid: {}
+                  cv_metric: ${....training_metric}
+                  embargo: 12
+                  neutralization_feature_indices: ${....neutralization_feature_indices}
+                  neutralization_proportion: ${....neutralization_proportion}
+                  neutralization_normalize: ${....neutralization_proportion}
+                  tb: ${....tb}
+              - _target_: shrubbery.ensemble.EstimatorConfig
+                name: pairwisexgb
+                estimator:
+                  _target_: shrubbery.main.NumeraiBestGridSearchEstimator
+                  estimator:
+                    _target_: shrubbery.pairwise.Pairwise
+                    estimator:
+                      _target_: xgboost.XGBRegressor
+                      device: cuda
+                      tree_method: approx
+                    n_shuffles_fit: 2
+                    n_shuffles_predict: 20
+                    batched_fit: false
+                  numerai_model_id: ${....numerai_model_id}
+                  model_name: ${..name}
+                  drop_era_column: true
+                  downsample_cross_validation: 10
+                  downsample_full_train: 1
+                  cv: 3
+                  cv_param_grid: {}
+                  cv_metric: ${....training_metric}
+                  embargo: 12
+                  neutralization_feature_indices: ${....neutralization_feature_indices}
+                  neutralization_proportion: ${....neutralization_proportion}
+                  neutralization_normalize: ${....neutralization_proportion}
+                  tb: ${....tb}
+              # - _target_: shrubbery.ensemble.EstimatorConfig
+              #   name: pairwiserandomforest
+              #   estimator:
+              #     _target_: shrubbery.main.NumeraiBestGridSearchEstimator
+              #     estimator:
+              #       _target_: shrubbery.pairwise.Pairwise
+              #       estimator:
+              #         _target_: sklearn.ensemble.RandomForestRegressor
+              #         warm_start: true
+              #         n_estimators: 1000
+              #         min_samples_leaf: 300
+              #       n_shuffles_fit: 10
+              #       n_shuffles_predict: 100
+              #       batched_fit: false
+              #     numerai_model_id: ${....numerai_model_id}
+              #     model_name: ${..name}
+              #     downsample_cross_validation: 10
+              #     downsample_full_train: 1
+              #     drop_era_column: true
+              #     cv: 3
+              #     cv_param_grid: {}
+              #     cv_metric: ${....training_metric}
+              #     embargo: 12
+              #     neutralization_feature_indices: ${....neutralization_feature_indices}
+              #     neutralization_proportion: ${....neutralization_proportion}
+              #     neutralization_normalize: ${....neutralization_proportion}
+              #     tb: ${....tb}
+              - _target_: shrubbery.ensemble.EstimatorConfig
+                name: xgb
+                estimator:
+                  _target_: shrubbery.main.NumeraiBestGridSearchEstimator
+                  estimator:
+                    _target_: xgboost.XGBRegressor
+                    # Parameters inspired by: https://github.com/Jeremy123W/Numerai
+                    # Later adjusted: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
+                    device: cuda
+                    tree_method: approx
+                    n_estimators: 30000
+                    objective: "reg:logistic"
+                    booster: gbtree
+                    eval_metric: logloss
+                    learning_rate: 0.001
+                    max_depth: 10
+                    max_leaves: 1023
+                    subsample: 1
+                    colsample_bytree: 0.1
+                    min_child_weight: 1
+                    # early_stopping_rounds: 20
+                    verbosity: 1
+                    n_jobs: -1
+                    random_state: 1337
+                  numerai_model_id: ${....numerai_model_id}
+                  model_name: ${..name}
+                  drop_era_column: true
+                  downsample_cross_validation: 10
+                  downsample_full_train: 1
+                  cv: 3
+                  cv_param_grid: {}
+                  cv_metric: ${....training_metric}
+                  embargo: 12
+                  neutralization_feature_indices: ${....neutralization_feature_indices}
+                  neutralization_proportion: ${....neutralization_proportion}
+                  neutralization_normalize: ${....neutralization_proportion}
+                  tb: ${....tb}
+              - _target_: shrubbery.ensemble.EstimatorConfig
+                name: gbr
+                estimator:
+                  _target_: shrubbery.main.NumeraiBestGridSearchEstimator
+                  estimator:
+                    _target_: sklearn.pipeline.Pipeline
+                    steps:
+                      - _target_: builtins.tuple
+                        _args_:
+                          -
+                            - scaler
+                            - _target_: sklearn.preprocessing.StandardScaler
+                      - _target_: builtins.tuple
+                        _args_:
+                          -
+                            - gbt
+                            - _target_: sklearn.ensemble.GradientBoostingRegressor
+                              # The following makes it too slow:
+                              # n_estimators: 30000
+                              # learning_rate: 0.001
+                              # max_depth: 10
+                              # max_leaf_nodes: 1023
+                  numerai_model_id: ${....numerai_model_id}
+                  model_name: ${..name}
+                  drop_era_column: true
+                  downsample_cross_validation: 10
+                  downsample_full_train: 1
+                  cv: 3
+                  cv_param_grid: {}
+                  cv_metric: ${....training_metric}
+                  embargo: 12
+                  neutralization_feature_indices: ${....neutralization_feature_indices}
+                  neutralization_proportion: ${....neutralization_proportion}
+                  neutralization_normalize: ${....neutralization_proportion}
+                  tb: ${....tb}
+              # - _target_: shrubbery.ensemble.EstimatorConfig
+              #   name: rfr
+              #   estimator:
+              #     _target_: shrubbery.main.NumeraiBestGridSearchEstimator
+              #     estimator:
+              #       _target_: sklearn.ensemble.RandomForestRegressor
+              #       # Notes:
+              #       # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
+              #       # * https://github.com/zygmuntz/numer.ai
+              #       n_jobs: -1
+              #       verbose: true
+              #     numerai_model_id: ${....numerai_model_id}
+              #     model_name: ${..name}
+              #     drop_era_column: true
+              #     downsample_cross_validation: 10
+              #     downsample_full_train: 1
+              #     cv: 3
+              #     cv_param_grid:
+              #       estimator__n_estimators: [25, 100, 1000]
+              #       estimator__random_state: [0]
+              #       estimator__max_features: [2]
+              #       estimator__min_samples_leaf: [200, 250, 300]
+              #     cv_metric: ${....training_metric}
+              #     neutralization_feature_indices: ${....neutralization_feature_indices}
+              #     neutralization_proportion: ${....neutralization_proportion}
+              #     neutralization_normalize: ${....neutralization_proportion}
+              #     tb: ${....tb}
+              # - _target_: shrubbery.ensemble.EstimatorConfig
+              #   name: svm
+              #   estimator:
+              #     _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
+              #     estimator:
+              #       _target_: shrubbery.data.downsampling.FitDownsamplerBySample
+              #       estimator:
+              #         # See: https://scikit-learn.org/stable/modules/generated/sklearn.svm.SVR.html
+              #         # Non-linear but slower alternative
+              #         _target_: sklearn.svm.SVR
+              #         # Linear but faster alternative
+              #         # _target_: sklearn.svm.LinearSVR
+              #         C: 1.0
+              #         verbose: true
+              #       sample_stride: 10
+              #     drop_era_column: true
+              #     target: 0
+              #     neutralization_feature_indices: null
+              #     neutralization_proportion: 1.0
+              #     neutralization_normalize: true
+              # - _target_: shrubbery.ensemble.EstimatorConfig
+              #   name: tpot
+              #   estimator:
+              #     _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
+              #     estimator:
+              #       _target_: shrubbery.data.downsampling.FitDownsamplerBySample
+              #       estimator:
+              #         _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
+              #         max_time_mins: 720.0
+              #         max_eval_time_mins: 5.0
+              #         population_size: 50
+              #         scorers:
+              #           _target_: shrubbery.evaluation.metric_to_simple_scorer
+              #           metric: ${.......training_metric}
+              #           numerai_model_id: ${.......numerai_model_id}
+              #           neutralization_feature_indices: ${.......neutralization_feature_indices}
+              #           neutralization_proportion: ${.......neutralization_proportion}
+              #           neutralization_normalize: ${.......neutralization_normalize}
+              #           tb: ${.......tb}
+              #         cv:
+              #           _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+              #           cv: 3
+              #           embargo: 12
+              #         n_jobs:
+              #           _target_: os.cpu_count
+              #         early_stop: 5
+              #         verbose: 3
+              #         random_state: 1337
+              #       sample_stride: 10
+              #     drop_era_column: false
+              #     target: 0
+              #     neutralization_feature_indices: null
+              #     neutralization_proportion: 1.0
+              #     neutralization_normalize: true
+              #     tb: ${....tb}
+              # - _target_: shrubbery.ensemble.EstimatorConfig
+              #   name: tpot
+              #   estimator:
+              #     _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
+              #     estimator:
+              #       _target_: shrubbery.data.downsampling.FitDownsamplerByEra
+              #       estimator:
+              #         _target_: shrubbery.data.downsampling.FitOnFeaturesOnly
+              #         estimator:
+              #           _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
+              #           max_time_mins: 720.0
+              #           max_eval_time_mins: 5.0
+              #           population_size: 50
+              #           cv: 3
+              #           n_jobs:
+              #             _target_: os.cpu_count
+              #           early_stop: 2
+              #           verbose: 3
+              #           random_state: 1337
+              #       era_stride: 12
+              #       era_offset: 0
+              #     drop_era_column: false
+              #     target: 0
+              #     neutralization_feature_indices: null
+              #     neutralization_proportion: 1.0
+              #     neutralization_normalize: true
+              - _target_: shrubbery.ensemble.EstimatorConfig
+                name: nn
+                estimator:
+                  _target_: shrubbery.main.NumeraiBestGridSearchEstimator
+                  estimator:
+                    _target_: shrubbery.universe.neural_network.NeuralNetwork
+                    batch_size: 128
+                    epochs: 24  # 30
+                    layer_units: [32, 16]
+                  numerai_model_id: ${....numerai_model_id}
+                  model_name: ${..name}
+                  drop_era_column: true
+                  downsample_cross_validation: 10
+                  downsample_full_train: 1
+                  cv: 3
+                  cv_param_grid: {}
+                  cv_metric: ${....training_metric}
+                  embargo: 12
+                  neutralization_feature_indices: ${....neutralization_feature_indices}
+                  neutralization_proportion: ${....neutralization_proportion}
+                  neutralization_normalize: ${....neutralization_proportion}
+                  tb: ${....tb}
+              # - _target_: shrubbery.ensemble.EstimatorConfig
+              #   name: pairwisenn
+              #   estimator:
+              #     _target_: shrubbery.main.NumeraiBestGridSearchEstimator
+              #     estimator:
+              #       _target_: shrubbery.pairwise.Pairwise
+              #       estimator:
+              #         _target_: shrubbery.universe.neural_network.NeuralNetwork
+              #         batch_size: 128
+              #         epochs: 2  # Pairwise feeds enough data for the model to improve over less epochs
+              #         layer_units: [32, 16]
+              #       n_shuffles_fit: 4
+              #       n_shuffles_predict: 10
+              #       batched_fit: false
+              #     numerai_model_id: ${....numerai_model_id}
+              #     model_name: ${..name}
+              #     drop_era_column: true
+              #     downsample_cross_validation: 10
+              #     downsample_full_train: 1
+              #     cv: 3
+              #     cv_param_grid: {}
+              #     cv_metric: ${....training_metric}
+              #     embargo: 12
+              #     neutralization_feature_indices: ${....neutralization_feature_indices}
+              #     neutralization_proportion: ${....neutralization_proportion}
+              #     neutralization_normalize: ${....neutralization_proportion}
+              #     tb: ${....tb}
+              - _target_: shrubbery.ensemble.EstimatorConfig
+                name: wnd
+                estimator:
+                  _target_: shrubbery.main.NumeraiBestGridSearchEstimator
+                  estimator:
+                    _target_: shrubbery.universe.wide_and_deep.WideAndDeep
+                    model_type: wide_and_deep
+                    batch_size: 256  # 32
+                    epochs: 2  # 1
+                    dropout_rate: 0.1
+                    units: [50, 50, 50, 50, 50, 50]
+                    # optimizer_type: sgd
+                    # optimizer_type: adagrad
+                    # optimizer_learning_rate: 0.1
+                    # optimizer_l1_regularization_strength: 0.001
+                    # optimizer_l2_regularization_strength: 0.001
+                    optimizer_type: adam
+                    optimizer_learning_rate: 0.001
+                    optimizer_l1_regularization_strength: 0.0  # Not implemented
+                    optimizer_l2_regularization_strength: 0.0  # Not implemented
+                  numerai_model_id: ${....numerai_model_id}
+                  model_name: ${..name}
+                  drop_era_column: true
+                  downsample_cross_validation: 10
+                  downsample_full_train: 1
+                  cv: 3
+                  cv_param_grid: {}
+                  cv_metric: ${....training_metric}
+                  embargo: 12
+                  neutralization_feature_indices: ${....neutralization_feature_indices}
+                  neutralization_proportion: ${....neutralization_proportion}
+                  neutralization_normalize: ${....neutralization_proportion}
+                  tb: ${....tb}
+              - _target_: shrubbery.ensemble.EstimatorConfig
+                name: fm
+                estimator:
+                  _target_: shrubbery.main.NumeraiBestGridSearchEstimator
+                  estimator:
+                    _target_: shrubbery.universe.factorization_machines.FMRegressor
+                    rank: 8
+                    init_stdev: 0.1
+                    random_seed: 42
+                    alpha_0: 2e-2  # 1.0
+                    beta_0: 1e-2  # 1.0
+                    gamma_0: 1.0
+                    mu_0: 0.0
+                    reg_0: 1.0
+                    fit_w0: true
+                    fit_linear: true
+                  numerai_model_id: ${....numerai_model_id}
+                  model_name: ${..name}
+                  drop_era_column: true
+                  downsample_cross_validation: 10
+                  downsample_full_train: 1
+                  cv: 3
+                  cv_param_grid:
+                    estimator__rank: [8, 10, 15]
+                    estimator__init_stdev: [0.01]  # Small values around zero to avoid large initial weights
+                    estimator__random_seed: [1337]
+                    estimator__alpha_0: [0.02, 2.0, 5.0]
+                    estimator__beta_0: [0.1, 2.0, 5.0]
+                    estimator__gamma_0: [0.000001, 1.0]
+                    estimator__mu_0: [0.5]  # Mean of the target values
+                    estimator__reg_0: [0.000001]  # Typically inferred from data; direct tuning is rare but if needed use value close to zero
+                    estimator__fit_w0: [True]
+                    estimator__fit_linear: [True]
+                  cv_metric: ${....training_metric}
+                  embargo: 12
+                  neutralization_feature_indices: ${....neutralization_feature_indices}
+                  neutralization_proportion: ${....neutralization_proportion}
+                  neutralization_normalize: ${....neutralization_proportion}
+                  tb: ${....tb}
+              # - _target_: shrubbery.ensemble.EstimatorConfig
+              #   name: lr
+              #   estimator:
+              #     _target_: shrubbery.main.NumeraiBestGridSearchEstimator
+              #     estimator:
+              #       _target_: sklearn.compose.TransformedTargetRegressor
+              #       # See also:
+              #       # * https://medium.com/jim-fleming/notes-on-the-numerai-ml-competition-14e3d42c19f3
+              #       # * https://github.com/zygmuntz/numer.ai
+              #       regressor:
+              #         _target_: sklearn.linear_model.LogisticRegression
+              #         n_jobs: -1
+              #         penalty: l2
+              #         verbose: 2
+              #       func:
+              #         _target_: numpy.round
+              #         _partial_: true
+              #       inverse_func:
+              #         _target_: shrubbery.utilities.identity
+              #         _partial_: true
+              #       check_inverse: false
+              #     numerai_model_id: ${....numerai_model_id}
+              #     model_name: ${..name}
+              #     drop_era_column: true
+              #     downsample_cross_validation: 10
+              #     downsample_full_train: 1
+              #     cv: 3
+              #     cv_param_grid:
+              #       estimator__regressor__C: [1.0, 0.1, 0.01, 1e-3, 1e-4]
+              #       estimator__regressor__penalty: ['l1', 'l2']
+              #     cv_metric: ${....training_metric}
+              #     embargo: 12
+              #     neutralization_feature_indices: ${....neutralization_feature_indices}
+              #     neutralization_proportion: ${....neutralization_proportion}
+              #     neutralization_normalize: ${....neutralization_proportion}
+              #     tb: ${....tb}
