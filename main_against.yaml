@@ -384,67 +384,67 @@ estimator:
               #     neutralization_feature_indices: null
               #     neutralization_proportion: 1.0
               #     neutralization_normalize: true
-              # - _target_: shrubbery.ensemble.EstimatorConfig
-              #   name: tpot
-              #   estimator:
-              #     _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
-              #     estimator:
-              #       _target_: shrubbery.data.downsampling.FitDownsamplerBySample
-              #       estimator:
-              #         _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
-              #         max_time_mins: 720.0
-              #         max_eval_time_mins: 5.0
-              #         population_size: 50
-              #         scorers:
-              #           _target_: shrubbery.evaluation.metric_to_simple_scorer
-              #           metric: ${.......training_metric}
-              #           numerai_model_id: ${.......numerai_model_id}
-              #           neutralization_feature_indices: ${.......neutralization_feature_indices}
-              #           neutralization_proportion: ${.......neutralization_proportion}
-              #           neutralization_normalize: ${.......neutralization_normalize}
-              #           tb: ${.......tb}
-              #         cv:
-              #           _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-              #           cv: 3
-              #           embargo: 12
-              #         n_jobs:
-              #           _target_: os.cpu_count
-              #         early_stop: 5
-              #         verbose: 3
-              #         random_state: 1337
-              #       sample_stride: 10
-              #     drop_era_column: false
-              #     target: 0
-              #     neutralization_feature_indices: null
-              #     neutralization_proportion: 1.0
-              #     neutralization_normalize: true
-              #     tb: ${....tb}
-              # - _target_: shrubbery.ensemble.EstimatorConfig
-              #   name: tpot
-              #   estimator:
-              #     _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
-              #     estimator:
-              #       _target_: shrubbery.data.downsampling.FitDownsamplerByEra
-              #       estimator:
-              #         _target_: shrubbery.data.downsampling.FitOnFeaturesOnly
-              #         estimator:
-              #           _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
-              #           max_time_mins: 720.0
-              #           max_eval_time_mins: 5.0
-              #           population_size: 50
-              #           cv: 3
-              #           n_jobs:
-              #             _target_: os.cpu_count
-              #           early_stop: 2
-              #           verbose: 3
-              #           random_state: 1337
-              #       era_stride: 12
-              #       era_offset: 0
-              #     drop_era_column: false
-              #     target: 0
-              #     neutralization_feature_indices: null
-              #     neutralization_proportion: 1.0
-              #     neutralization_normalize: true
+              - _target_: shrubbery.ensemble.EstimatorConfig
+                name: tpotscorersplitter
+                estimator:
+                  _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
+                  estimator:
+                    _target_: shrubbery.data.downsampling.FitDownsamplerBySample
+                    estimator:
+                      _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
+                      max_time_mins: 600.0
+                      max_eval_time_mins: 5.0
+                      population_size: 50
+                      scorers:
+                        _target_: shrubbery.evaluation.metric_to_simple_scorer
+                        metric: ${.......training_metric}
+                        numerai_model_id: ${.......numerai_model_id}
+                        neutralization_feature_indices: ${.......neutralization_feature_indices}
+                        neutralization_proportion: ${.......neutralization_proportion}
+                        neutralization_normalize: ${.......neutralization_normalize}
+                        tb: ${.......tb}
+                      cv:
+                        _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                        cv: 3
+                        embargo: 12
+                      n_jobs:
+                        _target_: os.cpu_count
+                      early_stop: 5
+                      verbose: 3
+                      random_state: 1337
+                    sample_stride: 10
+                  drop_era_column: false
+                  target: 0
+                  neutralization_feature_indices: null
+                  neutralization_proportion: 1.0
+                  neutralization_normalize: true
+                  tb: ${....tb}
+              - _target_: shrubbery.ensemble.EstimatorConfig
+                name: tpot
+                estimator:
+                  _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
+                  estimator:
+                    _target_: shrubbery.data.downsampling.FitDownsamplerByEra
+                    estimator:
+                      _target_: shrubbery.data.downsampling.FitOnFeaturesOnly
+                      estimator:
+                        _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
+                        max_time_mins: 400.0
+                        max_eval_time_mins: 5.0
+                        population_size: 50
+                        cv: 3
+                        n_jobs:
+                          _target_: os.cpu_count
+                        early_stop: 2
+                        verbose: 3
+                        random_state: 1337
+                    era_stride: 12
+                    era_offset: 0
+                  drop_era_column: false
+                  target: 0
+                  neutralization_feature_indices: null
+                  neutralization_proportion: 1.0
+                  neutralization_normalize: true
               - _target_: shrubbery.ensemble.EstimatorConfig
                 name: nn
                 estimator:
