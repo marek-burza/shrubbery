@@ -360,6 +360,7 @@ estimator:
               #       estimator__max_features: [2]
               #       estimator__min_samples_leaf: [200, 250, 300]
               #     cv_metric: ${....training_metric}
+              #     embargo: 12
               #     neutralization_feature_indices: ${....neutralization_feature_indices}
               #     neutralization_proportion: ${....neutralization_proportion}
               #     neutralization_normalize: ${....neutralization_proportion}
@@ -393,7 +394,7 @@ estimator:
                     estimator:
                       _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
                       max_time_mins: 600.0
-                      max_eval_time_mins: 5.0
+                      max_eval_time_mins: 10.0
                       population_size: 50
                       scorers:
                         _target_: shrubbery.evaluation.metric_to_simple_scorer
@@ -429,8 +430,8 @@ estimator:
                       _target_: shrubbery.data.downsampling.FitOnFeaturesOnly
                       estimator:
                         _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
-                        max_time_mins: 400.0
-                        max_eval_time_mins: 5.0
+                        max_time_mins: 600.0
+                        max_eval_time_mins: 10.0
                         population_size: 50
                         cv: 3
                         n_jobs:
@@ -445,6 +446,7 @@ estimator:
                   neutralization_feature_indices: null
                   neutralization_proportion: 1.0
                   neutralization_normalize: true
+                  tb: ${....tb}
               - _target_: shrubbery.ensemble.EstimatorConfig
                 name: nn
                 estimator:
@@ -550,11 +552,11 @@ estimator:
                   downsample_full_train: 1
                   cv: 3
                   cv_param_grid:
-                    estimator__rank: [8, 10, 15]
+                    estimator__rank: [8, 10]  # Was: [8, 10, 15]
                     estimator__init_stdev: [0.01]  # Small values around zero to avoid large initial weights
                     estimator__random_seed: [1337]
                     estimator__alpha_0: [0.02, 2.0, 5.0]
-                    estimator__beta_0: [0.1, 2.0, 5.0]
+                    estimator__beta_0: [0.1, 2.0]  # Was: [0.1, 2.0, 5.0]
                     estimator__gamma_0: [0.000001, 1.0]
                     estimator__mu_0: [0.5]  # Mean of the target values
                     estimator__reg_0: [0.000001]  # Typically inferred from data; direct tuning is rare but if needed use value close to zero
