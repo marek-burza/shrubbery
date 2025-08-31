@@ -1,0 +1,1 @@
+30 15 /bin/sh -c 'cd /home/*/projects/numerai; git pull; /home/*/projects/shrubbery/run.py -- --config-dir=. --config-name=main_again; /home/*/projects/shrubbery/run.py -- --config-dir=. --config-name=main_against'
