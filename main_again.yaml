@@ -568,39 +568,3 @@ estimator:
                   neutralization_proportion: ${....neutralization_proportion}
                   neutralization_normalize: ${....neutralization_proportion}
                   tb: ${....tb}
-              # - _target_: shrubbery.ensemble.EstimatorConfig
-              #   name: lr
-              #   estimator:
-              #     _target_: shrubbery.main.NumeraiBestGridSearchEstimator
-              #     estimator:
-              #       _target_: sklearn.compose.TransformedTargetRegressor
-              #       # See also:
-              #       # * https://medium.com/jim-fleming/notes-on-the-numerai-ml-competition-14e3d42c19f3
-              #       # * https://github.com/zygmuntz/numer.ai
-              #       regressor:
-              #         _target_: sklearn.linear_model.LogisticRegression
-              #         n_jobs: -1
-              #         penalty: l2
-              #         verbose: 2
-              #       func:
-              #         _target_: numpy.round
-              #         _partial_: true
-              #       inverse_func:
-              #         _target_: shrubbery.utilities.identity
-              #         _partial_: true
-              #       check_inverse: false
-              #     numerai_model_id: ${....numerai_model_id}
-              #     model_name: ${..name}
-              #     drop_era_column: true
-              #     downsample_cross_validation: 10
-              #     downsample_full_train: 1
-              #     cv: 3
-              #     cv_param_grid:
-              #       estimator__regressor__C: [1.0, 0.1, 0.01, 1e-3, 1e-4]
-              #       estimator__regressor__penalty: ['l1', 'l2']
-              #     cv_metric: ${....training_metric}
-              #     embargo: 12
-              #     neutralization_feature_indices: ${....neutralization_feature_indices}
-              #     neutralization_proportion: ${....neutralization_proportion}
-              #     neutralization_normalize: ${....neutralization_proportion}
-              #     tb: ${....tb}
