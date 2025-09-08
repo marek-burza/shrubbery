@@ -1,5 +1,5 @@
 _target_: shrubbery.main.NumeraiRunner
-notes: Sharpe vs Drawdown
+notes: Again
 numerai_model_id: again
 version: latest
 feature_set_name: small  # fncv3_features
@@ -21,154 +21,161 @@ estimator:
     #     -
     #       - plotter
     #       - _target_: shrubbery.data.basics.PlotBasicDataInformation
+    # - _target_: builtins.tuple
+    #   _args_:
+    #     -
+    #       # Note: Early on this used to use https://github.com/danielfrg/tsne
+    #       # Note: Abandoned MulticoreTSNE(n_components=3,perplexity=30,angle=0.5) because it is too time-consuming to train
+    #       # Note: Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
+    #       - embedder
+    #       - _target_: shrubbery.embeddings.simple.GenericEmbedder
+    #         target_column_index: -1 # shrubbery.constants.COLUMN_INDEX_TARGET
+    #         estimators:
+    #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
+    #             name: tsne_2d_perplexity5
+    #             estimator:
+    #               _target_: shrubbery.embeddings.tsne.OpenTSNE
+    #               estimator:
+    #                 _target_: openTSNE.TSNE
+    #                 n_components: 2
+    #                 perplexity: 5
+    #                 n_jobs: -1
+    #                 verbose: true
+    #             portion: 1.0
+    #             chunk_size: -1
+    #             verbosity: 1
+    #             dbscan_count: 100000
+    #             dbscan_eps: 0.6
+    #             dbscan_min_samples: 5
+    #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
+    #             name: tsne_2d_perplexity10
+    #             estimator:
+    #               _target_: shrubbery.embeddings.tsne.OpenTSNE
+    #               estimator:
+    #                 _target_: openTSNE.TSNE
+    #                 n_components: 2
+    #                 perplexity: 10
+    #                 n_jobs: -1
+    #                 verbose: true
+    #             portion: 1.0
+    #             chunk_size: -1
+    #             verbosity: 1
+    #             dbscan_count: 100000
+    #             dbscan_eps: 0.6
+    #             dbscan_min_samples: 5
+    #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
+    #             name: tsne_2d_perplexity15
+    #             estimator:
+    #               _target_: shrubbery.embeddings.tsne.OpenTSNE
+    #               estimator:
+    #                 _target_: openTSNE.TSNE
+    #                 n_components: 2
+    #                 perplexity: 15
+    #                 n_jobs: -1
+    #                 verbose: true
+    #             portion: 1.0
+    #             chunk_size: -1
+    #             verbosity: 1
+    #             dbscan_count: 100000
+    #             dbscan_eps: 0.6
+    #             dbscan_min_samples: 5
+    #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
+    #             name: kernelpca
+    #             estimator:
+    #               _target_: shrubbery.embeddings.simple.RandomizedSearchEmbedder
+    #               estimator:
+    #                 _target_: sklearn.decomposition.KernelPCA
+    #                 n_components: 2
+    #                 kernel: linear
+    #                 gamma: null
+    #                 degree: 3
+    #                 coef0: 1
+    #                 kernel_params: null
+    #                 alpha: 1.0
+    #                 fit_inverse_transform: false
+    #                 eigen_solver: auto
+    #                 tol: 0
+    #                 max_iter: null
+    #                 remove_zero_eig: false
+    #               params:
+    #                 n_components:
+    #                   _target_: builtins.range
+    #                   _args_: [2, 102, 2]
+    #                 degree: [2, 3]
+    #                 kernel: ['cosine', 'rbf']
+    #             portion: 0.01  # Was: 0.1
+    #             chunk_size: -1
+    #             verbosity: 1
+    #             dbscan_count: 10000
+    #             dbscan_eps: 0.2
+    #             dbscan_min_samples: 30
+    #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
+    #             name: isomap
+    #             estimator:
+    #               _target_: shrubbery.embeddings.simple.RandomizedSearchEmbedder
+    #               estimator:
+    #                 _target_: sklearn.manifold.Isomap
+    #                 n_neighbors: 5
+    #                 n_components: 2
+    #                 eigen_solver: auto
+    #                 tol: 0
+    #                 max_iter: null
+    #                 path_method: auto
+    #                 neighbors_algorithm: auto
+    #               params:
+    #                 n_neighbors:
+    #                   _target_: builtins.range
+    #                   _args_: [1, 11]
+    #                 n_components:
+    #                   _target_: builtins.range
+    #                   _args_: [2, 102, 2]
+    #             portion: 0.01  # Was: 0.1
+    #             chunk_size: 10000
+    #             verbosity: 1
+    #             dbscan_count: 10000
+    #             dbscan_eps: 0.2
+    #             dbscan_min_samples: 30
+    #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
+    #             name: som
+    #             estimator:
+    #               _target_: shrubbery.embeddings.som.SOM
+    #             portion: 1.0
+    #             chunk_size: -1
+    #             verbosity: 0
+    #             dbscan_count: 0
+    #             dbscan_eps: 0.0
+    #             dbscan_min_samples: 0
+    #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
+    #             name: autoencoder
+    #             estimator:
+    #               _target_: shrubbery.embeddings.autoencoder.Autoencoder
+    #               batch_size: 128
+    #               epochs: 30
+    #               layer_units: [32, 24, 16]
+    #               denoise: true
+    #             portion: 1.0
+    #             chunk_size: -1
+    #             verbosity: 0
+    #             dbscan_count: 0
+    #             dbscan_eps: 0.0
+    #             dbscan_min_samples: 0
+    #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
+    #             name: gan
+    #             estimator:
+    #               _target_: shrubbery.embeddings.gan.GANEmbedder
+    #               batch_size: 128
+    #               epochs: 30
+    #               latent_dim: 10
+    #               generator_layer_units: [16, 24, 32]
+    #               discriminator_layer_units: [32, 24, 16]
+    #             portion: 1.0
+    #             chunk_size: -1
+    #             verbosity: 0
+    #             dbscan_count: 0
+    #             dbscan_eps: 0.0
+    #             dbscan_min_samples: 0
     - _target_: builtins.tuple
       _args_:
-        # -
-        #   # Note: Early on this used to use https://github.com/danielfrg/tsne
-        #   # Note: Abandoned MulticoreTSNE(n_components=3,perplexity=30,angle=0.5) because it is too time-consuming to train
-        #   # Note: Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
-        #   - embedder
-        #   - _target_: shrubbery.embeddings.simple.GenericEmbedder
-        #     target_column_index: shrubbery.constants.COLUMN_INDEX_TARGET
-        #     estimators:
-        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
-        #         name: tsne_2d_perplexity5
-        #         estimator:
-        #           _target_: openTSNE.TSNE
-        #           n_components: 2
-        #           perplexity: 5
-        #           n_jobs: -1
-        #           verbose: true
-        #         portion: 1.0
-        #         chunk_size: -1
-        #         verbosity: 1
-        #         dbscan_count: 100000
-        #         dbscan_eps: 0.6
-        #         dbscan_min_samples: 5
-        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
-        #         name: tsne_2d_perplexity10
-        #         estimator:
-        #           _target_: openTSNE.TSNE
-        #           n_components: 2
-        #           perplexity: 10
-        #           n_jobs: -1
-        #           verbose: true
-        #         portion: 1.0
-        #         chunk_size: -1
-        #         verbosity: 1
-        #         dbscan_count: 100000
-        #         dbscan_eps: 0.6
-        #         dbscan_min_samples: 5
-        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
-        #         name: tsne_2d_perplexity15
-        #         estimator:
-        #           _target_: openTSNE.TSNE
-        #           n_components: 2
-        #           perplexity: 15
-        #           n_jobs: -1
-        #           verbose: true
-        #         portion: 1.0
-        #         chunk_size: -1
-        #         verbosity: 1
-        #         dbscan_count: 100000
-        #         dbscan_eps: 0.6
-        #         dbscan_min_samples: 5
-        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
-        #         name: kernelpca
-        #         estimator:
-        #           _target_: shrubbery.embeddings.simple.RandomizedSearchEmbedder
-        #           estimator:
-        #             _target_: sklearn.decomposition.KernelPCA
-        #             n_components: 2
-        #             kernel: linear
-        #             gamma: null
-        #             degree: 3
-        #             coef0: 1
-        #             kernel_params: null
-        #             alpha: 1.0
-        #             fit_inverse_transform: false
-        #             eigen_solver: auto
-        #             tol: 0
-        #             max_iter: null
-        #             remove_zero_eig: false
-        #           params:
-        #             n_components:
-        #               _target_: builtins.range
-        #               _args_: [2, 102, 2]
-        #             degree: [2, 3]
-        #             kernel: ['cosine', 'rbf']
-        #         portion: 0.01  # Was: 0.1
-        #         chunk_size: -1
-        #         verbosity: 1
-        #         dbscan_count: 10000
-        #         dbscan_eps: 0.2
-        #         dbscan_min_samples: 30
-        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
-        #         name: isomap
-        #         estimator:
-        #           _target_: shrubbery.embeddings.simple.RandomizedSearchEmbedder
-        #           estimator:
-        #             _target_: sklearn.manifold.Isomap
-        #             n_neighbors: 5
-        #             n_components: 2
-        #             eigen_solver: auto
-        #             tol: 0
-        #             max_iter: null
-        #             path_method: auto
-        #             neighbors_algorithm: auto
-        #           params:
-        #             n_neighbors:
-        #               _target_: builtins.range
-        #               _args_: [1, 11]
-        #             n_components:
-        #               _target_: builtins.range
-        #               _args_: [2, 102, 2]
-        #             degree: [2, 3]
-        #             kernel: ['cosine', 'rbf']
-        #         portion: 0.01  # Was: 0.1
-        #         chunk_size: 10000
-        #         verbosity: 1
-        #         dbscan_count: 10000
-        #         dbscan_eps: 0.2
-        #         dbscan_min_samples: 30
-        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
-        #         name: som
-        #         estimator:
-        #           _target_: shrubbery.embeddings.som.SOM
-        #         chunk_size: -1
-        #         verbosity: 0
-        #         dbscan_count: 0
-        #         dbscan_eps: 0.0
-        #         dbscan_min_samples: 0
-        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
-        #         name: autoencoder
-        #         estimator:
-        #           _target_: shrubbery.embeddings.autoencoder.Autoencoder
-        #           batch_size: 128
-        #           epochs: 30
-        #           layer_units: [32, 24, 16]
-        #           denoise: true
-        #         portion: 1.0
-        #         chunk_size: -1
-        #         verbosity: 0
-        #         dbscan_count: 0
-        #         dbscan_eps: 0.0
-        #         dbscan_min_samples: 0
-        #       - _target_: shrubbery.embeddings.simple.EmbedderConfig
-        #         name: gan
-        #         estimator:
-        #           _target_: shrubbery.embeddings.autoencoder.GANEmbedder
-        #           batch_size: 128
-        #           epochs: 30
-        #           latent_dim: 10
-        #           generator_layer_units: [16, 24, 32]
-        #           discriminator_layer_units: [32, 24, 16]
-        #         portion: 1.0
-        #         chunk_size: -1
-        #         verbosity: 0
-        #         dbscan_count: 0
-        #         dbscan_eps: 0.0
-        #         dbscan_min_samples: 0
         -
           - ensembler
           - _target_: shrubbery.ensemble.Ensembler
