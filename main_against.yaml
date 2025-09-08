@@ -164,7 +164,7 @@ estimator:
     #             estimator:
     #               _target_: shrubbery.embeddings.gan.GANEmbedder
     #               batch_size: 128
-    #               epochs: 30
+    #               epochs: 4  # Was: 30
     #               latent_dim: 10
     #               generator_layer_units: [16, 24, 32]
     #               discriminator_layer_units: [32, 24, 16]
