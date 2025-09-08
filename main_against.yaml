@@ -103,7 +103,7 @@ estimator:
     #                   _args_: [2, 102, 2]
     #                 degree: [2, 3]
     #                 kernel: ['cosine', 'rbf']
-    #             portion: 0.01  # Was: 0.1
+    #             portion: 0.005  # Was: 0.1
     #             chunk_size: -1
     #             verbosity: 1
     #             dbscan_count: 10000
@@ -129,7 +129,7 @@ estimator:
     #                 n_components:
     #                   _target_: builtins.range
     #                   _args_: [2, 102, 2]
-    #             portion: 0.01  # Was: 0.1
+    #             portion: 0.002  # Was: 0.1
     #             chunk_size: 10000
     #             verbosity: 1
     #             dbscan_count: 10000
