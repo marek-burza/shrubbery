@@ -1,5 +1,5 @@
 _target_: shrubbery.main.NumeraiRunner
-notes: tSNE
+notes: Isomap
 numerai_model_id: rail
 version: latest
 feature_set_name: small  # fncv3_features
