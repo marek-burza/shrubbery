@@ -80,6 +80,45 @@ estimator:
     #             dbscan_eps: 0.6
     #             dbscan_min_samples: 5
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
+    #             name: kernelpca
+    #             estimator:
+    #               _target_: sklearn.decomposition.KernelPCA
+    #               n_components: 10  # Was: range(2, 101, 2) (but it is supposed to be smaller than min(n_samples, n_features))
+    #               kernel: rbf  # Was: ['cosine', 'rbf'] (but with kernel='cosine' (it is not always PSD))
+    #               gamma: null
+    #               degree: 3  # Was: [2, 3] (but for rbf and cosine it is ignored)
+    #               coef0: 1
+    #               kernel_params: null
+    #               alpha: 1.0
+    #               fit_inverse_transform: false
+    #               eigen_solver: auto
+    #               tol: 0
+    #               max_iter: null
+    #               remove_zero_eig: true  # Was: false (but this avoids division by tiny eigenvalues that explode into NaNs)
+    #             portion: 0.005  # Was: 0.1
+    #             chunk_size: 100000
+    #             verbosity: 1
+    #             dbscan_count: 10000
+    #             dbscan_eps: 0.2
+    #             dbscan_min_samples: 30
+    #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
+    #             name: isomap
+    #             estimator:
+    #               _target_: sklearn.manifold.Isomap
+    #               n_neighbors: 12  # Was: [1, 11] (but this seems to be a safe compromise)
+    #               n_components: 10  # Was: [2, 102, 2] (because 2 <= n_components < min(n_samples, n_features))
+    #               eigen_solver: auto
+    #               tol: 0
+    #               max_iter: null
+    #               path_method: auto
+    #               neighbors_algorithm: auto
+    #             portion: 0.002  # Was: 0.1
+    #             chunk_size: 10000
+    #             verbosity: 1
+    #             dbscan_count: 10000
+    #             dbscan_eps: 0.2
+    #             dbscan_min_samples: 30
+    #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: som
     #             estimator:
     #               _target_: shrubbery.embeddings.som.SOM
@@ -96,7 +135,8 @@ estimator:
     #               batch_size: 128
     #               epochs: 30
     #               layer_units: [32, 24, 16]
-    #               denoise: true
+    #               denoise: false  # Was: true
+    #               learning_rate: 1e-6  # Was: 1e-4
     #             portion: 1.0
     #             chunk_size: -1
     #             verbosity: 0
