@@ -400,6 +400,7 @@ estimator:
                         embargo: 12
                       n_jobs:
                         _target_: os.cpu_count
+                      memory: auto
                       early_stop: 5
                       verbose: 3
                       random_state: 1337
@@ -426,6 +427,7 @@ estimator:
                         cv: 3
                         n_jobs:
                           _target_: os.cpu_count
+                        memory: auto
                         early_stop: 2
                         verbose: 3
                         random_state: 1337
