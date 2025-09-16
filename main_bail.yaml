@@ -166,7 +166,7 @@ estimator:
             training_metric: Sharpe
             ensemble_metric: ${.training_metric}
             ensemble_type: sum_and_rank
-            mix_combinatorial_cap: 20
+            mix_combinatorial_cap: 30
             neutralization_feature_indices: null
             neutralization_proportion: 1.0
             neutralization_normalize: true
