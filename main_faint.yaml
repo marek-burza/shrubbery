@@ -275,8 +275,8 @@ estimator:
                       _target_: cuml.ensemble.RandomForestRegressor
                       n_estimators: 1000
                       min_samples_leaf: 300
-                    n_shuffles_fit: 10
-                    n_shuffles_predict: 100
+                    n_shuffles_fit: 2  # Was: 10 (OOM; also 4)
+                    n_shuffles_predict: 10  # Was: 100 (OOM; also 20)
                     batched_fit: false
                   numerai_model_id: ${....numerai_model_id}
                   model_name: ${..name}
