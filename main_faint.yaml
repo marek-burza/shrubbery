@@ -1,5 +1,5 @@
 _target_: shrubbery.main.NumeraiRunner
-notes: cuml tSNE
+notes: UMAP
 numerai_model_id: faint
 version: latest
 feature_set_name: small  # fncv3_features
@@ -398,6 +398,7 @@ estimator:
                     _target_: shrubbery.data.downsampling.FitDownsamplerBySample
                     estimator:
                       # See: https://docs.rapids.ai/api/cuml/stable/api/#cuml.svm.SVR
+                      _target_: cuml.svm.SVR
                       C: 1.0
                       verbose: true
                     sample_stride: 10
