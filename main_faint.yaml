@@ -133,10 +133,10 @@ estimator:
     #             estimator:
     #               _target_: shrubbery.embeddings.autoencoder.Autoencoder
     #               batch_size: 128
-    #               epochs: 30
-    #               layer_units: [32, 24, 16]
-    #               denoise: false  # Was: true
-    #               learning_rate: 1e-6  # Was: 1e-4
+    #               epochs: 10  # Was: 30
+    #               layer_units: [24, 16]
+    #               denoise: true
+    #               learning_rate: 1e-4
     #             portion: 1.0
     #             chunk_size: -1
     #             verbosity: 0
@@ -368,7 +368,7 @@ estimator:
                 estimator:
                   _target_: shrubbery.main.NumeraiBestGridSearchEstimator
                   estimator:
-                    _target_: sklearn.ensemble.RandomForestRegressor
+                    _target_: cuml.ensemble.RandomForestRegressor
                     # Notes:
                     # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
                     # * https://github.com/zygmuntz/numer.ai
@@ -432,7 +432,8 @@ estimator:
                         cv: 3
                         embargo: 12
                       n_jobs:
-                        _target_: os.cpu_count
+                        _target_: psutil.cpu_count
+                        logical: false
                       memory: auto
                       early_stop: 4
                       verbose: 3
@@ -460,7 +461,8 @@ estimator:
                         population_size: 30
                         cv: 3
                         n_jobs:
-                          _target_: os.cpu_count
+                          _target_: psutil.cpu_count
+                          logical: false
                         early_stop: 4
                         verbose: 3
                         random_state: 1337
