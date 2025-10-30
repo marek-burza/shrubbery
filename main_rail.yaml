@@ -24,61 +24,22 @@ estimator:
     - _target_: builtins.tuple
       _args_:
         -
-          # Note: Early on this used to use https://github.com/danielfrg/tsne
-          # Note: Abandoned MulticoreTSNE(n_components=3,perplexity=30,angle=0.5) because it is too time-consuming to train
-          # Note: Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
           - embedder
           - _target_: shrubbery.embeddings.simple.GenericEmbedder
             target_column_index: -1 # shrubbery.constants.COLUMN_INDEX_TARGET
             estimators:
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
-    #             name: tsne_2d_perplexity5
+    #             name: svd
     #             estimator:
-    #               _target_: shrubbery.embeddings.tsne.OpenTSNE
-    #               estimator:
-    #                 _target_: openTSNE.TSNE
-    #                 n_components: 2
-    #                 perplexity: 5
-    #                 n_jobs: -1
-    #                 verbose: true
+    #               _target_: cuml.TruncatedSVD
+    #               n_components: 10 # Note: Must be less than number of columns, one-quarter to one-half is a rule of thumb
+    #               verbose: True
     #             portion: 1.0
     #             chunk_size: -1
-    #             verbosity: 1
-    #             dbscan_count: 100000
-    #             dbscan_eps: 0.6
-    #             dbscan_min_samples: 5
-    #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
-    #             name: tsne_2d_perplexity10
-    #             estimator:
-    #               _target_: shrubbery.embeddings.tsne.OpenTSNE
-    #               estimator:
-    #                 _target_: openTSNE.TSNE
-    #                 n_components: 2
-    #                 perplexity: 10
-    #                 n_jobs: -1
-    #                 verbose: true
-    #             portion: 1.0
-    #             chunk_size: -1
-    #             verbosity: 1
-    #             dbscan_count: 100000
-    #             dbscan_eps: 0.6
-    #             dbscan_min_samples: 5
-    #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
-    #             name: tsne_2d_perplexity15
-    #             estimator:
-    #               _target_: shrubbery.embeddings.tsne.OpenTSNE
-    #               estimator:
-    #                 _target_: openTSNE.TSNE
-    #                 n_components: 2
-    #                 perplexity: 15
-    #                 n_jobs: -1
-    #                 verbose: true
-    #             portion: 1.0
-    #             chunk_size: -1
-    #             verbosity: 1
-    #             dbscan_count: 100000
-    #             dbscan_eps: 0.6
-    #             dbscan_min_samples: 5
+    #             verbosity: 0
+    #             dbscan_count: 0
+    #             dbscan_eps: 0.0
+    #             dbscan_min_samples: 0
               - _target_: shrubbery.embeddings.simple.EmbedderConfig
                 name: kernelpca
                 estimator:
@@ -158,6 +119,10 @@ estimator:
     #             dbscan_count: 0
     #             dbscan_eps: 0.0
     #             dbscan_min_samples: 0
+    #           # Note: Early on this used to use https://github.com/danielfrg/tsne
+    #           # Note: Abandoned MulticoreTSNE(n_components=3,perplexity=30,angle=0.5) because it is too time-consuming to train
+    #           # Note: Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
+    #           # Note: Switched from slow TSNE to UMAP (with n_neighbors = 3 * perplexity)
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: umap_2d_neighbors15
     #             estimator:
