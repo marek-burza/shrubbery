@@ -24,9 +24,6 @@ estimator:
     # - _target_: builtins.tuple
     #   _args_:
     #     -
-    #       # Note: Early on this used to use https://github.com/danielfrg/tsne
-    #       # Note: Abandoned MulticoreTSNE(n_components=3,perplexity=30,angle=0.5) because it is too time-consuming to train
-    #       # Note: Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
     #       - embedder
     #       - _target_: shrubbery.embeddings.simple.GenericEmbedder
     #         target_column_index: -1 # shrubbery.constants.COLUMN_INDEX_TARGET
