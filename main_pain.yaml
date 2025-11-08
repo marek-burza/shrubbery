@@ -389,11 +389,6 @@ estimator:
                       scorers:
                         _target_: shrubbery.evaluation.metric_to_simple_scorer
                         metric: ${.......training_metric}
-                        numerai_model_id: ${.......numerai_model_id}
-                        neutralization_feature_indices: ${.......neutralization_feature_indices}
-                        neutralization_proportion: ${.......neutralization_proportion}
-                        neutralization_normalize: ${.......neutralization_normalize}
-                        tb: ${.......tb}
                       cv:
                         _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
                         cv: 3
