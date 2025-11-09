@@ -5,14 +5,9 @@ version: latest
 feature_set_name: small  # fncv3_features
 retrain: false
 extra_training_targets: 2
-data_preprocessors:
-  - _target_: shrubbery.data.augmentation.numeric_eras
-    _partial_: true
-  - _target_: shrubbery.data.augmentation.numerai_keep_ids
-    _partial_: true
-  # - _target_: shrubbery.adversarial_validation.adversarial_downsampling
-  #   _partial_: true
-  #   downsampling_ratio: 0.7
+# - _target_: shrubbery.adversarial_validation.adversarial_downsampling
+#   _partial_: true
+#   downsampling_ratio: 0.7
 estimator:
   _target_: sklearn.pipeline.Pipeline
   steps:
