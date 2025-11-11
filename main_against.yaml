@@ -4,10 +4,7 @@ numerai_model_id: against
 version: latest
 feature_set_name: small  # fncv3_features
 retrain: false
-extra_training_targets: 2
-# - _target_: shrubbery.adversarial_validation.adversarial_downsampling
-#   _partial_: true
-#   downsampling_ratio: 0.7
+adversarial_downsampling_ratio: null
 estimator:
   _target_: sklearn.pipeline.Pipeline
   steps:
@@ -31,10 +28,6 @@ estimator:
                   verbose: True
                 portion: 1.0
                 chunk_size: -1
-                verbosity: 0
-                dbscan_count: 0
-                dbscan_eps: 0.0
-                dbscan_min_samples: 0
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: kernelpca
     #             estimator:
@@ -53,10 +46,6 @@ estimator:
     #               remove_zero_eig: true  # Was: false (but this avoids division by tiny eigenvalues that explode into NaNs)
     #             portion: 0.005  # Was: 0.1
     #             chunk_size: 100000
-    #             verbosity: 1
-    #             dbscan_count: 10000
-    #             dbscan_eps: 0.2
-    #             dbscan_min_samples: 30
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: isomap
     #             estimator:
@@ -70,20 +59,12 @@ estimator:
     #               neighbors_algorithm: auto
     #             portion: 0.002  # Was: 0.1
     #             chunk_size: 10000
-    #             verbosity: 1
-    #             dbscan_count: 10000
-    #             dbscan_eps: 0.2
-    #             dbscan_min_samples: 30
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: som
     #             estimator:
     #               _target_: shrubbery.embeddings.som.SOM
     #             portion: 1.0
     #             chunk_size: -1
-    #             verbosity: 0
-    #             dbscan_count: 0
-    #             dbscan_eps: 0.0
-    #             dbscan_min_samples: 0
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: autoencoder
     #             estimator:
@@ -95,10 +76,6 @@ estimator:
     #               learning_rate: 1e-4
     #             portion: 1.0
     #             chunk_size: -1
-    #             verbosity: 0
-    #             dbscan_count: 0
-    #             dbscan_eps: 0.0
-    #             dbscan_min_samples: 0
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: gan
     #             estimator:
@@ -110,10 +87,6 @@ estimator:
     #               discriminator_layer_units: [32, 24, 16]
     #             portion: 1.0
     #             chunk_size: -1
-    #             verbosity: 0
-    #             dbscan_count: 0
-    #             dbscan_eps: 0.0
-    #             dbscan_min_samples: 0
     #           # Note: Early on this used to use https://github.com/danielfrg/tsne
     #           # Note: Abandoned MulticoreTSNE(n_components=3,perplexity=30,angle=0.5) because it is too time-consuming to train
     #           # Note: Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
@@ -126,10 +99,6 @@ estimator:
     #               n_neighbors: 15
     #             portion: 1.0
     #             chunk_size: -1
-    #             verbosity: 0
-    #             dbscan_count: 0
-    #             dbscan_eps: 0.0
-    #             dbscan_min_samples: 0
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: umap_2d_neighbors30
     #             estimator:
@@ -138,10 +107,6 @@ estimator:
     #               n_neighbors: 30
     #             portion: 1.0
     #             chunk_size: -1
-    #             verbosity: 0
-    #             dbscan_count: 0
-    #             dbscan_eps: 0.0
-    #             dbscan_min_samples: 0
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: umap_2d_neighbors45
     #             estimator:
@@ -150,24 +115,18 @@ estimator:
     #               n_neighbors: 45
     #             portion: 1.0
     #             chunk_size: -1
-    #             verbosity: 0
-    #             dbscan_count: 0
-    #             dbscan_eps: 0.0
-    #             dbscan_min_samples: 0
     - _target_: builtins.tuple
       _args_:
         -
           - ensembler
           - _target_: shrubbery.ensemble.Ensembler
             numerai_model_id: ${.......numerai_model_id}
-            training_metric: Sharpe
-            ensemble_metric: ${.training_metric}
+            ensemble_metric_function:
+              _target_: shrubbery.metrics.per_era_sharpe
+              _partial_: true
+            ensemble_metric_greater_is_better: true
             ensemble_type: sum_and_rank
             mix_combinatorial_cap: 30
-            neutralization_feature_indices: null
-            neutralization_proportion: 1.0
-            neutralization_normalize: true
-            tb: 200
             estimators:
               - _target_: shrubbery.ensemble.EstimatorConfig
                 name: lightgbm
@@ -189,16 +148,22 @@ estimator:
                   numerai_model_id: ${....numerai_model_id}
                   model_name: ${..name}
                   drop_era_column: true
+                  targets: [target, target_victor_20, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
                   cv_param_grid: {}
-                  cv_metric: ${....training_metric}
+                  cv_scoring:
+                    _target_: shrubbery.evaluation.numerai_scorer
+                    name: Sharpe
+                    metric:
+                      _target_: shrubbery.metrics.per_era_sharpe
+                      _partial_: true
+                    greater_is_better: true
                   embargo: 12
-                  neutralization_feature_indices: ${....neutralization_feature_indices}
-                  neutralization_proportion: ${....neutralization_proportion}
-                  neutralization_normalize: ${....neutralization_proportion}
-                  tb: ${....tb}
+                  neutralization_feature_indices: null
+                  neutralization_proportion: 1.0
+                  neutralization_normalize: true
               - _target_: shrubbery.ensemble.EstimatorConfig
                 name: pairwisexgb
                 estimator:
@@ -215,16 +180,22 @@ estimator:
                   numerai_model_id: ${....numerai_model_id}
                   model_name: ${..name}
                   drop_era_column: true
+                  targets: [target, target_victor_20, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
                   cv_param_grid: {}
-                  cv_metric: ${....training_metric}
+                  cv_scoring:
+                    _target_: shrubbery.evaluation.numerai_scorer
+                    name: Sharpe
+                    metric:
+                      _target_: shrubbery.metrics.per_era_sharpe
+                      _partial_: true
+                    greater_is_better: true
                   embargo: 12
-                  neutralization_feature_indices: ${....neutralization_feature_indices}
-                  neutralization_proportion: ${....neutralization_proportion}
-                  neutralization_normalize: ${....neutralization_proportion}
-                  tb: ${....tb}
+                  neutralization_feature_indices: null
+                  neutralization_proportion: 1.0
+                  neutralization_normalize: true
               - _target_: shrubbery.ensemble.EstimatorConfig
                 name: pairwiserandomforest
                 estimator:
@@ -243,14 +214,20 @@ estimator:
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   drop_era_column: true
+                  targets: [target, target_victor_20, target_cyrusd_60]
                   cv: 3
                   cv_param_grid: {}
-                  cv_metric: ${....training_metric}
+                  cv_scoring:
+                    _target_: shrubbery.evaluation.numerai_scorer
+                    name: Sharpe
+                    metric:
+                      _target_: shrubbery.metrics.per_era_sharpe
+                      _partial_: true
+                    greater_is_better: true
                   embargo: 12
-                  neutralization_feature_indices: ${....neutralization_feature_indices}
-                  neutralization_proportion: ${....neutralization_proportion}
-                  neutralization_normalize: ${....neutralization_proportion}
-                  tb: ${....tb}
+                  neutralization_feature_indices: null
+                  neutralization_proportion: 1.0
+                  neutralization_normalize: true
               - _target_: shrubbery.ensemble.EstimatorConfig
                 name: xgb
                 estimator:
@@ -278,16 +255,22 @@ estimator:
                   numerai_model_id: ${....numerai_model_id}
                   model_name: ${..name}
                   drop_era_column: true
+                  targets: [target, target_victor_20, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
                   cv_param_grid: {}
-                  cv_metric: ${....training_metric}
+                  cv_scoring:
+                    _target_: shrubbery.evaluation.numerai_scorer
+                    name: Sharpe
+                    metric:
+                      _target_: shrubbery.metrics.per_era_sharpe
+                      _partial_: true
+                    greater_is_better: true
                   embargo: 12
-                  neutralization_feature_indices: ${....neutralization_feature_indices}
-                  neutralization_proportion: ${....neutralization_proportion}
-                  neutralization_normalize: ${....neutralization_proportion}
-                  tb: ${....tb}
+                  neutralization_feature_indices: null
+                  neutralization_proportion: 1.0
+                  neutralization_normalize: true
               - _target_: shrubbery.ensemble.EstimatorConfig
                 name: gbr
                 estimator:
@@ -313,16 +296,22 @@ estimator:
                   numerai_model_id: ${....numerai_model_id}
                   model_name: ${..name}
                   drop_era_column: true
+                  targets: [target, target_victor_20, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
                   cv_param_grid: {}
-                  cv_metric: ${....training_metric}
+                  cv_scoring:
+                    _target_: shrubbery.evaluation.numerai_scorer
+                    name: Sharpe
+                    metric:
+                      _target_: shrubbery.metrics.per_era_sharpe
+                      _partial_: true
+                    greater_is_better: true
                   embargo: 12
-                  neutralization_feature_indices: ${....neutralization_feature_indices}
-                  neutralization_proportion: ${....neutralization_proportion}
-                  neutralization_normalize: ${....neutralization_proportion}
-                  tb: ${....tb}
+                  neutralization_feature_indices: null
+                  neutralization_proportion: 1.0
+                  neutralization_normalize: true
               - _target_: shrubbery.ensemble.EstimatorConfig
                 name: rfr
                 estimator:
@@ -336,6 +325,7 @@ estimator:
                   numerai_model_id: ${....numerai_model_id}
                   model_name: ${..name}
                   drop_era_column: true
+                  targets: [target, target_victor_20, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
@@ -344,12 +334,17 @@ estimator:
                     estimator__random_state: [0]
                     estimator__max_features: [2]
                     estimator__min_samples_leaf: [200, 250, 300]
-                  cv_metric: ${....training_metric}
+                  cv_scoring:
+                    _target_: shrubbery.evaluation.numerai_scorer
+                    name: Sharpe
+                    metric:
+                      _target_: shrubbery.metrics.per_era_sharpe
+                      _partial_: true
+                    greater_is_better: true
                   embargo: 12
-                  neutralization_feature_indices: ${....neutralization_feature_indices}
-                  neutralization_proportion: ${....neutralization_proportion}
-                  neutralization_normalize: ${....neutralization_proportion}
-                  tb: ${....tb}
+                  neutralization_feature_indices: null
+                  neutralization_proportion: 1.0
+                  neutralization_normalize: true
               - _target_: shrubbery.ensemble.EstimatorConfig
                 name: svm
                 estimator:
@@ -365,6 +360,7 @@ estimator:
                       verbose: true
                     sample_stride: 10
                   drop_era_column: true
+                  targets: [target, target_victor_20, target_cyrusd_60]
                   target: 0
                   neutralization_feature_indices: null
                   neutralization_proportion: 1.0
@@ -383,7 +379,7 @@ estimator:
                       population_size: 30
                       scorers:
                         _target_: shrubbery.evaluation.metric_to_simple_scorer
-                        metric: ${.......training_metric}
+                        metric: Sharpe
                       cv:
                         _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
                         cv: 3
@@ -401,7 +397,6 @@ estimator:
                   neutralization_feature_indices: null
                   neutralization_proportion: 1.0
                   neutralization_normalize: true
-                  tb: ${....tb}
               - _target_: shrubbery.ensemble.EstimatorConfig
                 name: tpot
                 estimator:
@@ -430,7 +425,6 @@ estimator:
                   neutralization_feature_indices: null
                   neutralization_proportion: 1.0
                   neutralization_normalize: true
-                  tb: ${....tb}
               - _target_: shrubbery.ensemble.EstimatorConfig
                 name: nn
                 estimator:
@@ -443,16 +437,22 @@ estimator:
                   numerai_model_id: ${....numerai_model_id}
                   model_name: ${..name}
                   drop_era_column: true
+                  targets: [target, target_victor_20, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
                   cv_param_grid: {}
-                  cv_metric: ${....training_metric}
+                  cv_scoring:
+                    _target_: shrubbery.evaluation.numerai_scorer
+                    name: Sharpe
+                    metric:
+                      _target_: shrubbery.metrics.per_era_sharpe
+                      _partial_: true
+                    greater_is_better: true
                   embargo: 12
-                  neutralization_feature_indices: ${....neutralization_feature_indices}
-                  neutralization_proportion: ${....neutralization_proportion}
-                  neutralization_normalize: ${....neutralization_proportion}
-                  tb: ${....tb}
+                  neutralization_feature_indices: null
+                  neutralization_proportion: 1.0
+                  neutralization_normalize: true
               - _target_: shrubbery.ensemble.EstimatorConfig
                 name: pairwisenn
                 estimator:
@@ -470,16 +470,22 @@ estimator:
                   numerai_model_id: ${....numerai_model_id}
                   model_name: ${..name}
                   drop_era_column: true
+                  targets: [target, target_victor_20, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
                   cv_param_grid: {}
-                  cv_metric: ${....training_metric}
+                  cv_scoring:
+                    _target_: shrubbery.evaluation.numerai_scorer
+                    name: Sharpe
+                    metric:
+                      _target_: shrubbery.metrics.per_era_sharpe
+                      _partial_: true
+                    greater_is_better: true
                   embargo: 12
-                  neutralization_feature_indices: ${....neutralization_feature_indices}
-                  neutralization_proportion: ${....neutralization_proportion}
-                  neutralization_normalize: ${....neutralization_proportion}
-                  tb: ${....tb}
+                  neutralization_feature_indices: null
+                  neutralization_proportion: 1.0
+                  neutralization_normalize: true
               - _target_: shrubbery.ensemble.EstimatorConfig
                 name: wnd
                 estimator:
@@ -503,16 +509,22 @@ estimator:
                   numerai_model_id: ${....numerai_model_id}
                   model_name: ${..name}
                   drop_era_column: true
+                  targets: [target, target_victor_20, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
                   cv_param_grid: {}
-                  cv_metric: ${....training_metric}
+                  cv_scoring:
+                    _target_: shrubbery.evaluation.numerai_scorer
+                    name: Sharpe
+                    metric:
+                      _target_: shrubbery.metrics.per_era_sharpe
+                      _partial_: true
+                    greater_is_better: true
                   embargo: 12
-                  neutralization_feature_indices: ${....neutralization_feature_indices}
-                  neutralization_proportion: ${....neutralization_proportion}
-                  neutralization_normalize: ${....neutralization_proportion}
-                  tb: ${....tb}
+                  neutralization_feature_indices: null
+                  neutralization_proportion: 1.0
+                  neutralization_normalize: true
               - _target_: shrubbery.ensemble.EstimatorConfig
                 name: fm
                 estimator:
@@ -532,6 +544,7 @@ estimator:
                   numerai_model_id: ${....numerai_model_id}
                   model_name: ${..name}
                   drop_era_column: true
+                  targets: [target, target_victor_20, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
@@ -546,9 +559,14 @@ estimator:
                     estimator__reg_0: [0.000001]  # Typically inferred from data; direct tuning is rare but if needed use value close to zero
                     estimator__fit_w0: [True]
                     estimator__fit_linear: [True]
-                  cv_metric: ${....training_metric}
+                  cv_scoring:
+                    _target_: shrubbery.evaluation.numerai_scorer
+                    name: Sharpe
+                    metric:
+                      _target_: shrubbery.metrics.per_era_sharpe
+                      _partial_: true
+                    greater_is_better: true
                   embargo: 12
-                  neutralization_feature_indices: ${....neutralization_feature_indices}
-                  neutralization_proportion: ${....neutralization_proportion}
-                  neutralization_normalize: ${....neutralization_proportion}
-                  tb: ${....tb}
+                  neutralization_feature_indices: null
+                  neutralization_proportion: 1.0
+                  neutralization_normalize: true
