@@ -122,8 +122,7 @@ estimator:
           - _target_: shrubbery.ensemble.Ensembler
             numerai_model_id: ${.......numerai_model_id}
             ensemble_metric_function:
-              _target_: shrubbery.metrics.per_era_sharpe
-              _partial_: true
+              _target_: shrubbery.metrics.PerEraSharpe
             ensemble_metric_greater_is_better: true
             ensemble_type: sum_and_rank
             mix_combinatorial_cap: 30
@@ -155,10 +154,8 @@ estimator:
                   cv_param_grid: {}
                   cv_scoring:
                     _target_: shrubbery.evaluation.numerai_scorer
-                    name: Sharpe
                     metric:
-                      _target_: shrubbery.metrics.per_era_sharpe
-                      _partial_: true
+                      _target_: shrubbery.metrics.PerEraSharpe
                     greater_is_better: true
                   embargo: 12
                   neutralization_feature_indices: null
@@ -187,10 +184,8 @@ estimator:
                   cv_param_grid: {}
                   cv_scoring:
                     _target_: shrubbery.evaluation.numerai_scorer
-                    name: Sharpe
                     metric:
-                      _target_: shrubbery.metrics.per_era_sharpe
-                      _partial_: true
+                      _target_: shrubbery.metrics.PerEraSharpe
                     greater_is_better: true
                   embargo: 12
                   neutralization_feature_indices: null
@@ -219,10 +214,8 @@ estimator:
                   cv_param_grid: {}
                   cv_scoring:
                     _target_: shrubbery.evaluation.numerai_scorer
-                    name: Sharpe
                     metric:
-                      _target_: shrubbery.metrics.per_era_sharpe
-                      _partial_: true
+                      _target_: shrubbery.metrics.PerEraSharpe
                     greater_is_better: true
                   embargo: 12
                   neutralization_feature_indices: null
@@ -262,10 +255,8 @@ estimator:
                   cv_param_grid: {}
                   cv_scoring:
                     _target_: shrubbery.evaluation.numerai_scorer
-                    name: Sharpe
                     metric:
-                      _target_: shrubbery.metrics.per_era_sharpe
-                      _partial_: true
+                      _target_: shrubbery.metrics.PerEraSharpe
                     greater_is_better: true
                   embargo: 12
                   neutralization_feature_indices: null
@@ -303,10 +294,8 @@ estimator:
                   cv_param_grid: {}
                   cv_scoring:
                     _target_: shrubbery.evaluation.numerai_scorer
-                    name: Sharpe
                     metric:
-                      _target_: shrubbery.metrics.per_era_sharpe
-                      _partial_: true
+                      _target_: shrubbery.metrics.PerEraSharpe
                     greater_is_better: true
                   embargo: 12
                   neutralization_feature_indices: null
@@ -336,10 +325,8 @@ estimator:
                     estimator__min_samples_leaf: [200, 250, 300]
                   cv_scoring:
                     _target_: shrubbery.evaluation.numerai_scorer
-                    name: Sharpe
                     metric:
-                      _target_: shrubbery.metrics.per_era_sharpe
-                      _partial_: true
+                      _target_: shrubbery.metrics.PerEraSharpe
                     greater_is_better: true
                   embargo: 12
                   neutralization_feature_indices: null
@@ -379,10 +366,8 @@ estimator:
                       population_size: 30
                       scorers:
                         _target_: shrubbery.evaluation.numerai_scorer
-                        name: Sharpe
                         metric:
-                          _target_: shrubbery.metrics.per_era_sharpe
-                          _partial_: true
+                          _target_: shrubbery.metrics.PerEraSharpe
                         greater_is_better: true
                       cv:
                         _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
@@ -448,10 +433,8 @@ estimator:
                   cv_param_grid: {}
                   cv_scoring:
                     _target_: shrubbery.evaluation.numerai_scorer
-                    name: Sharpe
                     metric:
-                      _target_: shrubbery.metrics.per_era_sharpe
-                      _partial_: true
+                      _target_: shrubbery.metrics.PerEraSharpe
                     greater_is_better: true
                   embargo: 12
                   neutralization_feature_indices: null
@@ -481,10 +464,8 @@ estimator:
                   cv_param_grid: {}
                   cv_scoring:
                     _target_: shrubbery.evaluation.numerai_scorer
-                    name: Sharpe
                     metric:
-                      _target_: shrubbery.metrics.per_era_sharpe
-                      _partial_: true
+                      _target_: shrubbery.metrics.PerEraSharpe
                     greater_is_better: true
                   embargo: 12
                   neutralization_feature_indices: null
@@ -520,10 +501,8 @@ estimator:
                   cv_param_grid: {}
                   cv_scoring:
                     _target_: shrubbery.evaluation.numerai_scorer
-                    name: Sharpe
                     metric:
-                      _target_: shrubbery.metrics.per_era_sharpe
-                      _partial_: true
+                      _target_: shrubbery.metrics.PerEraSharpe
                     greater_is_better: true
                   embargo: 12
                   neutralization_feature_indices: null
@@ -565,10 +544,8 @@ estimator:
                     estimator__fit_linear: [True]
                   cv_scoring:
                     _target_: shrubbery.evaluation.numerai_scorer
-                    name: Sharpe
                     metric:
-                      _target_: shrubbery.metrics.per_era_sharpe
-                      _partial_: true
+                      _target_: shrubbery.metrics.PerEraSharpe
                     greater_is_better: true
                   embargo: 12
                   neutralization_feature_indices: null
