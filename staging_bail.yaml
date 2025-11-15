@@ -1,5 +1,5 @@
 _target_: shrubbery.main.NumeraiRunner
-notes: 'GAN, outside normalization'
+notes: GAN, normalization outside
 numerai_model_id: bail
 version: latest
 feature_set_name: small  # fncv3_features
@@ -18,13 +18,13 @@ estimator:
       #     -
       #       - plotter
       #       - _target_: shrubbery.data.basics.PlotBasicDataInformation
-      # - _target_: builtins.tuple
-      #   _args_:
-      #     -
-      #       - embedder
-      #       - _target_: shrubbery.embeddings.simple.GenericEmbedder
-      #         target_column_index: -1 # shrubbery.constants.COLUMN_INDEX_TARGET
-      #         estimators:
+      - _target_: builtins.tuple
+        _args_:
+          -
+            - embedder
+            - _target_: shrubbery.embeddings.simple.GenericEmbedder
+              target_column_index: -1 # shrubbery.constants.COLUMN_INDEX_TARGET
+              estimators:
       #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
       #             name: svd
       #             estimator:
@@ -81,17 +81,17 @@ estimator:
       #               learning_rate: 1e-4
       #             portion: 1.0
       #             chunk_size: -1
-      #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
-      #             name: gan
-      #             estimator:
-      #               _target_: shrubbery.embeddings.gan.GANEmbedder
-      #               batch_size: 128
-      #               epochs: 4  # Was: 30
-      #               latent_dim: 10
-      #               generator_layer_units: [16, 24, 32]
-      #               discriminator_layer_units: [32, 24, 16]
-      #             portion: 1.0
-      #             chunk_size: -1
+                - _target_: shrubbery.embeddings.simple.EmbedderConfig
+                  name: gan
+                  estimator:
+                    _target_: shrubbery.embeddings.gan.GANEmbedder
+                    batch_size: 128
+                    epochs: 4  # Was: 30
+                    latent_dim: 10
+                    generator_layer_units: [16, 24, 32]
+                    discriminator_layer_units: [32, 24, 16]
+                  portion: 1.0
+                  chunk_size: -1
       #           # Note: Early on this used to use https://github.com/danielfrg/tsne
       #           # Note: Abandoned MulticoreTSNE(n_components=3,perplexity=30,angle=0.5) because it is too time-consuming to train
       #           # Note: Abandoned openTSNE(perplexity=[30,50]) because they were too large to store

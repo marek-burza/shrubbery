@@ -1,5 +1,5 @@
 _target_: shrubbery.main.NumeraiRunner
-notes: Again (GAN)
+notes: GAN
 numerai_model_id: again
 version: latest
 feature_set_name: small  # fncv3_features
