@@ -48,3 +48,22 @@ Catboost
 - [sklearn.ensemble.StackingRegressor](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingRegressor.html) with LassoCV/RidgeCV and era-aware splitter
 - [Towards Data Science: Advanced Ensemble Learning Techniques](https://towardsdatascience.com/advanced-ensemble-learning-techniques-bf755e38cbfb)
 - [V7 Labs Blog: The Complete Guide to Ensemble Learning](https://www.v7labs.com/blog/ensemble-learning#h3)
+
+## Hyperparameters
+
+- [Kaggle post: Numerai LightGBM Hyperparameter Search with Optuna](https://www.kaggle.com/code/svendaj/numerai-lightgbm-hyperparameter-search-with-optuna/#Best-results)
+- Try these with LightGBM (unless there is newer numerai massive hyperparam search):
+  - num_leaves: [30, 40, 50, 2**10]
+  - max_depth: [4, 5, 6, 10]
+  - learning_rate: [0.05, 0.01, 0.001, 0.005]
+  - bagging_freq: [7]
+  - bagging_fraction: [0.6, 0.7, 0.8]
+  - feature_fraction: [0.85, 0.75, 0.65]
+  - n_estimators: 30_000
+  - colsample_bytree: 0.1
+  - min_data_in_leaf: 10000
+- Hyper-parameter tuning on all models
+- Genetic / evolutionary hyperparameter tuning:
+  - [Towards Data Science: Tune Your Scikit-learn Model Using Evolutionary Algorithms (applying sklearn-genetic-opt)](https://towardsdatascience.com/tune-your-scikit-learn-model-using-evolutionary-algorithms-30538248ac16)
+  - [GitHub: rodrigo-arenas/sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt)
+- If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
