@@ -36,3 +36,9 @@ Catboost
 - take x% features that are most correlated to the target variable and for rest use dimensionality reduction techniques to integrate almost all features into your model
 - Or based on stats in features.json
 - Model individual feature selection?
+
+## Targets
+
+- [Numerai: Target Ensemble Tutorial](https://numer.ai/tutorial/target-ensemble)
+- https://github.com/numerai/example-scripts/blob/master/numerai/target_ensemble.ipynb
+- Ensure each target type and horizon represented?
