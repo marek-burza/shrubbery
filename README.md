@@ -67,3 +67,14 @@ Catboost
   - [Towards Data Science: Tune Your Scikit-learn Model Using Evolutionary Algorithms (applying sklearn-genetic-opt)](https://towardsdatascience.com/tune-your-scikit-learn-model-using-evolutionary-algorithms-30538248ac16)
   - [GitHub: rodrigo-arenas/sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt)
 - If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
+
+## Neutralization
+
+- Check numerai_tools and see if the neutralization there works better
+- Would it make sense to rework code to use NumerBlox ([Numerai post: Preview - NumerBlox 1.0](https://forum.numer.ai/t/preview-numerblox-1-0/6696))? (it also has ensemble, feature neutralization and is scikit-learn compatible; see e.g. [NumerBlox Preprocessing](https://crowdcent.github.io/numerblox/preprocessing/))
+- The oracle says that L1 & L2 regularization addresses feature exposure so perhaps I could drop neutralization for models which apply it?
+Try no neutralization - applicability seems to vary over time and ensebles kind of do that anyway
+Find out which features are exposed on your model (highest correlated to target?) and neutralize against those
+Check if your models are regularized - then maybe no neutralization?
+https://numer.ai/tutorial/feature-neutralization
+https://github.com/numerai/example-scripts/blob/master/numerai/feature_neutralization.ipynb
