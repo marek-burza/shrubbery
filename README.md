@@ -22,3 +22,17 @@ Catboost
 - Sharpe > Drawdown > MMC, revisit, stake on number of eras accepted
 - Try scoring.contributive_correlation as a proxy for MMC?
 - Try FNC - [Feature Neutral Correlation](https://docs.numer.ai/numerai-tournament/scoring/feature-neutral-correlation)
+
+## Features
+
+- Switch from small to medium or fncv3_features
+- Feature Selection (analyse which features influence model performance most):
+  - [sklearn.feature_selection.RFECV](https://scikit-learn.org/stable/modules/generated/sklearn.feature_selection.RFECV.html)
+  - [sklearn.feature_selection.SequentialFeatureSelector](https://scikit-learn.org/stable/modules/generated/sklearn.feature_selection.SequentialFeatureSelector.html)
+  - [Medium: Is this the Best Feature Selection Algorithm "BorutaShap"?](https://medium.com/analytics-vidhya/is-this-the-best-feature-selection-algorithm-borutashap-8bc238aa1677]
+  - [Numerai forum post: Feature Selection with BorutaShap](https://forum.numer.ai/t/feature-selection-with-borutashap/4145)
+  - [Towards Data Science: Feature Selection Using Random forest](https://towardsdatascience.com/feature-selection-using-random-forest-26d7b747597f)
+  - [GitHub: manuel-calzolari/sklearn-genetic](https://github.com/manuel-calzolari/sklearn-genetic)
+- take x% features that are most correlated to the target variable and for rest use dimensionality reduction techniques to integrate almost all features into your model
+- Or based on stats in features.json
+- Model individual feature selection?
