@@ -9,3 +9,10 @@
 - [Graph Neural Networks](https://scikit-network.readthedocs.io/en/latest/tutorials/gnn/gnn_classifier.html)
 - [This Keras NN](https://k3no.medium.com/practical-keras-59c9d18ef6cf)
 Catboost
+
+## Automated
+
+- [Auto-ViML](https://github.com/AutoViML/Auto_ViML)
+- [GAMA](https://github.com/openml-labs/gama)
+- [AutoML Toolkit](https://github.com/automl/amltk)
+- [autokeras](https://github.com/keras-team/autokeras)
