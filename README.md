@@ -16,3 +16,9 @@ Catboost
 - [GAMA](https://github.com/openml-labs/gama)
 - [AutoML Toolkit](https://github.com/automl/amltk)
 - [autokeras](https://github.com/keras-team/autokeras)
+
+## Metrics
+
+- Sharpe > Drawdown > MMC, revisit, stake on number of eras accepted
+- Try scoring.contributive_correlation as a proxy for MMC?
+- Try FNC - [Feature Neutral Correlation](https://docs.numer.ai/numerai-tournament/scoring/feature-neutral-correlation)
