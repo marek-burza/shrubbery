@@ -42,3 +42,9 @@ Catboost
 - [Numerai: Target Ensemble Tutorial](https://numer.ai/tutorial/target-ensemble)
 - https://github.com/numerai/example-scripts/blob/master/numerai/target_ensemble.ipynb
 - Ensure each target type and horizon represented?
+
+## Ensembling
+
+- [sklearn.ensemble.StackingRegressor](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingRegressor.html) with LassoCV/RidgeCV and era-aware splitter
+- [Towards Data Science: Advanced Ensemble Learning Techniques](https://towardsdatascience.com/advanced-ensemble-learning-techniques-bf755e38cbfb)
+- [V7 Labs Blog: The Complete Guide to Ensemble Learning](https://www.v7labs.com/blog/ensemble-learning#h3)
