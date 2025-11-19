@@ -1,1 +1,1 @@
-30 15 * * 2-6 /bin/sh -c 'cd /home/*/projects/numerai; git pull; /bin/bash -c "ls -1 production_*.yaml | sed s/\.yaml//g | xargs -I CONFIG /home/*/projects/shrubbery/run.py --headless --priority 1000 -- --config-dir=. --config-name=CONFIG"'
+30 15 * * 2-6 /bin/sh -c 'cd /home/*/projects/numerai; git pull; ls -1 production_*.yaml | sed s/\.yaml//g | xargs -I CONFIG /home/*/projects/shrubbery/run.py --headless --priority 1000 -- --config-dir=. --config-name=CONFIG > /tmp/numerai.out.log 2> /tmp/numerai.err.log'
