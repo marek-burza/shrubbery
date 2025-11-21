@@ -133,37 +133,6 @@ estimator:
               mix_combinatorial_cap: 30
               estimators:
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: snn
-                  estimator:
-                    _target_: shrubbery.main.NumeraiBestGridSearchEstimator
-                    estimator:
-                      _target_: shrubbery.universe.spiking.SpikingRegressor
-                      hidden_dim: 64
-                      beta: 0.9
-                      with_surrogate_gradients: false
-                      lr: 1e-3
-                      batch_size: 64
-                      epochs: 10
-                      device: cuda
-                      random_state: 1337
-                    numerai_model_id: ${....numerai_model_id}
-                    model_name: ${..name}
-                    drop_era_column: true
-                    targets: [target, target_victor_20, target_cyrusd_60]
-                    downsample_cross_validation: 10
-                    downsample_full_train: 1
-                    cv: 3
-                    cv_param_grid: {}
-                    cv_scoring:
-                      _target_: shrubbery.evaluation.numerai_scorer
-                      metric:
-                        _target_: shrubbery.metrics.PerEraSharpe
-                      greater_is_better: true
-                    embargo: 12
-                    neutralization_feature_indices: []
-                    neutralization_proportion: 1.0
-                    neutralization_normalize: true
-                - _target_: shrubbery.ensemble.EstimatorConfig
                   name: lightgbm
                   estimator:
                     _target_: shrubbery.main.NumeraiBestGridSearchEstimator
