@@ -387,7 +387,7 @@ estimator:
                 - _target_: shrubbery.ensemble.EstimatorConfig
                   name: tpotscorersplitter
                   estimator:
-                    _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
+                    _target_: shrubbery.data.columns.NumeraiTargetSelector
                     estimator:
                       _target_: shrubbery.data.downsampling.FitDownsamplerBySample
                       estimator:
@@ -413,15 +413,11 @@ estimator:
                         verbose: 3
                         random_state: 1337
                       sample_stride: 10
-                    drop_era_column: false
-                    target: 0
-                    neutralization_feature_indices: []
-                    neutralization_proportion: 1.0
-                    neutralization_normalize: true
+                    target: target
                 - _target_: shrubbery.ensemble.EstimatorConfig
                   name: tpot
                   estimator:
-                    _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
+                    _target_: shrubbery.data.columns.NumeraiTargetSelector
                     estimator:
                       _target_: shrubbery.data.downsampling.FitDownsamplerByEra
                       estimator:
@@ -441,11 +437,7 @@ estimator:
                           random_state: 1337
                       era_stride: 12
                       era_offset: 0
-                    drop_era_column: false
-                    target: 0
-                    neutralization_feature_indices: []
-                    neutralization_proportion: 1.0
-                    neutralization_normalize: true
+                    target: target
                 - _target_: shrubbery.ensemble.EstimatorConfig
                   name: nn
                   estimator:
