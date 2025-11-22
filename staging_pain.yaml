@@ -26,8 +26,6 @@ estimator:
     #               _target_: cuml.TruncatedSVD
     #               n_components: 10 # Note: Must be less than number of columns, one-quarter to one-half is a rule of thumb
     #               verbose: True
-    #             portion: 1.0
-    #             chunk_size: -1
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: kernelpca
     #             estimator:
@@ -50,8 +48,6 @@ estimator:
                 name: som
                 estimator:
                   _target_: shrubbery.embeddings.som.SOM
-                portion: 1.0
-                chunk_size: -1
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: autoencoder
     #             estimator:
@@ -61,8 +57,6 @@ estimator:
     #               layer_units: [24, 16]
     #               denoise: true
     #               learning_rate: 1e-4
-    #             portion: 1.0
-    #             chunk_size: -1
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: gan
     #             estimator:
@@ -72,8 +66,6 @@ estimator:
     #               latent_dim: 10
     #               generator_layer_units: [16, 24, 32]
     #               discriminator_layer_units: [32, 24, 16]
-    #             portion: 1.0
-    #             chunk_size: -1
     #           # Note: Early on this used to use https://github.com/danielfrg/tsne
     #           # Note: Abandoned MulticoreTSNE(n_components=3,perplexity=30,angle=0.5) because it is too time-consuming to train
     #           # Note: Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
@@ -84,24 +76,18 @@ estimator:
     #               _target_: cuml.UMAP
     #               n_components: 2
     #               n_neighbors: 15
-    #             portion: 1.0
-    #             chunk_size: -1
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: umap_2d_neighbors30
     #             estimator:
     #               _target_: cuml.UMAP
     #               n_components: 2
     #               n_neighbors: 30
-    #             portion: 1.0
-    #             chunk_size: -1
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: umap_2d_neighbors45
     #             estimator:
     #               _target_: cuml.UMAP
     #               n_components: 2
     #               n_neighbors: 45
-    #             portion: 1.0
-    #             chunk_size: -1
     - _target_: builtins.tuple
       _args_:
         -
