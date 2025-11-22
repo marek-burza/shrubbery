@@ -18,7 +18,7 @@ estimator:
         -
           - embedder
           - _target_: shrubbery.embeddings.simple.GenericEmbedder
-            target_column_index: -1 # shrubbery.constants.COLUMN_INDEX_TARGET
+            target_column_index: 0 # shrubbery.constants.COLUMN_INDEX_TARGET
             estimators:
     #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
     #             name: svd
