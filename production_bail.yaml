@@ -52,19 +52,6 @@ estimator:
       #             portion: 0.005  # Was: 0.1
       #             chunk_size: 100000
       #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
-      #             name: isomap
-      #             estimator:
-      #               _target_: sklearn.manifold.Isomap
-      #               n_neighbors: 12  # Was: [1, 11] (but this seems to be a safe compromise)
-      #               n_components: 10  # Was: [2, 102, 2] (because 2 <= n_components < min(n_samples, n_features))
-      #               eigen_solver: auto
-      #               tol: 0
-      #               max_iter: null
-      #               path_method: auto
-      #               neighbors_algorithm: auto
-      #             portion: 0.002  # Was: 0.1
-      #             chunk_size: 10000
-      #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
       #             name: som
       #             estimator:
       #               _target_: shrubbery.embeddings.som.SOM
