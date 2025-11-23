@@ -359,6 +359,45 @@ estimator:
                       target__estimator__max_features: [2]
                       target__estimator__min_samples_leaf: [200, 250, 300]
                 - _target_: shrubbery.ensemble.EstimatorConfig
+                  name: aisvm
+                  estimator:
+                    _target_: shrubbery.main.WandbGridSearchCV
+                    model_name: ${..name}
+                    estimator:
+                      _target_: sklearn.pipeline.Pipeline
+                      steps:
+                        - _target_: builtins.tuple
+                          _args_:
+                            -
+                              - features
+                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                        - _target_: builtins.tuple
+                          _args_:
+                            -
+                              - target
+                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                                estimator:
+                                  # See: https://docs.rapids.ai/api/cuml/stable/api/#cuml.svm.SVR
+                                  _target_: cuml.svm.SVR
+                                  kernel: rbf
+                                  gamma: auto
+                                  cache_size: 4000
+                                  max_iter: 500000
+                    cv:
+                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                      cv: 3
+                      embargo: 12
+                    scoring:
+                      _target_: shrubbery.evaluation.numerai_scorer
+                      metric:
+                        _target_: shrubbery.metrics.PerEraSharpe
+                      greater_is_better: true
+                    param_grid:
+                      target__target: [target, target_victor_20, target_cyrusd_60]
+                      target__estimator__C: [0.1, 0.01]
+                      target__estimator__tol: [5e-2, 1e-1]
+                      target__estimator__epsilon: [0.1, 0.2]
+                - _target_: shrubbery.ensemble.EstimatorConfig
                   name: svm
                   estimator:
                     _target_: sklearn.pipeline.Pipeline
