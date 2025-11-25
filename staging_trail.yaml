@@ -105,7 +105,7 @@ estimator:
               mix_combinatorial_cap: 100
               estimators:
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: lightgbm
+                  name: glimb
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -147,7 +147,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: pairwisexgb
+                  name: 2boxing
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -185,7 +185,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: pairwiserandomforest
+                  name: 2grove
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -223,7 +223,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: xgb
+                  name: boxing
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -272,7 +272,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: gbr
+                  name: grab
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -319,7 +319,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: rfr
+                  name: grove
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -358,7 +358,7 @@ estimator:
                       target__estimator__max_features: [2]
                       target__estimator__min_samples_leaf: [200, 250, 300]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: aisvm
+                  name: survey
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -378,10 +378,13 @@ estimator:
                                 estimator:
                                   # See: https://docs.rapids.ai/api/cuml/stable/api/#cuml.svm.SVR
                                   _target_: cuml.svm.SVR
+                                  C: 0.1  # 1.0 was not converging with max_iter of 1000000
                                   kernel: rbf
+                                  tol: 5e-2  # Checked: [5e-2, 1e-1]
+                                  epsilon: 0.2  # Checked: [0.1, 0.2] - In order of decreasing impact on predictive performance: C, tol, epsilon
                                   gamma: auto
                                   cache_size: 4000
-                                  max_iter: 500000
+                                  max_iter: 400000
                     cv:
                       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
                       cv: 3
@@ -393,35 +396,6 @@ estimator:
                       greater_is_better: true
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
-                      target__estimator__C: [0.1, 0.01]
-                      target__estimator__tol: [5e-2, 1e-1]
-                      target__estimator__epsilon: [0.1, 0.2]
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: svm
-                  estimator:
-                    _target_: sklearn.pipeline.Pipeline
-                    steps:
-                      - _target_: builtins.tuple
-                        _args_:
-                          -
-                            - features
-                            - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                      - _target_: builtins.tuple
-                        _args_:
-                          -
-                            - target
-                            - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                              estimator:
-                                _target_: shrubbery.data.downsampling.FitDownsamplerBySample
-                                estimator:
-                                  # See: https://docs.rapids.ai/api/cuml/stable/api/#cuml.svm.SVR
-                                  _target_: cuml.svm.SVR
-                                  C: 1.0
-                                  tol: 1e-2
-                                  max_iter: 1000000
-                                  verbose: true
-                                sample_stride: 10
-                              target: target
                 - _target_: shrubbery.ensemble.EstimatorConfig
                   name: tpotscorersplitter
                   estimator:
@@ -453,7 +427,7 @@ estimator:
                       sample_stride: 10
                     target: target
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: tpot
+                  name: pan
                   estimator:
                     _target_: shrubbery.data.columns.NumeraiTargetSelector
                     estimator:
@@ -477,7 +451,7 @@ estimator:
                       era_offset: 0
                     target: target
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: nn
+                  name: naan
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -511,7 +485,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: pairwisenn
+                  name: 2naan
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -550,7 +524,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: wnd
+                  name: window
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -595,7 +569,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: fm
+                  name: radio
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
