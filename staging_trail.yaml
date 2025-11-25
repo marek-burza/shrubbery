@@ -378,7 +378,7 @@ estimator:
                                 estimator:
                                   # See: https://docs.rapids.ai/api/cuml/stable/api/#cuml.svm.SVR
                                   _target_: cuml.svm.SVR
-                                  C: 0.1  # 1.0 was not converging with max_iter of 1000000
+                                  C: 0.01  # 1.0 was not converging with max_iter of 1000000, and between 0.1 and 0.01 the later was clearly better
                                   kernel: rbf
                                   tol: 5e-2  # Checked: [5e-2, 1e-1]
                                   epsilon: 0.2  # Checked: [0.1, 0.2] - In order of decreasing impact on predictive performance: C, tol, epsilon
