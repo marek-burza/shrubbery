@@ -98,7 +98,6 @@ estimator:
           -
             - ensembler
             - _target_: shrubbery.ensemble.Ensembler
-              numerai_model_id: ${........numerai_model_id}
               ensemble_metric_function:
                 _target_: shrubbery.metrics.PerEraSharpe
               ensemble_metric_greater_is_better: true

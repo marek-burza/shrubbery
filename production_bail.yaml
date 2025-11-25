@@ -98,7 +98,6 @@ estimator:
           -
             - ensembler
             - _target_: shrubbery.ensemble.Ensembler
-              numerai_model_id: ${........numerai_model_id}
               ensemble_metric_function:
                 _target_: shrubbery.metrics.PerEraSharpe
               ensemble_metric_greater_is_better: true
@@ -122,7 +121,6 @@ estimator:
                       max_depth: 10  # 5, 6, 7, 10
                       num_leaves: 1023  # 2**max_depth - 1
                       colsample_bytree: 0.1
-                    numerai_model_id: ${....numerai_model_id}
                     model_name: ${..name}
                     drop_era_column: true
                     targets: [target, target_victor_20, target_cyrusd_60]
@@ -152,7 +150,6 @@ estimator:
                       n_shuffles_fit: 2
                       n_shuffles_predict: 20
                       batched_fit: false
-                    numerai_model_id: ${....numerai_model_id}
                     model_name: ${..name}
                     drop_era_column: true
                     targets: [target, target_victor_20, target_cyrusd_60]
@@ -182,7 +179,6 @@ estimator:
                       n_shuffles_fit: 2  # Was: 10 (OOM; also 4)
                       n_shuffles_predict: 10  # Was: 100 (OOM; also 20)
                       batched_fit: false
-                    numerai_model_id: ${....numerai_model_id}
                     model_name: ${..name}
                     downsample_cross_validation: 10
                     downsample_full_train: 1
@@ -223,7 +219,6 @@ estimator:
                       verbosity: 1
                       n_jobs: -1
                       random_state: 1337
-                    numerai_model_id: ${....numerai_model_id}
                     model_name: ${..name}
                     drop_era_column: true
                     targets: [target, target_victor_20, target_cyrusd_60]
@@ -262,7 +257,6 @@ estimator:
                                 # learning_rate: 0.001
                                 # max_depth: 10
                                 # max_leaf_nodes: 1023
-                    numerai_model_id: ${....numerai_model_id}
                     model_name: ${..name}
                     drop_era_column: true
                     targets: [target, target_victor_20, target_cyrusd_60]
@@ -289,7 +283,6 @@ estimator:
                       # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
                       # * https://github.com/zygmuntz/numer.ai
                       verbose: true
-                    numerai_model_id: ${....numerai_model_id}
                     model_name: ${..name}
                     drop_era_column: true
                     targets: [target, target_victor_20, target_cyrusd_60]
@@ -401,7 +394,6 @@ estimator:
                       batch_size: 128
                       epochs: 24  # 30
                       layer_units: [32, 16]
-                    numerai_model_id: ${....numerai_model_id}
                     model_name: ${..name}
                     drop_era_column: true
                     targets: [target, target_victor_20, target_cyrusd_60]
@@ -432,7 +424,6 @@ estimator:
                       n_shuffles_fit: 4
                       n_shuffles_predict: 10
                       batched_fit: false
-                    numerai_model_id: ${....numerai_model_id}
                     model_name: ${..name}
                     drop_era_column: true
                     targets: [target, target_victor_20, target_cyrusd_60]
@@ -469,7 +460,6 @@ estimator:
                       optimizer_learning_rate: 0.001
                       optimizer_l1_regularization_strength: 0.0  # Not implemented
                       optimizer_l2_regularization_strength: 0.0  # Not implemented
-                    numerai_model_id: ${....numerai_model_id}
                     model_name: ${..name}
                     drop_era_column: true
                     targets: [target, target_victor_20, target_cyrusd_60]
@@ -502,7 +492,6 @@ estimator:
                       reg_0: 1.0
                       fit_w0: true
                       fit_linear: true
-                    numerai_model_id: ${....numerai_model_id}
                     model_name: ${..name}
                     drop_era_column: true
                     targets: [target, target_victor_20, target_cyrusd_60]
