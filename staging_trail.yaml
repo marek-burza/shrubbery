@@ -140,7 +140,7 @@ estimator:
                       cv: 3
                       embargo: 12
                     scoring:
-                      _target_: shrubbery.evaluation.numerai_scorer
+                      _target_: shrubbery.evaluation.NumeraiScorer
                       metric:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
@@ -178,7 +178,7 @@ estimator:
                       cv: 3
                       embargo: 12
                     scoring:
-                      _target_: shrubbery.evaluation.numerai_scorer
+                      _target_: shrubbery.evaluation.NumeraiScorer
                       metric:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
@@ -216,7 +216,7 @@ estimator:
                       cv: 3
                       embargo: 12
                     scoring:
-                      _target_: shrubbery.evaluation.numerai_scorer
+                      _target_: shrubbery.evaluation.NumeraiScorer
                       metric:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
@@ -265,7 +265,7 @@ estimator:
                       cv: 3
                       embargo: 12
                     scoring:
-                      _target_: shrubbery.evaluation.numerai_scorer
+                      _target_: shrubbery.evaluation.NumeraiScorer
                       metric:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
@@ -312,7 +312,7 @@ estimator:
                       cv: 3
                       embargo: 12
                     scoring:
-                      _target_: shrubbery.evaluation.numerai_scorer
+                      _target_: shrubbery.evaluation.NumeraiScorer
                       metric:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
@@ -347,7 +347,7 @@ estimator:
                       cv: 3
                       embargo: 12
                     scoring:
-                      _target_: shrubbery.evaluation.numerai_scorer
+                      _target_: shrubbery.evaluation.NumeraiScorer
                       metric:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
@@ -390,7 +390,7 @@ estimator:
                       cv: 3
                       embargo: 12
                     scoring:
-                      _target_: shrubbery.evaluation.numerai_scorer
+                      _target_: shrubbery.evaluation.NumeraiScorer
                       metric:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
@@ -409,7 +409,7 @@ estimator:
                         max_eval_time_mins: 15.0
                         population_size: 30
                         scorers:
-                          _target_: shrubbery.evaluation.numerai_scorer
+                          _target_: shrubbery.evaluation.NumeraiScorer
                           metric:
                             _target_: shrubbery.metrics.PerEraSharpe
                           greater_is_better: true
@@ -478,7 +478,7 @@ estimator:
                       cv: 3
                       embargo: 12
                     scoring:
-                      _target_: shrubbery.evaluation.numerai_scorer
+                      _target_: shrubbery.evaluation.NumeraiScorer
                       metric:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
@@ -517,7 +517,7 @@ estimator:
                       cv: 3
                       embargo: 12
                     scoring:
-                      _target_: shrubbery.evaluation.numerai_scorer
+                      _target_: shrubbery.evaluation.NumeraiScorer
                       metric:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
@@ -562,7 +562,7 @@ estimator:
                       cv: 3
                       embargo: 12
                     scoring:
-                      _target_: shrubbery.evaluation.numerai_scorer
+                      _target_: shrubbery.evaluation.NumeraiScorer
                       metric:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
@@ -603,7 +603,7 @@ estimator:
                       cv: 3
                       embargo: 12
                     scoring:
-                      _target_: shrubbery.evaluation.numerai_scorer
+                      _target_: shrubbery.evaluation.NumeraiScorer
                       metric:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
