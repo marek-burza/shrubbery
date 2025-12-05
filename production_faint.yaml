@@ -1,5 +1,5 @@
 _target_: shrubbery.main.NumeraiRunner
-notes: UMAP
+notes: GAN+UMAP
 numerai_model_id: faint
 version: latest
 feature_set_name: small  # fncv3_features
@@ -35,12 +35,12 @@ estimator:
     #             layer_units: [32, 16, 8]
     #             denoise: true
     #             learning_rate: 1e-3
-    #           - _target_: shrubbery.embeddings.gan.GANEmbedder
-    #             batch_size: 128
-    #             epochs: 4  # Was: 30
-    #             latent_dim: 10
-    #             generator_layer_units: [16, 24, 32]
-    #             discriminator_layer_units: [32, 24, 16]
+              - _target_: shrubbery.embeddings.gan.GANEmbedder
+                batch_size: 128
+                epochs: 4  # Was: 30
+                latent_dim: 10
+                generator_layer_units: [16, 24, 32]
+                discriminator_layer_units: [32, 24, 16]
               - _target_: cuml.UMAP
                 n_components: 2
                 n_neighbors: 15
