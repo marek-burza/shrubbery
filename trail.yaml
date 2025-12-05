@@ -452,7 +452,7 @@ estimator:
                                 estimator:
                                   _target_: shrubbery.universe.neural_network.NeuralNetwork
                                   batch_size: 128
-                                  epochs: 1  # 30
+                                  epochs: 24  # 30
                                   layer_units: [32, 16]
                     cv:
                       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
