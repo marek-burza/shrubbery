@@ -300,7 +300,7 @@ estimator:
                   neutralization_proportion: 1.0
                   neutralization_normalize: true
               - _target_: shrubbery.ensemble.EstimatorConfig
-                name: tpt2
+                name: tp2
                 estimator:
                   _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
                   estimator:
@@ -334,7 +334,7 @@ estimator:
                   neutralization_proportion: 1.0
                   neutralization_normalize: true
               - _target_: shrubbery.ensemble.EstimatorConfig
-                name: tpt
+                name: tp
                 estimator:
                   _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
                   estimator:

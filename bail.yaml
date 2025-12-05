@@ -1,5 +1,5 @@
 target_: shrubbery.main.NumeraiRunner
-notes: GAN, normalization outside
+notes: GAN, neutralization outside
 numerai_model_id: bail
 version: latest
 feature_set_name: small  # fncv3_features
@@ -305,7 +305,7 @@ estimator:
                     neutralization_proportion: 1.0
                     neutralization_normalize: true
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: tpt2
+                  name: tp2
                   estimator:
                     _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
                     estimator:
@@ -339,7 +339,7 @@ estimator:
                     neutralization_proportion: 1.0
                     neutralization_normalize: true
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: tpt
+                  name: tp
                   estimator:
                     _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
                     estimator:
