@@ -83,7 +83,7 @@ estimator:
                 _target_: shrubbery.metrics.PerEraSharpe
               ensemble_metric_greater_is_better: true
               ensemble_type: sum_and_rank
-              mix_combinatorial_cap: 30
+              mix_combinatorial_cap: 100
               estimators:
                 - _target_: shrubbery.ensemble.EstimatorConfig
                   name: lightgbm
