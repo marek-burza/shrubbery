@@ -86,7 +86,7 @@ estimator:
               mix_combinatorial_cap: 100
               estimators:
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: glimb
+                  name: lgb
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -128,7 +128,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: 2boxing
+                  name: 2xgb
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -166,7 +166,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: 2grove
+                  name: 2rf
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -204,7 +204,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: boxing
+                  name: xgb
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -253,7 +253,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: grab
+                  name: gb
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -300,7 +300,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: grove
+                  name: rf
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -339,7 +339,7 @@ estimator:
                       target__estimator__max_features: [2]
                       target__estimator__min_samples_leaf: [200, 250, 300]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: survey
+                  name: sv
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -378,7 +378,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: tpotscorersplitter
+                  name: tp2
                   estimator:
                     _target_: shrubbery.data.columns.NumeraiTargetSelector
                     estimator:
@@ -408,7 +408,7 @@ estimator:
                       sample_stride: 10
                     target: target
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: pan
+                  name: tp
                   estimator:
                     _target_: shrubbery.data.columns.NumeraiTargetSelector
                     estimator:
@@ -432,7 +432,7 @@ estimator:
                       era_offset: 0
                     target: target
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: naan
+                  name: nn
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -466,7 +466,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: 2naan
+                  name: 2nn
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -505,7 +505,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: window
+                  name: wd
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -550,7 +550,7 @@ estimator:
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: radio
+                  name: fm
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}

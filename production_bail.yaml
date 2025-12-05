@@ -86,7 +86,7 @@ estimator:
               mix_combinatorial_cap: 100
               estimators:
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: lightgbm
+                  name: lgb
                   estimator:
                     _target_: shrubbery.main.NumeraiBestGridSearchEstimator
                     estimator:
@@ -119,7 +119,7 @@ estimator:
                     neutralization_proportion: 1.0
                     neutralization_normalize: true
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: pairwisexgb
+                  name: 2xgb
                   estimator:
                     _target_: shrubbery.main.NumeraiBestGridSearchEstimator
                     estimator:
@@ -148,7 +148,7 @@ estimator:
                     neutralization_proportion: 1.0
                     neutralization_normalize: true
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: pairwiserandomforest
+                  name: 2rf
                   estimator:
                     _target_: shrubbery.main.NumeraiBestGridSearchEstimator
                     estimator:
@@ -217,7 +217,7 @@ estimator:
                     neutralization_proportion: 1.0
                     neutralization_normalize: true
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: gbr
+                  name: gb
                   estimator:
                     _target_: shrubbery.main.NumeraiBestGridSearchEstimator
                     estimator:
@@ -255,7 +255,7 @@ estimator:
                     neutralization_proportion: 1.0
                     neutralization_normalize: true
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: rfr
+                  name: rf
                   estimator:
                     _target_: shrubbery.main.NumeraiBestGridSearchEstimator
                     estimator:
@@ -285,7 +285,7 @@ estimator:
                     neutralization_proportion: 1.0
                     neutralization_normalize: true
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: svm
+                  name: sv
                   estimator:
                     _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
                     estimator:
@@ -305,7 +305,7 @@ estimator:
                     neutralization_proportion: 1.0
                     neutralization_normalize: true
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: tpotscorersplitter
+                  name: tpt2
                   estimator:
                     _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
                     estimator:
@@ -339,7 +339,7 @@ estimator:
                     neutralization_proportion: 1.0
                     neutralization_normalize: true
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: tpot
+                  name: tpt
                   estimator:
                     _target_: shrubbery.meta_estimator.NumeraiMetaEstimator
                     estimator:
@@ -392,7 +392,7 @@ estimator:
                     neutralization_proportion: 1.0
                     neutralization_normalize: true
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: pairwisenn
+                  name: 2nn
                   estimator:
                     _target_: shrubbery.main.NumeraiBestGridSearchEstimator
                     estimator:
@@ -422,7 +422,7 @@ estimator:
                     neutralization_proportion: 1.0
                     neutralization_normalize: true
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: wnd
+                  name: wd
                   estimator:
                     _target_: shrubbery.main.NumeraiBestGridSearchEstimator
                     estimator:
