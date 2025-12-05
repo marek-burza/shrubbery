@@ -1,4 +1,4 @@
-_target_: shrubbery.main.NumeraiRunner
+target_: shrubbery.main.NumeraiRunner
 notes: GAN, normalization outside
 numerai_model_id: bail
 version: latest
@@ -25,74 +25,36 @@ estimator:
             - _target_: shrubbery.embeddings.simple.GenericEmbedder
               target_column_index: 0 # shrubbery.constants.COLUMN_INDEX_TARGET
               estimators:
-      #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
-      #             name: svd
-      #             estimator:
-      #               _target_: cuml.TruncatedSVD
-      #               n_components: 10 # Note: Must be less than number of columns, one-quarter to one-half is a rule of thumb
-      #               verbose: True
-      #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
-      #             name: kernelpca
-      #             estimator:
-      #               _target_: sklearn.decomposition.KernelPCA
-      #               n_components: 10  # Was: range(2, 101, 2) (but it is supposed to be smaller than min(n_samples, n_features))
-      #               kernel: rbf  # Was: ['cosine', 'rbf'] (but with kernel='cosine' (it is not always PSD))
-      #               gamma: null
-      #               degree: 3  # Was: [2, 3] (but for rbf and cosine it is ignored)
-      #               coef0: 1
-      #               kernel_params: null
-      #               alpha: 1.0
-      #               fit_inverse_transform: false
-      #               eigen_solver: auto
-      #               tol: 0
-      #               max_iter: null
-      #               remove_zero_eig: true  # Was: false (but this avoids division by tiny eigenvalues that explode into NaNs)
-      #             portion: 0.005  # Was: 0.1
-      #             chunk_size: 100000
-      #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
-      #             name: som
-      #             estimator:
-      #               _target_: shrubbery.embeddings.som.SOM
-      #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
-      #             name: autoencoder
-      #             estimator:
-      #               _target_: shrubbery.embeddings.autoencoder.Autoencoder
-      #               batch_size: 128
-      #               epochs: 10  # Was: 30
-      #               layer_units: [24, 16]
-      #               denoise: true
-      #               learning_rate: 1e-4
-                - _target_: shrubbery.embeddings.simple.EmbedderConfig
-                  name: gan
-                  estimator:
-                    _target_: shrubbery.embeddings.gan.GANEmbedder
-                    batch_size: 128
-                    epochs: 4  # Was: 30
-                    latent_dim: 10
-                    generator_layer_units: [16, 24, 32]
-                    discriminator_layer_units: [32, 24, 16]
-      #           # Note: Early on this used to use https://github.com/danielfrg/tsne
-      #           # Note: Abandoned MulticoreTSNE(n_components=3,perplexity=30,angle=0.5) because it is too time-consuming to train
-      #           # Note: Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
-      #           # Note: Switched from slow TSNE to UMAP (with n_neighbors = 3 * perplexity)
-      #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
-      #             name: umap_2d_neighbors15
-      #             estimator:
-      #               _target_: cuml.UMAP
-      #               n_components: 2
-      #               n_neighbors: 15
-      #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
-      #             name: umap_2d_neighbors30
-      #             estimator:
-      #               _target_: cuml.UMAP
-      #               n_components: 2
-      #               n_neighbors: 30
-      #           - _target_: shrubbery.embeddings.simple.EmbedderConfig
-      #             name: umap_2d_neighbors45
-      #             estimator:
-      #               _target_: cuml.UMAP
-      #               n_components: 2
-      #               n_neighbors: 45
+      #           # 1. Early on this used to use https://github.com/danielfrg/tsne
+      #           # 2. Abandoned MulticoreTSNE(n_components=3,perplexity=30,angle=0.5) because it is too time-consuming to train
+      #           # 3. Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
+      #           # 4. Switched from slow TSNE to UMAP (with n_neighbors = 3 * perplexity)
+      #           # 5. Tried Isomap and KernelPCA but because they resulted in OOM I needed to downsample too much
+      #           - _target_: cuml.TruncatedSVD
+      #             n_components: 10 # Note: Must be less than number of columns, one-quarter to one-half is a rule of thumb
+      #             verbose: True
+      #           - _target_: shrubbery.embeddings.som.SOM
+      #           - _target_: shrubbery.embeddings.autoencoder.Autoencoder
+      #             batch_size: 128
+      #             epochs: 10  # Was: 30
+      #             layer_units: [24, 16]
+      #             denoise: true
+      #             learning_rate: 1e-4
+                - _target_: shrubbery.embeddings.gan.GANEmbedder
+                  batch_size: 128
+                  epochs: 4  # Was: 30
+                  latent_dim: 10
+                  generator_layer_units: [16, 24, 32]
+                  discriminator_layer_units: [32, 24, 16]
+      #           - _target_: cuml.UMAP
+      #             n_components: 2
+      #             n_neighbors: 15
+      #           - _target_: cuml.UMAP
+      #             n_components: 2
+      #             n_neighbors: 30
+      #           - _target_: cuml.UMAP
+      #             n_components: 2
+      #             n_neighbors: 45
       - _target_: builtins.tuple
         _args_:
           -
