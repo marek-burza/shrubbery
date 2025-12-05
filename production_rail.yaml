@@ -1,5 +1,5 @@
 _target_: shrubbery.main.NumeraiRunner
-notes: KernelPCA
+notes: UMAP2
 numerai_model_id: rail
 version: latest
 feature_set_name: small  # fncv3_features
@@ -50,6 +50,25 @@ estimator:
     #           - _target_: cuml.UMAP
     #             n_components: 2
     #             n_neighbors: 45
+              - _target_: cuml.UMAP
+                n_components: 5
+                n_neighbors: 15
+                metric: cosine
+                densmap: 1337
+                min_dist: 0.0
+                random_state: 1337
+              - _target_: cuml.UMAP
+                n_components: 5
+                n_neighbors: 30
+                metric: cosine
+                min_dist: 0.0
+                random_state: 1337
+              - _target_: cuml.UMAP
+                n_components: 5
+                n_neighbors: 45
+                metric: cosine
+                min_dist: 0.0
+                random_state: 1337
     - _target_: builtins.tuple
       _args_:
         -
