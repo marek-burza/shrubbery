@@ -30,11 +30,11 @@ estimator:
     #             verbose: True
     #           - _target_: shrubbery.embeddings.som.SOM
     #           - _target_: shrubbery.embeddings.autoencoder.Autoencoder
-    #             batch_size: 128
-    #             epochs: 10  # Was: 30
-    #             layer_units: [24, 16]
+    #             batch_size: 1024
+    #             epochs: 30
+    #             layer_units: [32, 16, 8]
     #             denoise: true
-    #             learning_rate: 1e-4
+    #             learning_rate: 1e-3
     #           - _target_: shrubbery.embeddings.gan.GANEmbedder
     #             batch_size: 128
     #             epochs: 4  # Was: 30
