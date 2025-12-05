@@ -1,5 +1,5 @@
 _target_: shrubbery.main.NumeraiRunner
-notes: GAN, neutralization outside, adversalial downsampling
+notes: GAN, neutralization outside, adversarial downsampling
 numerai_model_id: trail
 version: latest
 feature_set_name: small  # fncv3_features
