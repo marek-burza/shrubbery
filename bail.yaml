@@ -1,4 +1,4 @@
-target_: shrubbery.main.NumeraiRunner
+_target_: shrubbery.main.NumeraiRunner
 notes: GAN, neutralization outside
 numerai_model_id: bail
 version: latest
