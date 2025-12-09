@@ -2,6 +2,7 @@
 
 ## Models
 
+- Try more epochs for GAN, oracle suggested 500 but perhaps I could start with 100
 - [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
 - [Convolutional Neural Network](https://en.wikipedia.org/wiki/Convolutional_neural_network)
 - [Residual Neural Network](https://www.mathworks.com/help/deeplearning/ref/resnet50.html), Deep Residual Network, Wrap ResNet
