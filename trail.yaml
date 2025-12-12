@@ -18,62 +18,62 @@ estimator:
       #     -
       #       - plotter
       #       - _target_: shrubbery.data.basics.PlotBasicDataInformation
-      - _target_: builtins.tuple
-        _args_:
-          -
-            - embedder
-            - _target_: shrubbery.embeddings.simple.GenericEmbedder
-              target_column_index: 0 # shrubbery.constants.COLUMN_INDEX_TARGET
-              estimators:
-      #           # 1. Early on this used to use https://github.com/danielfrg/tsne
-      #           # 2. Abandoned MulticoreTSNE(n_components=3,perplexity=30,angle=0.5) because it is too time-consuming to train
-      #           # 3. Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
-      #           # 4. Switched from slow TSNE to UMAP (with n_neighbors = 3 * perplexity)
-      #           # 5. Tried Isomap and KernelPCA but because they resulted in OOM I needed to downsample too much
-      #           - _target_: cuml.TruncatedSVD
-      #             n_components: 10 # Note: Must be less than number of columns, one-quarter to one-half is a rule of thumb
-      #             verbose: True
-      #           - _target_: shrubbery.embeddings.som.SOM
-      #           - _target_: shrubbery.embeddings.autoencoder.Autoencoder
-      #             batch_size: 1024
-      #             epochs: 30
-      #             layer_units: [32, 16, 8]
-      #             denoise: true
-      #             learning_rate: 1e-3
-                - _target_: shrubbery.embeddings.gan.GANEmbedder
-                  batch_size: 128
-                  epochs: 4  # Was: 30
-                  latent_dim: 10
-                  generator_layer_units: [16, 24, 32]
-                  discriminator_layer_units: [32, 24, 16]
-      #           - _target_: cuml.UMAP
-      #             n_components: 2
-      #             n_neighbors: 15
-      #           - _target_: cuml.UMAP
-      #             n_components: 2
-      #             n_neighbors: 30
-      #           - _target_: cuml.UMAP
-      #             n_components: 2
-      #             n_neighbors: 45
-      #           - _target_: cuml.UMAP
-      #             n_components: 5
-      #             n_neighbors: 15
-      #             metric: cosine
-      #             densmap: 1337
-      #             min_dist: 0.0
-      #             random_state: 1337
-      #           - _target_: cuml.UMAP
-      #             n_components: 5
-      #             n_neighbors: 30
-      #             metric: cosine
-      #             min_dist: 0.0
-      #             random_state: 1337
-      #           - _target_: cuml.UMAP
-      #             n_components: 5
-      #             n_neighbors: 45
-      #             metric: cosine
-      #             min_dist: 0.0
-      #             random_state: 1337
+      # - _target_: builtins.tuple
+      #   _args_:
+      #     -
+      #       - embedder
+      #       - _target_: shrubbery.embeddings.simple.GenericEmbedder
+      #         target_column_index: 0 # shrubbery.constants.COLUMN_INDEX_TARGET
+      #         estimators:
+      # #           # 1. Early on this used to use https://github.com/danielfrg/tsne
+      # #           # 2. Abandoned MulticoreTSNE(n_components=3,perplexity=30,angle=0.5) because it is too time-consuming to train
+      # #           # 3. Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
+      # #           # 4. Switched from slow TSNE to UMAP (with n_neighbors = 3 * perplexity)
+      # #           # 5. Tried Isomap and KernelPCA but because they resulted in OOM I needed to downsample too much
+      # #           - _target_: cuml.TruncatedSVD
+      # #             n_components: 10 # Note: Must be less than number of columns, one-quarter to one-half is a rule of thumb
+      # #             verbose: True
+      # #           - _target_: shrubbery.embeddings.som.SOM
+      # #           - _target_: shrubbery.embeddings.autoencoder.Autoencoder
+      # #             batch_size: 1024
+      # #             epochs: 30
+      # #             layer_units: [32, 16, 8]
+      # #             denoise: true
+      # #             learning_rate: 1e-3
+      #           - _target_: shrubbery.embeddings.gan.GANEmbedder
+      #             batch_size: 128
+      #             epochs: 4  # Was: 30
+      #             latent_dim: 10
+      #             generator_layer_units: [16, 24, 32]
+      #             discriminator_layer_units: [32, 24, 16]
+      # #           - _target_: cuml.UMAP
+      # #             n_components: 2
+      # #             n_neighbors: 15
+      # #           - _target_: cuml.UMAP
+      # #             n_components: 2
+      # #             n_neighbors: 30
+      # #           - _target_: cuml.UMAP
+      # #             n_components: 2
+      # #             n_neighbors: 45
+      # #           - _target_: cuml.UMAP
+      # #             n_components: 5
+      # #             n_neighbors: 15
+      # #             metric: cosine
+      # #             densmap: 1337
+      # #             min_dist: 0.0
+      # #             random_state: 1337
+      # #           - _target_: cuml.UMAP
+      # #             n_components: 5
+      # #             n_neighbors: 30
+      # #             metric: cosine
+      # #             min_dist: 0.0
+      # #             random_state: 1337
+      # #           - _target_: cuml.UMAP
+      # #             n_components: 5
+      # #             n_neighbors: 45
+      # #             metric: cosine
+      # #             min_dist: 0.0
+      # #             random_state: 1337
       - _target_: builtins.tuple
         _args_:
           -
@@ -104,10 +104,11 @@ estimator:
                               - target
                               - _target_: shrubbery.data.columns.NumeraiTargetSelector
                                 estimator:
-                                  _target_: shrubbery.adapter.FeedforwardNeuralNetwork
+                                  _target_: shrubbery.universe.fnn.FeedforwardNeuralNetworkRegressor
                                   batch_size: 128
                                   epochs: 24  # 30
                                   layer_units: [32, 16]
+                                  device: cuda
                     cv:
                       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
                       cv: 3
