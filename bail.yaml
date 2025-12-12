@@ -401,7 +401,7 @@ estimator:
                         n_jobs:
                           _target_: psutil.cpu_count
                           logical: false
-                        memory: auto
+                        memory: /tmp/tpot
                         early_stop: 4
                         verbose: 3
                         random_state: 1337

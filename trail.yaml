@@ -86,7 +86,7 @@ estimator:
               mix_combinatorial_cap: 100
               estimators:
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: lgb
+                  name: nnn
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}
@@ -104,353 +104,7 @@ estimator:
                               - target
                               - _target_: shrubbery.data.columns.NumeraiTargetSelector
                                 estimator:
-                                  _target_: lightgbm.LGBMRegressor
-                                  # Parameters we shall use to train all of lightgbm models.
-                                  # Ideal params would be more like 20000, 0.001, 6, 2**6-1, 0.1,
-                                  # but this is slow enough as it is.
-                                  # Better yet: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
-                                  device: gpu  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
-                                  verbose: -1
-                                  n_estimators: 30000
-                                  learning_rate: 0.001
-                                  max_depth: 10  # 5, 6, 7, 10
-                                  num_leaves: 1023  # 2**max_depth - 1
-                                  colsample_bytree: 0.1
-                    cv:
-                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                      cv: 3
-                      embargo: 12
-                    scoring:
-                      _target_: shrubbery.evaluation.NumeraiScorer
-                      metric:
-                        _target_: shrubbery.metrics.PerEraSharpe
-                      greater_is_better: true
-                    param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: 2xgb
-                  estimator:
-                    _target_: shrubbery.main.WandbGridSearchCV
-                    model_name: ${..name}
-                    estimator:
-                      _target_: sklearn.pipeline.Pipeline
-                      steps:
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - features
-                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - target
-                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                                estimator:
-                                  _target_: shrubbery.pairwise.Pairwise
-                                  estimator:
-                                    _target_: xgboost.XGBRegressor
-                                    device: cuda
-                                    tree_method: approx
-                                  n_shuffles_fit: 2
-                                  n_shuffles_predict: 20
-                                  batched_fit: false
-                    cv:
-                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                      cv: 3
-                      embargo: 12
-                    scoring:
-                      _target_: shrubbery.evaluation.NumeraiScorer
-                      metric:
-                        _target_: shrubbery.metrics.PerEraSharpe
-                      greater_is_better: true
-                    param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: 2rf
-                  estimator:
-                    _target_: shrubbery.main.WandbGridSearchCV
-                    model_name: ${..name}
-                    estimator:
-                      _target_: sklearn.pipeline.Pipeline
-                      steps:
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - features
-                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - target
-                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                                estimator:
-                                  _target_: shrubbery.pairwise.Pairwise
-                                  estimator:
-                                    _target_: cuml.ensemble.RandomForestRegressor
-                                    n_estimators: 1000
-                                    min_samples_leaf: 300
-                                  n_shuffles_fit: 2  # Was: 10 (OOM; also 4)
-                                  n_shuffles_predict: 10  # Was: 100 (OOM; also 20)
-                                  batched_fit: false
-                    cv:
-                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                      cv: 3
-                      embargo: 12
-                    scoring:
-                      _target_: shrubbery.evaluation.NumeraiScorer
-                      metric:
-                        _target_: shrubbery.metrics.PerEraSharpe
-                      greater_is_better: true
-                    param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: xgb
-                  estimator:
-                    _target_: shrubbery.main.WandbGridSearchCV
-                    model_name: ${..name}
-                    estimator:
-                      _target_: sklearn.pipeline.Pipeline
-                      steps:
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - features
-                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - target
-                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                                estimator:
-                                  _target_: xgboost.XGBRegressor
-                                  # Parameters inspired by: https://github.com/Jeremy123W/Numerai
-                                  # Later adjusted: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
-                                  device: cuda
-                                  tree_method: approx
-                                  n_estimators: 30000
-                                  objective: "reg:logistic"
-                                  booster: gbtree
-                                  eval_metric: logloss
-                                  learning_rate: 0.001
-                                  max_depth: 10
-                                  max_leaves: 1023
-                                  subsample: 1
-                                  colsample_bytree: 0.1
-                                  min_child_weight: 1
-                                  # early_stopping_rounds: 20
-                                  verbosity: 1
-                                  n_jobs: -1
-                                  random_state: 1337
-                    cv:
-                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                      cv: 3
-                      embargo: 12
-                    scoring:
-                      _target_: shrubbery.evaluation.NumeraiScorer
-                      metric:
-                        _target_: shrubbery.metrics.PerEraSharpe
-                      greater_is_better: true
-                    param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: gb
-                  estimator:
-                    _target_: shrubbery.main.WandbGridSearchCV
-                    model_name: ${..name}
-                    estimator:
-                      _target_: sklearn.pipeline.Pipeline
-                      steps:
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - features
-                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - target
-                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                                estimator:
-                                  _target_: sklearn.pipeline.Pipeline
-                                  steps:
-                                    - _target_: builtins.tuple
-                                      _args_:
-                                        -
-                                          - scaler
-                                          - _target_: sklearn.preprocessing.StandardScaler
-                                    - _target_: builtins.tuple
-                                      _args_:
-                                        -
-                                          - gbt
-                                          - _target_: sklearn.ensemble.GradientBoostingRegressor
-                                            # The following makes it too slow:
-                                            # n_estimators: 30000
-                                            # learning_rate: 0.001
-                                            # max_depth: 10
-                                            # max_leaf_nodes: 1023
-                    cv:
-                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                      cv: 3
-                      embargo: 12
-                    scoring:
-                      _target_: shrubbery.evaluation.NumeraiScorer
-                      metric:
-                        _target_: shrubbery.metrics.PerEraSharpe
-                      greater_is_better: true
-                    param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: rf
-                  estimator:
-                    _target_: shrubbery.main.WandbGridSearchCV
-                    model_name: ${..name}
-                    estimator:
-                      _target_: sklearn.pipeline.Pipeline
-                      steps:
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - features
-                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - target
-                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                                estimator:
-                                  _target_: cuml.ensemble.RandomForestRegressor
-                                  # Notes:
-                                  # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
-                                  # * https://github.com/zygmuntz/numer.ai
-                                  verbose: true
-                    cv:
-                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                      cv: 3
-                      embargo: 12
-                    scoring:
-                      _target_: shrubbery.evaluation.NumeraiScorer
-                      metric:
-                        _target_: shrubbery.metrics.PerEraSharpe
-                      greater_is_better: true
-                    param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
-                      target__estimator__n_estimators: [25, 100, 1000]
-                      target__estimator__random_state: [0]
-                      target__estimator__max_features: [2]
-                      target__estimator__min_samples_leaf: [200, 250, 300]
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: sv
-                  estimator:
-                    _target_: shrubbery.main.WandbGridSearchCV
-                    model_name: ${..name}
-                    estimator:
-                      _target_: sklearn.pipeline.Pipeline
-                      steps:
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - features
-                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - target
-                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                                estimator:
-                                  # See: https://docs.rapids.ai/api/cuml/stable/api/#cuml.svm.SVR
-                                  _target_: cuml.svm.SVR
-                                  C: 0.01  # 1.0 was not converging with max_iter of 1000000, and between 0.1 and 0.01 the later was clearly better
-                                  kernel: rbf
-                                  tol: 5e-2  # Checked: [5e-2, 1e-1]
-                                  epsilon: 0.2  # Checked: [0.1, 0.2] - In order of decreasing impact on predictive performance: C, tol, epsilon
-                                  gamma: auto
-                                  cache_size: 4000
-                                  max_iter: 400000
-                    cv:
-                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                      cv: 3
-                      embargo: 12
-                    scoring:
-                      _target_: shrubbery.evaluation.NumeraiScorer
-                      metric:
-                        _target_: shrubbery.metrics.PerEraSharpe
-                      greater_is_better: true
-                    param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: tp2
-                  estimator:
-                    _target_: shrubbery.data.columns.NumeraiTargetSelector
-                    estimator:
-                      _target_: shrubbery.data.downsampling.FitDownsamplerBySample
-                      estimator:
-                        _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
-                        generations: 10
-                        max_time_mins: 600.0
-                        max_eval_time_mins: 15.0
-                        population_size: 30
-                        scorers:
-                          _target_: shrubbery.evaluation.NumeraiScorer
-                          metric:
-                            _target_: shrubbery.metrics.PerEraSharpe
-                          greater_is_better: true
-                        cv:
-                          _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                          cv: 3
-                          embargo: 12
-                        n_jobs:
-                          _target_: psutil.cpu_count
-                          logical: false
-                        memory: auto
-                        early_stop: 4
-                        verbose: 3
-                        random_state: 1337
-                      sample_stride: 10
-                    target: target
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: tp
-                  estimator:
-                    _target_: shrubbery.data.columns.NumeraiTargetSelector
-                    estimator:
-                      _target_: shrubbery.data.downsampling.FitDownsamplerByEra
-                      estimator:
-                        _target_: shrubbery.data.downsampling.FitOnFeaturesOnly
-                        estimator:
-                          _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
-                          generations: 10
-                          max_time_mins: 600.0
-                          max_eval_time_mins: 15.0
-                          population_size: 30
-                          cv: 3
-                          n_jobs:
-                            _target_: psutil.cpu_count
-                            logical: false
-                          early_stop: 4
-                          verbose: 3
-                          random_state: 1337
-                      era_stride: 12
-                      era_offset: 0
-                    target: target
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: nn
-                  estimator:
-                    _target_: shrubbery.main.WandbGridSearchCV
-                    model_name: ${..name}
-                    estimator:
-                      _target_: sklearn.pipeline.Pipeline
-                      steps:
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - features
-                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - target
-                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                                estimator:
-                                  _target_: shrubbery.universe.neural_network.NeuralNetwork
+                                  _target_: shrubbery.adapter.FeedforwardNeuralNetwork
                                   batch_size: 128
                                   epochs: 24  # 30
                                   layer_units: [32, 16]
@@ -465,138 +119,518 @@ estimator:
                       greater_is_better: true
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: 2nn
-                  estimator:
-                    _target_: shrubbery.main.WandbGridSearchCV
-                    model_name: ${..name}
-                    estimator:
-                      _target_: sklearn.pipeline.Pipeline
-                      steps:
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - features
-                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - target
-                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                                estimator:
-                                  _target_: shrubbery.pairwise.Pairwise
-                                  estimator:
-                                    _target_: shrubbery.universe.neural_network.NeuralNetwork
-                                    batch_size: 128
-                                    epochs: 2  # Pairwise feeds enough data for the model to improve over less epochs
-                                    layer_units: [32, 16]
-                                  n_shuffles_fit: 4
-                                  n_shuffles_predict: 10
-                                  batched_fit: false
-                    cv:
-                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                      cv: 3
-                      embargo: 12
-                    scoring:
-                      _target_: shrubbery.evaluation.NumeraiScorer
-                      metric:
-                        _target_: shrubbery.metrics.PerEraSharpe
-                      greater_is_better: true
-                    param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: wd
-                  estimator:
-                    _target_: shrubbery.main.WandbGridSearchCV
-                    model_name: ${..name}
-                    estimator:
-                      _target_: sklearn.pipeline.Pipeline
-                      steps:
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - features
-                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - target
-                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                                estimator:
-                                  _target_: shrubbery.universe.wide_and_deep.WideAndDeep
-                                  model_type: wide_and_deep
-                                  batch_size: 256  # 32
-                                  epochs: 2  # 1
-                                  dropout_rate: 0.1
-                                  units: [50, 50, 50, 50, 50, 50]
-                                  # optimizer_type: sgd
-                                  # optimizer_type: adagrad
-                                  # optimizer_learning_rate: 0.1
-                                  # optimizer_l1_regularization_strength: 0.001
-                                  # optimizer_l2_regularization_strength: 0.001
-                                  optimizer_type: adam
-                                  optimizer_learning_rate: 0.001
-                                  optimizer_l1_regularization_strength: 0.0  # Not implemented
-                                  optimizer_l2_regularization_strength: 0.0  # Not implemented
-                    cv:
-                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                      cv: 3
-                      embargo: 12
-                    scoring:
-                      _target_: shrubbery.evaluation.NumeraiScorer
-                      metric:
-                        _target_: shrubbery.metrics.PerEraSharpe
-                      greater_is_better: true
-                    param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: fm
-                  estimator:
-                    _target_: shrubbery.main.WandbGridSearchCV
-                    model_name: ${..name}
-                    estimator:
-                      _target_: sklearn.pipeline.Pipeline
-                      steps:
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - features
-                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - target
-                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                                estimator:
-                                  _target_: shrubbery.universe.factorization_machines.FMRegressor
-                                  rank: 8
-                                  init_stdev: 0.1
-                                  random_seed: 42
-                                  alpha_0: 2e-2  # 1.0
-                                  beta_0: 1e-2  # 1.0
-                                  gamma_0: 1.0
-                                  mu_0: 0.0
-                                  reg_0: 1.0
-                                  fit_w0: true
-                                  fit_linear: true
-                    cv:
-                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                      cv: 3
-                      embargo: 12
-                    scoring:
-                      _target_: shrubbery.evaluation.NumeraiScorer
-                      metric:
-                        _target_: shrubbery.metrics.PerEraSharpe
-                      greater_is_better: true
-                    param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
-                      target__estimator__rank: [8, 10]  # Was: [8, 10, 15]
-                      target__estimator__init_stdev: [0.01]  # Small values around zero to avoid large initial weights
-                      target__estimator__random_seed: [1337]
-                      target__estimator__alpha_0: [0.02, 2.0, 5.0]
-                      target__estimator__beta_0: [0.1, 2.0]  # Was: [0.1, 2.0, 5.0]
-                      target__estimator__gamma_0: [0.000001, 1.0]
-                      target__estimator__mu_0: [0.5]  # Mean of the target values
-                      target__estimator__reg_0: [0.000001]  # Typically inferred from data; direct tuning is rare but if needed use value close to zero
-                      target__estimator__fit_w0: [True]
-                      target__estimator__fit_linear: [True]
+                # - _target_: shrubbery.ensemble.EstimatorConfig
+                #   name: lgb
+                #   estimator:
+                #     _target_: shrubbery.main.WandbGridSearchCV
+                #     model_name: ${..name}
+                #     estimator:
+                #       _target_: sklearn.pipeline.Pipeline
+                #       steps:
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - features
+                #               - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - target
+                #               - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                #                 estimator:
+                #                   _target_: lightgbm.LGBMRegressor
+                #                   # Parameters we shall use to train all of lightgbm models.
+                #                   # Ideal params would be more like 20000, 0.001, 6, 2**6-1, 0.1,
+                #                   # but this is slow enough as it is.
+                #                   # Better yet: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
+                #                   device: gpu  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
+                #                   verbose: -1
+                #                   n_estimators: 30000
+                #                   learning_rate: 0.001
+                #                   max_depth: 10  # 5, 6, 7, 10
+                #                   num_leaves: 1023  # 2**max_depth - 1
+                #                   colsample_bytree: 0.1
+                #     cv:
+                #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                #       cv: 3
+                #       embargo: 12
+                #     scoring:
+                #       _target_: shrubbery.evaluation.NumeraiScorer
+                #       metric:
+                #         _target_: shrubbery.metrics.PerEraSharpe
+                #       greater_is_better: true
+                #     param_grid:
+                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                # - _target_: shrubbery.ensemble.EstimatorConfig
+                #   name: 2xgb
+                #   estimator:
+                #     _target_: shrubbery.main.WandbGridSearchCV
+                #     model_name: ${..name}
+                #     estimator:
+                #       _target_: sklearn.pipeline.Pipeline
+                #       steps:
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - features
+                #               - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - target
+                #               - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                #                 estimator:
+                #                   _target_: shrubbery.pairwise.Pairwise
+                #                   estimator:
+                #                     _target_: xgboost.XGBRegressor
+                #                     device: cuda
+                #                     tree_method: approx
+                #                   n_shuffles_fit: 2
+                #                   n_shuffles_predict: 20
+                #                   batched_fit: false
+                #     cv:
+                #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                #       cv: 3
+                #       embargo: 12
+                #     scoring:
+                #       _target_: shrubbery.evaluation.NumeraiScorer
+                #       metric:
+                #         _target_: shrubbery.metrics.PerEraSharpe
+                #       greater_is_better: true
+                #     param_grid:
+                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                # - _target_: shrubbery.ensemble.EstimatorConfig
+                #   name: 2rf
+                #   estimator:
+                #     _target_: shrubbery.main.WandbGridSearchCV
+                #     model_name: ${..name}
+                #     estimator:
+                #       _target_: sklearn.pipeline.Pipeline
+                #       steps:
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - features
+                #               - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - target
+                #               - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                #                 estimator:
+                #                   _target_: shrubbery.pairwise.Pairwise
+                #                   estimator:
+                #                     _target_: cuml.ensemble.RandomForestRegressor
+                #                     n_estimators: 1000
+                #                     min_samples_leaf: 300
+                #                   n_shuffles_fit: 2  # Was: 10 (OOM; also 4)
+                #                   n_shuffles_predict: 10  # Was: 100 (OOM; also 20)
+                #                   batched_fit: false
+                #     cv:
+                #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                #       cv: 3
+                #       embargo: 12
+                #     scoring:
+                #       _target_: shrubbery.evaluation.NumeraiScorer
+                #       metric:
+                #         _target_: shrubbery.metrics.PerEraSharpe
+                #       greater_is_better: true
+                #     param_grid:
+                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                # - _target_: shrubbery.ensemble.EstimatorConfig
+                #   name: xgb
+                #   estimator:
+                #     _target_: shrubbery.main.WandbGridSearchCV
+                #     model_name: ${..name}
+                #     estimator:
+                #       _target_: sklearn.pipeline.Pipeline
+                #       steps:
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - features
+                #               - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - target
+                #               - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                #                 estimator:
+                #                   _target_: xgboost.XGBRegressor
+                #                   # Parameters inspired by: https://github.com/Jeremy123W/Numerai
+                #                   # Later adjusted: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
+                #                   device: cuda
+                #                   tree_method: approx
+                #                   n_estimators: 30000
+                #                   objective: "reg:logistic"
+                #                   booster: gbtree
+                #                   eval_metric: logloss
+                #                   learning_rate: 0.001
+                #                   max_depth: 10
+                #                   max_leaves: 1023
+                #                   subsample: 1
+                #                   colsample_bytree: 0.1
+                #                   min_child_weight: 1
+                #                   # early_stopping_rounds: 20
+                #                   verbosity: 1
+                #                   n_jobs: -1
+                #                   random_state: 1337
+                #     cv:
+                #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                #       cv: 3
+                #       embargo: 12
+                #     scoring:
+                #       _target_: shrubbery.evaluation.NumeraiScorer
+                #       metric:
+                #         _target_: shrubbery.metrics.PerEraSharpe
+                #       greater_is_better: true
+                #     param_grid:
+                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                # - _target_: shrubbery.ensemble.EstimatorConfig
+                #   name: gb
+                #   estimator:
+                #     _target_: shrubbery.main.WandbGridSearchCV
+                #     model_name: ${..name}
+                #     estimator:
+                #       _target_: sklearn.pipeline.Pipeline
+                #       steps:
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - features
+                #               - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - target
+                #               - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                #                 estimator:
+                #                   _target_: sklearn.pipeline.Pipeline
+                #                   steps:
+                #                     - _target_: builtins.tuple
+                #                       _args_:
+                #                         -
+                #                           - scaler
+                #                           - _target_: sklearn.preprocessing.StandardScaler
+                #                     - _target_: builtins.tuple
+                #                       _args_:
+                #                         -
+                #                           - gbt
+                #                           - _target_: sklearn.ensemble.GradientBoostingRegressor
+                #                             # The following makes it too slow:
+                #                             # n_estimators: 30000
+                #                             # learning_rate: 0.001
+                #                             # max_depth: 10
+                #                             # max_leaf_nodes: 1023
+                #     cv:
+                #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                #       cv: 3
+                #       embargo: 12
+                #     scoring:
+                #       _target_: shrubbery.evaluation.NumeraiScorer
+                #       metric:
+                #         _target_: shrubbery.metrics.PerEraSharpe
+                #       greater_is_better: true
+                #     param_grid:
+                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                # - _target_: shrubbery.ensemble.EstimatorConfig
+                #   name: rf
+                #   estimator:
+                #     _target_: shrubbery.main.WandbGridSearchCV
+                #     model_name: ${..name}
+                #     estimator:
+                #       _target_: sklearn.pipeline.Pipeline
+                #       steps:
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - features
+                #               - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - target
+                #               - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                #                 estimator:
+                #                   _target_: cuml.ensemble.RandomForestRegressor
+                #                   # Notes:
+                #                   # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
+                #                   # * https://github.com/zygmuntz/numer.ai
+                #                   verbose: true
+                #     cv:
+                #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                #       cv: 3
+                #       embargo: 12
+                #     scoring:
+                #       _target_: shrubbery.evaluation.NumeraiScorer
+                #       metric:
+                #         _target_: shrubbery.metrics.PerEraSharpe
+                #       greater_is_better: true
+                #     param_grid:
+                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                #       target__estimator__n_estimators: [25, 100, 1000]
+                #       target__estimator__random_state: [0]
+                #       target__estimator__max_features: [2]
+                #       target__estimator__min_samples_leaf: [200, 250, 300]
+                # - _target_: shrubbery.ensemble.EstimatorConfig
+                #   name: sv
+                #   estimator:
+                #     _target_: shrubbery.main.WandbGridSearchCV
+                #     model_name: ${..name}
+                #     estimator:
+                #       _target_: sklearn.pipeline.Pipeline
+                #       steps:
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - features
+                #               - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - target
+                #               - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                #                 estimator:
+                #                   # See: https://docs.rapids.ai/api/cuml/stable/api/#cuml.svm.SVR
+                #                   _target_: cuml.svm.SVR
+                #                   C: 0.01  # 1.0 was not converging with max_iter of 1000000, and between 0.1 and 0.01 the later was clearly better
+                #                   kernel: rbf
+                #                   tol: 5e-2  # Checked: [5e-2, 1e-1]
+                #                   epsilon: 0.2  # Checked: [0.1, 0.2] - In order of decreasing impact on predictive performance: C, tol, epsilon
+                #                   gamma: auto
+                #                   cache_size: 4000
+                #                   max_iter: 400000
+                #     cv:
+                #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                #       cv: 3
+                #       embargo: 12
+                #     scoring:
+                #       _target_: shrubbery.evaluation.NumeraiScorer
+                #       metric:
+                #         _target_: shrubbery.metrics.PerEraSharpe
+                #       greater_is_better: true
+                #     param_grid:
+                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                # - _target_: shrubbery.ensemble.EstimatorConfig
+                #   name: tp2
+                #   estimator:
+                #     _target_: shrubbery.data.columns.NumeraiTargetSelector
+                #     estimator:
+                #       _target_: shrubbery.data.downsampling.FitDownsamplerBySample
+                #       estimator:
+                #         _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
+                #         generations: 10
+                #         max_time_mins: 600.0
+                #         max_eval_time_mins: 15.0
+                #         population_size: 30
+                #         scorers:
+                #           _target_: shrubbery.evaluation.NumeraiScorer
+                #           metric:
+                #             _target_: shrubbery.metrics.PerEraSharpe
+                #           greater_is_better: true
+                #         cv:
+                #           _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                #           cv: 3
+                #           embargo: 12
+                #         n_jobs:
+                #           _target_: psutil.cpu_count
+                #           logical: false
+                #         memory: /tmp/tpot
+                #         early_stop: 4
+                #         verbose: 3
+                #         random_state: 1337
+                #       sample_stride: 10
+                #     target: target
+                # - _target_: shrubbery.ensemble.EstimatorConfig
+                #   name: tp
+                #   estimator:
+                #     _target_: shrubbery.data.columns.NumeraiTargetSelector
+                #     estimator:
+                #       _target_: shrubbery.data.downsampling.FitDownsamplerByEra
+                #       estimator:
+                #         _target_: shrubbery.data.downsampling.FitOnFeaturesOnly
+                #         estimator:
+                #           _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
+                #           generations: 10
+                #           max_time_mins: 600.0
+                #           max_eval_time_mins: 15.0
+                #           population_size: 30
+                #           cv: 3
+                #           n_jobs:
+                #             _target_: psutil.cpu_count
+                #             logical: false
+                #           early_stop: 4
+                #           verbose: 3
+                #           random_state: 1337
+                #       era_stride: 12
+                #       era_offset: 0
+                #     target: target
+                # - _target_: shrubbery.ensemble.EstimatorConfig
+                #   name: nn
+                #   estimator:
+                #     _target_: shrubbery.main.WandbGridSearchCV
+                #     model_name: ${..name}
+                #     estimator:
+                #       _target_: sklearn.pipeline.Pipeline
+                #       steps:
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - features
+                #               - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - target
+                #               - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                #                 estimator:
+                #                   _target_: shrubbery.universe.neural_network.NeuralNetwork
+                #                   batch_size: 128
+                #                   epochs: 24  # 30
+                #                   layer_units: [32, 16]
+                #     cv:
+                #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                #       cv: 3
+                #       embargo: 12
+                #     scoring:
+                #       _target_: shrubbery.evaluation.NumeraiScorer
+                #       metric:
+                #         _target_: shrubbery.metrics.PerEraSharpe
+                #       greater_is_better: true
+                #     param_grid:
+                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                # - _target_: shrubbery.ensemble.EstimatorConfig
+                #   name: 2nn
+                #   estimator:
+                #     _target_: shrubbery.main.WandbGridSearchCV
+                #     model_name: ${..name}
+                #     estimator:
+                #       _target_: sklearn.pipeline.Pipeline
+                #       steps:
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - features
+                #               - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - target
+                #               - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                #                 estimator:
+                #                   _target_: shrubbery.pairwise.Pairwise
+                #                   estimator:
+                #                     _target_: shrubbery.universe.neural_network.NeuralNetwork
+                #                     batch_size: 128
+                #                     epochs: 2  # Pairwise feeds enough data for the model to improve over less epochs
+                #                     layer_units: [32, 16]
+                #                   n_shuffles_fit: 4
+                #                   n_shuffles_predict: 10
+                #                   batched_fit: false
+                #     cv:
+                #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                #       cv: 3
+                #       embargo: 12
+                #     scoring:
+                #       _target_: shrubbery.evaluation.NumeraiScorer
+                #       metric:
+                #         _target_: shrubbery.metrics.PerEraSharpe
+                #       greater_is_better: true
+                #     param_grid:
+                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                # - _target_: shrubbery.ensemble.EstimatorConfig
+                #   name: wd
+                #   estimator:
+                #     _target_: shrubbery.main.WandbGridSearchCV
+                #     model_name: ${..name}
+                #     estimator:
+                #       _target_: sklearn.pipeline.Pipeline
+                #       steps:
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - features
+                #               - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - target
+                #               - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                #                 estimator:
+                #                   _target_: shrubbery.universe.wide_and_deep.WideAndDeep
+                #                   model_type: wide_and_deep
+                #                   batch_size: 256  # 32
+                #                   epochs: 2  # 1
+                #                   dropout_rate: 0.1
+                #                   units: [50, 50, 50, 50, 50, 50]
+                #                   # optimizer_type: sgd
+                #                   # optimizer_type: adagrad
+                #                   # optimizer_learning_rate: 0.1
+                #                   # optimizer_l1_regularization_strength: 0.001
+                #                   # optimizer_l2_regularization_strength: 0.001
+                #                   optimizer_type: adam
+                #                   optimizer_learning_rate: 0.001
+                #                   optimizer_l1_regularization_strength: 0.0  # Not implemented
+                #                   optimizer_l2_regularization_strength: 0.0  # Not implemented
+                #     cv:
+                #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                #       cv: 3
+                #       embargo: 12
+                #     scoring:
+                #       _target_: shrubbery.evaluation.NumeraiScorer
+                #       metric:
+                #         _target_: shrubbery.metrics.PerEraSharpe
+                #       greater_is_better: true
+                #     param_grid:
+                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                # - _target_: shrubbery.ensemble.EstimatorConfig
+                #   name: fm
+                #   estimator:
+                #     _target_: shrubbery.main.WandbGridSearchCV
+                #     model_name: ${..name}
+                #     estimator:
+                #       _target_: sklearn.pipeline.Pipeline
+                #       steps:
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - features
+                #               - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - target
+                #               - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                #                 estimator:
+                #                   _target_: shrubbery.universe.factorization_machines.FMRegressor
+                #                   rank: 8
+                #                   init_stdev: 0.1
+                #                   random_seed: 42
+                #                   alpha_0: 2e-2  # 1.0
+                #                   beta_0: 1e-2  # 1.0
+                #                   gamma_0: 1.0
+                #                   mu_0: 0.0
+                #                   reg_0: 1.0
+                #                   fit_w0: true
+                #                   fit_linear: true
+                #     cv:
+                #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                #       cv: 3
+                #       embargo: 12
+                #     scoring:
+                #       _target_: shrubbery.evaluation.NumeraiScorer
+                #       metric:
+                #         _target_: shrubbery.metrics.PerEraSharpe
+                #       greater_is_better: true
+                #     param_grid:
+                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                #       target__estimator__rank: [8, 10]  # Was: [8, 10, 15]
+                #       target__estimator__init_stdev: [0.01]  # Small values around zero to avoid large initial weights
+                #       target__estimator__random_seed: [1337]
+                #       target__estimator__alpha_0: [0.02, 2.0, 5.0]
+                #       target__estimator__beta_0: [0.1, 2.0]  # Was: [0.1, 2.0, 5.0]
+                #       target__estimator__gamma_0: [0.000001, 1.0]
+                #       target__estimator__mu_0: [0.5]  # Mean of the target values
+                #       target__estimator__reg_0: [0.000001]  # Typically inferred from data; direct tuning is rare but if needed use value close to zero
+                #       target__estimator__fit_w0: [True]
+                #       target__estimator__fit_linear: [True]
