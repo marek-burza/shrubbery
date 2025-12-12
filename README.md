@@ -86,9 +86,7 @@ https://github.com/numerai/example-scripts/blob/master/numerai/feature_neutraliz
 ### AI Research & Docs
 
 - [Kagi](https://kagi.com/)
-- [lmarena.ai](https://lmarena.ai)
-- [AGENTS.md](https://agents.md)
-- [Claude Cookbook](https://github.com/anthropics/claude-cookbooks)
+- Claude
 
 ### AI IDEs & Coding Agents
 
