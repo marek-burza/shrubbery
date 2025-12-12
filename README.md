@@ -81,14 +81,7 @@ Check if your models are regularized - then maybe no neutralization?
 https://numer.ai/tutorial/feature-neutralization
 https://github.com/numerai/example-scripts/blob/master/numerai/feature_neutralization.ipynb
 
-## AI
-
-### AI Research & Docs
-
-- [Kagi](https://kagi.com/)
-- Claude
-
-### AI IDEs & Coding Agents
+## AI IDEs & Coding Agents
 
 - Claude / [Devstral 2](https://mistral.ai/news/devstral-2-vibe-cli) / Deepseek V3.2
 - [Zed](https://zed.dev/) / [Void](https://voideditor.com/) / Cline / Google Antigravity
