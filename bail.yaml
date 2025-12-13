@@ -59,7 +59,6 @@ estimator:
       #             n_components: 5
       #             n_neighbors: 15
       #             metric: cosine
-      #             densmap: 1337
       #             min_dist: 0.0
       #             random_state: 1337
       #           - _target_: cuml.UMAP

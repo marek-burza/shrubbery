@@ -59,7 +59,6 @@ estimator:
       # #             n_components: 5
       # #             n_neighbors: 15
       # #             metric: cosine
-      # #             densmap: 1337
       # #             min_dist: 0.0
       # #             random_state: 1337
       # #           - _target_: cuml.UMAP
@@ -85,41 +84,6 @@ estimator:
               ensemble_type: sum_and_rank
               mix_combinatorial_cap: 100
               estimators:
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: nnn
-                  estimator:
-                    _target_: shrubbery.main.WandbGridSearchCV
-                    model_name: ${..name}
-                    estimator:
-                      _target_: sklearn.pipeline.Pipeline
-                      steps:
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - features
-                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - target
-                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                                estimator:
-                                  _target_: shrubbery.universe.fnn.FeedforwardNeuralNetworkRegressor
-                                  batch_size: 128
-                                  epochs: 24  # 30
-                                  layer_units: [32, 16]
-                                  device: cuda
-                    cv:
-                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                      cv: 3
-                      embargo: 12
-                    scoring:
-                      _target_: shrubbery.evaluation.NumeraiScorer
-                      metric:
-                        _target_: shrubbery.metrics.PerEraSharpe
-                      greater_is_better: true
-                    param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
                 # - _target_: shrubbery.ensemble.EstimatorConfig
                 #   name: lgb
                 #   estimator:
@@ -539,6 +503,41 @@ estimator:
                 #       greater_is_better: true
                 #     param_grid:
                 #       target__target: [target, target_victor_20, target_cyrusd_60]
+                - _target_: shrubbery.ensemble.EstimatorConfig
+                  name: nnn
+                  estimator:
+                    _target_: shrubbery.main.WandbGridSearchCV
+                    model_name: ${..name}
+                    estimator:
+                      _target_: sklearn.pipeline.Pipeline
+                      steps:
+                        - _target_: builtins.tuple
+                          _args_:
+                            -
+                              - features
+                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                        - _target_: builtins.tuple
+                          _args_:
+                            -
+                              - target
+                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                                estimator:
+                                  _target_: shrubbery.universe.fnn.FeedforwardNeuralNetworkRegressor
+                                  batch_size: 128
+                                  epochs: 24  # 30
+                                  layer_units: [32, 16]
+                                  device: cuda
+                    cv:
+                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                      cv: 3
+                      embargo: 12
+                    scoring:
+                      _target_: shrubbery.evaluation.NumeraiScorer
+                      metric:
+                        _target_: shrubbery.metrics.PerEraSharpe
+                      greater_is_better: true
+                    param_grid:
+                      target__target: [target, target_victor_20, target_cyrusd_60]
                 # - _target_: shrubbery.ensemble.EstimatorConfig
                 #   name: wd
                 #   estimator:
