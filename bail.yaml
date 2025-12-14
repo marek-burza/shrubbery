@@ -333,7 +333,7 @@ estimator:
                       greater_is_better: true
                     param_grid:
                       target__target: [target, target_victor_20, target_cyrusd_60]
-                      target__estimator__n_estimators: [25, 100, 1000]
+                      target__estimator__n_estimators: [100, 500, 1000]
                       target__estimator__random_state: [0]
                       target__estimator__max_features: [2]
                       target__estimator__min_samples_leaf: [200, 250, 300]

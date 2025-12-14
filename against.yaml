@@ -265,7 +265,7 @@ estimator:
                   downsample_full_train: 1
                   cv: 3
                   cv_param_grid:
-                    estimator__n_estimators: [25, 100, 1000]
+                    estimator__n_estimators: [100, 500, 1000]
                     estimator__random_state: [0]
                     estimator__max_features: [2]
                     estimator__min_samples_leaf: [200, 250, 300]
