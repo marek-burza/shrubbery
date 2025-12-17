@@ -125,7 +125,7 @@ estimator:
                 #         _target_: shrubbery.metrics.PerEraSharpe
                 #       greater_is_better: true
                 #     param_grid:
-                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                #       target__target: [target, target_ralph_60, target_cyrusd_60]
                 # - _target_: shrubbery.ensemble.EstimatorConfig
                 #   name: 2xgb
                 #   estimator:
@@ -163,7 +163,7 @@ estimator:
                 #         _target_: shrubbery.metrics.PerEraSharpe
                 #       greater_is_better: true
                 #     param_grid:
-                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                #       target__target: [target, target_ralph_60, target_cyrusd_60]
                 # - _target_: shrubbery.ensemble.EstimatorConfig
                 #   name: 2rf
                 #   estimator:
@@ -201,7 +201,7 @@ estimator:
                 #         _target_: shrubbery.metrics.PerEraSharpe
                 #       greater_is_better: true
                 #     param_grid:
-                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                #       target__target: [target, target_ralph_60, target_cyrusd_60]
                 # - _target_: shrubbery.ensemble.EstimatorConfig
                 #   name: xgb
                 #   estimator:
@@ -250,7 +250,7 @@ estimator:
                 #         _target_: shrubbery.metrics.PerEraSharpe
                 #       greater_is_better: true
                 #     param_grid:
-                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                #       target__target: [target, target_ralph_60, target_cyrusd_60]
                 # - _target_: shrubbery.ensemble.EstimatorConfig
                 #   name: gb
                 #   estimator:
@@ -297,7 +297,7 @@ estimator:
                 #         _target_: shrubbery.metrics.PerEraSharpe
                 #       greater_is_better: true
                 #     param_grid:
-                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                #       target__target: [target, target_ralph_60, target_cyrusd_60]
                 # - _target_: shrubbery.ensemble.EstimatorConfig
                 #   name: rf
                 #   estimator:
@@ -332,7 +332,7 @@ estimator:
                 #         _target_: shrubbery.metrics.PerEraSharpe
                 #       greater_is_better: true
                 #     param_grid:
-                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                #       target__target: [target, target_ralph_60, target_cyrusd_60]
                 #       target__estimator__n_estimators: [100, 500, 1000]
                 #       target__estimator__random_state: [0]
                 #       target__estimator__max_features: [2]
@@ -375,7 +375,7 @@ estimator:
                 #         _target_: shrubbery.metrics.PerEraSharpe
                 #       greater_is_better: true
                 #     param_grid:
-                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                #       target__target: [target, target_ralph_60, target_cyrusd_60]
                 # - _target_: shrubbery.ensemble.EstimatorConfig
                 #   name: tp2
                 #   estimator:
@@ -468,7 +468,7 @@ estimator:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
                     param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
+                      target__target: [target, target_ralph_60, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
                   name: nn
                   estimator:
@@ -504,7 +504,7 @@ estimator:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
                     param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
+                      target__target: [target, target_ralph_60, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
                   name: 2nn
                   estimator:
@@ -543,7 +543,7 @@ estimator:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
                     param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
+                      target__target: [target, target_ralph_60, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
                   name: nn3
                   estimator:
@@ -578,7 +578,7 @@ estimator:
                         _target_: shrubbery.metrics.PerEraSharpe
                       greater_is_better: true
                     param_grid:
-                      target__target: [target, target_victor_20, target_cyrusd_60]
+                      target__target: [target, target_ralph_60, target_cyrusd_60]
                 # - _target_: shrubbery.ensemble.EstimatorConfig
                 #   name: wd
                 #   estimator:
@@ -623,7 +623,7 @@ estimator:
                 #         _target_: shrubbery.metrics.PerEraSharpe
                 #       greater_is_better: true
                 #     param_grid:
-                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                #       target__target: [target, target_ralph_60, target_cyrusd_60]
                 # - _target_: shrubbery.ensemble.EstimatorConfig
                 #   name: fm
                 #   estimator:
@@ -664,7 +664,7 @@ estimator:
                 #         _target_: shrubbery.metrics.PerEraSharpe
                 #       greater_is_better: true
                 #     param_grid:
-                #       target__target: [target, target_victor_20, target_cyrusd_60]
+                #       target__target: [target, target_ralph_60, target_cyrusd_60]
                 #       target__estimator__rank: [8, 10]  # Was: [8, 10, 15]
                 #       target__estimator__init_stdev: [0.01]  # Small values around zero to avoid large initial weights
                 #       target__estimator__random_seed: [1337]

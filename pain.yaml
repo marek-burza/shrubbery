@@ -98,7 +98,7 @@ estimator:
                     colsample_bytree: 0.1
                   model_name: ${..name}
                   drop_era_column: true
-                  targets: [target, target_victor_20, target_cyrusd_60]
+                  targets: [target, target_ralph_60, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
@@ -127,7 +127,7 @@ estimator:
                     batched_fit: false
                   model_name: ${..name}
                   drop_era_column: true
-                  targets: [target, target_victor_20, target_cyrusd_60]
+                  targets: [target, target_ralph_60, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
@@ -158,7 +158,7 @@ estimator:
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   drop_era_column: true
-                  targets: [target, target_victor_20, target_cyrusd_60]
+                  targets: [target, target_ralph_60, target_cyrusd_60]
                   cv: 3
                   cv_param_grid: {}
                   cv_scoring:
@@ -196,7 +196,7 @@ estimator:
                     random_state: 1337
                   model_name: ${..name}
                   drop_era_column: true
-                  targets: [target, target_victor_20, target_cyrusd_60]
+                  targets: [target, target_ralph_60, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
@@ -234,7 +234,7 @@ estimator:
                               # max_leaf_nodes: 1023
                   model_name: ${..name}
                   drop_era_column: true
-                  targets: [target, target_victor_20, target_cyrusd_60]
+                  targets: [target, target_ralph_60, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
@@ -260,7 +260,7 @@ estimator:
                     verbose: true
                   model_name: ${..name}
                   drop_era_column: true
-                  targets: [target, target_victor_20, target_cyrusd_60]
+                  targets: [target, target_ralph_60, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
@@ -296,7 +296,7 @@ estimator:
                       max_iter: 400000
                     sample_stride: 10
                   drop_era_column: true
-                  targets: [target, target_victor_20, target_cyrusd_60]
+                  targets: [target, target_ralph_60, target_cyrusd_60]
                   target: 0
                   neutralization_feature_indices: null
                   neutralization_proportion: 1.0
@@ -374,7 +374,7 @@ estimator:
                     layer_units: [32, 16]
                   model_name: ${..name}
                   drop_era_column: true
-                  targets: [target, target_victor_20, target_cyrusd_60]
+                  targets: [target, target_ralph_60, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
@@ -404,7 +404,7 @@ estimator:
                     batched_fit: false
                   model_name: ${..name}
                   drop_era_column: true
-                  targets: [target, target_victor_20, target_cyrusd_60]
+                  targets: [target, target_ralph_60, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
@@ -440,7 +440,7 @@ estimator:
                     optimizer_l2_regularization_strength: 0.0  # Not implemented
                   model_name: ${..name}
                   drop_era_column: true
-                  targets: [target, target_victor_20, target_cyrusd_60]
+                  targets: [target, target_ralph_60, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
@@ -472,7 +472,7 @@ estimator:
                     fit_linear: true
                   model_name: ${..name}
                   drop_era_column: true
-                  targets: [target, target_victor_20, target_cyrusd_60]
+                  targets: [target, target_ralph_60, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
                   cv: 3
