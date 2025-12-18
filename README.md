@@ -5,7 +5,6 @@
 - Try more epochs for GAN, oracle suggested 500 but perhaps I could start with 100, up batch size by a factor of 2, adjust RF config based on CV
 - [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
 - [Convolutional Neural Network](https://en.wikipedia.org/wiki/Convolutional_neural_network)
-- [Residual Neural Network](https://www.mathworks.com/help/deeplearning/ref/resnet50.html), Deep Residual Network, Wrap ResNet
 - [Graph Neural Networks](https://scikit-network.readthedocs.io/en/latest/tutorials/gnn/gnn_classifier.html)
 - [This Keras NN](https://k3no.medium.com/practical-keras-59c9d18ef6cf)
 - Catboost
