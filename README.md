@@ -39,7 +39,6 @@
 
 - [Numerai: Target Ensemble Tutorial](https://numer.ai/tutorial/target-ensemble)
 - https://github.com/numerai/example-scripts/blob/master/numerai/target_ensemble.ipynb
-- Ensure each target type and horizon represented?
 
 ## Ensembling
 
