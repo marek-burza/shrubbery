@@ -81,7 +81,6 @@ https://github.com/numerai/example-scripts/blob/master/numerai/feature_neutraliz
 - Claude / [Devstral 2](https://mistral.ai/news/devstral-2-vibe-cli) / Deepseek V3.2
 - [Zed](https://zed.dev/) / [Void](https://voideditor.com/) / Cline / Google Antigravity
 - [block/goose](https://github.com/block/goose) - an open source, extensible AI agent that goes beyond code suggestions - install, execute, edit, and test with any LLM
-- [charmbracelet/crush](https://github.com/charmbracelet/crush) - The glamourous AI coding agent for your favourite terminal
 - [Significant-Gravitas/AutoGPT](https://github.com/Significant-Gravitas/AutoGPT) - powerful platform that allows you to create, deploy, and manage continuous AI agents that automate complex workflows
 - [microsoft/amplifier](http://github.com/microsoft/amplifier) - Amplifier is a coordinated and accelerated development system that turns your expertise into reusable AI tools without requiring code. Describe the step-by-step thinking process for handling a task—a "metacognitive recipe"—and Amplifier builds a tool that executes it reliably.
 - [Darwin Gödel Machine](https://arxiv.org/pdf/2505.22954) - Open-Ended Evolution of Self-Improving Agents
