@@ -13,7 +13,6 @@
 ## Automated
 
 - [Auto-ViML](https://github.com/AutoViML/Auto_ViML)
-- [GAMA](https://github.com/openml-labs/gama)
 - [AutoML Toolkit](https://github.com/automl/amltk)
 - [autokeras](https://github.com/keras-team/autokeras)
 - Constant features as a gene in evolutionary training with shared weights between specimens
