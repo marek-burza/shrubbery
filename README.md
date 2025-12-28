@@ -2,6 +2,7 @@
 
 ## Models
 
+- Port Keras models to torch
 - Try more epochs for GAN, oracle suggested 500 but perhaps I could start with 100, up batch size by a factor of 2, adjust RF config based on CV
 - [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
 - [Convolutional Neural Network](https://en.wikipedia.org/wiki/Convolutional_neural_network)
