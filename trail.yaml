@@ -431,6 +431,46 @@ estimator:
                 #       era_offset: 0
                 #     target: target
                 - _target_: shrubbery.ensemble.EstimatorConfig
+                  name: cn
+                  estimator:
+                    _target_: shrubbery.main.WandbGridSearchCV
+                    model_name: ${..name}
+                    estimator:
+                      _target_: sklearn.pipeline.Pipeline
+                      steps:
+                        - _target_: builtins.tuple
+                          _args_:
+                            -
+                              - features
+                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                        - _target_: builtins.tuple
+                          _args_:
+                            -
+                              - target
+                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                                estimator:
+                                  _target_: shrubbery.universe.cnn.CNNRegressor
+                                  num_filters: [64, 128, 256]
+                                  kernel_sizes: [3, 3, 3]
+                                  dense_units: [256, 128]
+                                  dropout_rate: 0.2
+                                  learning_rate: 0.001
+                                  weight_decay: 0.001
+                                  epochs: 100
+                                  batch_size: 512
+                                  device: cuda
+                    cv:
+                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                      cv: 3
+                      embargo: 12
+                    scoring:
+                      _target_: shrubbery.evaluation.NumeraiScorer
+                      metric:
+                        _target_: shrubbery.metrics.PerEraSharpe
+                      greater_is_better: true
+                    param_grid:
+                      target__target: [target, target_ralph_60, target_cyrusd_60]
+                - _target_: shrubbery.ensemble.EstimatorConfig
                   name: rn
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
