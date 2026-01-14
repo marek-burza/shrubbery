@@ -2,12 +2,14 @@
 
 ## Models
 
-- Port Keras models to torch
+- Port Keras embedders to torch
+- Up Numerai dataset version to 5.2
+- Replace reading targets with `pyarrow` in `get_training_targets` by extracting it from feature sets JSON file and remove the dependency
+- Replace hydra by Python files
+- Extract pairwise & adversarial models as their parameters
 - Try more epochs for GAN, oracle suggested 500 but perhaps I could start with 100, up batch size by a factor of 2, adjust RF config based on CV
 - [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
-- [Convolutional Neural Network](https://en.wikipedia.org/wiki/Convolutional_neural_network)
 - [Graph Neural Networks](https://scikit-network.readthedocs.io/en/latest/tutorials/gnn/gnn_classifier.html)
-- [This Keras NN](https://k3no.medium.com/practical-keras-59c9d18ef6cf)
 - Catboost
 - Distillation / transfer learning & continuous learning / tuning
 
