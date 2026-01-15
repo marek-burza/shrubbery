@@ -658,6 +658,7 @@ estimator:
                                   optimizer_learning_rate: 0.001
                                   optimizer_l1_regularization_strength: 0.0  # Not implemented
                                   optimizer_l2_regularization_strength: 0.0  # Not implemented
+                                  device: cuda
                     cv:
                       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
                       cv: 3

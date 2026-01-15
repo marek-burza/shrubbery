@@ -4,7 +4,6 @@
 
 - Port Keras embedders to torch
 - Up Numerai dataset version to 5.2
-- Replace reading targets with `pyarrow` in `get_training_targets` by extracting it from feature sets JSON file and remove the dependency
 - Replace hydra by Python files
 - Extract pairwise & adversarial models as their parameters
 - Try more epochs for GAN, oracle suggested 500 but perhaps I could start with 100, up batch size by a factor of 2, adjust RF config based on CV
