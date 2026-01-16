@@ -124,7 +124,6 @@ estimator:
                       tree_method: approx
                     n_shuffles_fit: 2
                     n_shuffles_predict: 20
-                    batched_fit: false
                   model_name: ${..name}
                   drop_era_column: true
                   targets: [target, target_ralph_60, target_cyrusd_60]
@@ -153,7 +152,6 @@ estimator:
                       min_samples_leaf: 300
                     n_shuffles_fit: 2  # Was: 10 (OOM; also 4)
                     n_shuffles_predict: 10  # Was: 100 (OOM; also 20)
-                    batched_fit: false
                   model_name: ${..name}
                   downsample_cross_validation: 10
                   downsample_full_train: 1
@@ -401,7 +399,6 @@ estimator:
                       layer_units: [32, 16]
                     n_shuffles_fit: 4
                     n_shuffles_predict: 10
-                    batched_fit: false
                   model_name: ${..name}
                   drop_era_column: true
                   targets: [target, target_ralph_60, target_cyrusd_60]
