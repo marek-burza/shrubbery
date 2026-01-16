@@ -164,43 +164,6 @@ estimator:
                 #     param_grid:
                 #       target__target: [target, target_ralph_60, target_cyrusd_60]
                 # - _target_: shrubbery.ensemble.EstimatorConfig
-                #   name: 2rf
-                #   estimator:
-                #     _target_: shrubbery.main.WandbGridSearchCV
-                #     model_name: ${..name}
-                #     estimator:
-                #       _target_: sklearn.pipeline.Pipeline
-                #       steps:
-                #         - _target_: builtins.tuple
-                #           _args_:
-                #             -
-                #               - features
-                #               - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                #         - _target_: builtins.tuple
-                #           _args_:
-                #             -
-                #               - target
-                #               - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                #                 estimator:
-                #                   _target_: shrubbery.pairwise.Pairwise
-                #                   estimator:
-                #                     _target_: cuml.ensemble.RandomForestRegressor
-                #                     n_estimators: 1000
-                #                     min_samples_leaf: 300
-                #                   n_shuffles_fit: 2  # Was: 10 (OOM; also 4)
-                #                   n_shuffles_predict: 10  # Was: 100 (OOM; also 20)
-                #     cv:
-                #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                #       cv: 3
-                #       embargo: 12
-                #     scoring:
-                #       _target_: shrubbery.evaluation.NumeraiScorer
-                #       metric:
-                #         _target_: shrubbery.metrics.PerEraSharpe
-                #       greater_is_better: true
-                #     param_grid:
-                #       target__target: [target, target_ralph_60, target_cyrusd_60]
-                # - _target_: shrubbery.ensemble.EstimatorConfig
                 #   name: xgb
                 #   estimator:
                 #     _target_: shrubbery.main.WandbGridSearchCV
@@ -285,6 +248,43 @@ estimator:
                 #                             # learning_rate: 0.001
                 #                             # max_depth: 10
                 #                             # max_leaf_nodes: 1023
+                #     cv:
+                #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
+                #       cv: 3
+                #       embargo: 12
+                #     scoring:
+                #       _target_: shrubbery.evaluation.NumeraiScorer
+                #       metric:
+                #         _target_: shrubbery.metrics.PerEraSharpe
+                #       greater_is_better: true
+                #     param_grid:
+                #       target__target: [target, target_ralph_60, target_cyrusd_60]
+                # - _target_: shrubbery.ensemble.EstimatorConfig
+                #   name: 2rf
+                #   estimator:
+                #     _target_: shrubbery.main.WandbGridSearchCV
+                #     model_name: ${..name}
+                #     estimator:
+                #       _target_: sklearn.pipeline.Pipeline
+                #       steps:
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - features
+                #               - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
+                #         - _target_: builtins.tuple
+                #           _args_:
+                #             -
+                #               - target
+                #               - _target_: shrubbery.data.columns.NumeraiTargetSelector
+                #                 estimator:
+                #                   _target_: shrubbery.pairwise.Pairwise
+                #                   estimator:
+                #                     _target_: cuml.ensemble.RandomForestRegressor
+                #                     n_estimators: 1000
+                #                     min_samples_leaf: 300
+                #                   n_shuffles_fit: 2  # Was: 10 (OOM; also 4)
+                #                   n_shuffles_predict: 10  # Was: 100 (OOM; also 20)
                 #     cv:
                 #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
                 #       cv: 3

@@ -141,34 +141,6 @@ estimator:
                   neutralization_proportion: 1.0
                   neutralization_normalize: true
               - _target_: shrubbery.ensemble.EstimatorConfig
-                name: 2rf
-                estimator:
-                  _target_: shrubbery.main.NumeraiBestGridSearchEstimator
-                  estimator:
-                    _target_: shrubbery.pairwise.Pairwise
-                    estimator:
-                      _target_: cuml.ensemble.RandomForestRegressor
-                      n_estimators: 1000
-                      min_samples_leaf: 300
-                    n_shuffles_fit: 2  # Was: 10 (OOM; also 4)
-                    n_shuffles_predict: 10  # Was: 100 (OOM; also 20)
-                  model_name: ${..name}
-                  downsample_cross_validation: 10
-                  downsample_full_train: 1
-                  drop_era_column: true
-                  targets: [target, target_ralph_60, target_cyrusd_60]
-                  cv: 3
-                  cv_param_grid: {}
-                  cv_scoring:
-                    _target_: shrubbery.evaluation.NumeraiScorer
-                    metric:
-                      _target_: shrubbery.metrics.PerEraSharpe
-                    greater_is_better: true
-                  embargo: 12
-                  neutralization_feature_indices: null
-                  neutralization_proportion: 1.0
-                  neutralization_normalize: true
-              - _target_: shrubbery.ensemble.EstimatorConfig
                 name: xgb
                 estimator:
                   _target_: shrubbery.main.NumeraiBestGridSearchEstimator
@@ -235,6 +207,34 @@ estimator:
                   targets: [target, target_ralph_60, target_cyrusd_60]
                   downsample_cross_validation: 10
                   downsample_full_train: 1
+                  cv: 3
+                  cv_param_grid: {}
+                  cv_scoring:
+                    _target_: shrubbery.evaluation.NumeraiScorer
+                    metric:
+                      _target_: shrubbery.metrics.PerEraSharpe
+                    greater_is_better: true
+                  embargo: 12
+                  neutralization_feature_indices: null
+                  neutralization_proportion: 1.0
+                  neutralization_normalize: true
+              - _target_: shrubbery.ensemble.EstimatorConfig
+                name: 2rf
+                estimator:
+                  _target_: shrubbery.main.NumeraiBestGridSearchEstimator
+                  estimator:
+                    _target_: shrubbery.pairwise.Pairwise
+                    estimator:
+                      _target_: cuml.ensemble.RandomForestRegressor
+                      n_estimators: 1000
+                      min_samples_leaf: 300
+                    n_shuffles_fit: 2  # Was: 10 (OOM; also 4)
+                    n_shuffles_predict: 10  # Was: 100 (OOM; also 20)
+                  model_name: ${..name}
+                  downsample_cross_validation: 10
+                  downsample_full_train: 1
+                  drop_era_column: true
+                  targets: [target, target_ralph_60, target_cyrusd_60]
                   cv: 3
                   cv_param_grid: {}
                   cv_scoring:
