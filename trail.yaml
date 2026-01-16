@@ -460,7 +460,7 @@ estimator:
                               - target
                               - _target_: shrubbery.data.columns.NumeraiTargetSelector
                                 estimator:
-                                  _target_: shrubbery.universe.neural_network.NeuralNetwork
+                                  _target_: shrubbery.universe.fnn.FeedforwardNeuralNetworkRegressor
                                   layer_units: [32, 16]
                                   learning_rate: 1e-4
                                   regularization_scale: 1e-3
@@ -499,7 +499,7 @@ estimator:
                                 estimator:
                                   _target_: shrubbery.pairwise.Pairwise
                                   estimator:
-                                    _target_: shrubbery.universe.neural_network.NeuralNetwork
+                                    _target_: shrubbery.universe.fnn.FeedforwardNeuralNetworkRegressor
                                     layer_units: [32, 16]
                                     learning_rate: 1e-4
                                     regularization_scale: 1e-3
