@@ -488,8 +488,11 @@ estimator:
                 #                 estimator:
                 #                   _target_: shrubbery.universe.neural_network.NeuralNetwork
                 #                   layer_units: [32, 16]
+                #                   learning_rate: 1e-4
+                #                   regularization_scale: 1e-3
                 #                   epochs: 24  # 30
-                #                   batch_size: 128
+                #                   batch_size: 2048
+                #                   device: cuda
                 #     cv:
                 #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
                 #       cv: 3
@@ -523,9 +526,12 @@ estimator:
                 #                   _target_: shrubbery.pairwise.Pairwise
                 #                   estimator:
                 #                     _target_: shrubbery.universe.neural_network.NeuralNetwork
-                #                     batch_size: 128
-                #                     epochs: 2  # Pairwise feeds enough data for the model to improve over less epochs
                 #                     layer_units: [32, 16]
+                #                     learning_rate: 1e-4
+                #                     regularization_scale: 1e-3
+                #                     epochs: 2  # Pairwise feeds enough data for the model to improve over less epochs
+                #                     batch_size: 2048
+                #                     device: cuda
                 #                   n_shuffles_fit: 4
                 #                   n_shuffles_predict: 10
                 #     cv:
@@ -539,90 +545,8 @@ estimator:
                 #       greater_is_better: true
                 #     param_grid:
                 #       target__target: [target, target_ralph_60, target_cyrusd_60]
-                # - _target_: shrubbery.ensemble.EstimatorConfig
-                #   name: nn3
-                #   estimator:
-                #     _target_: shrubbery.main.WandbGridSearchCV
-                #     model_name: ${..name}
-                #     estimator:
-                #       _target_: sklearn.pipeline.Pipeline
-                #       steps:
-                #         - _target_: builtins.tuple
-                #           _args_:
-                #             -
-                #               - features
-                #               - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                #         - _target_: builtins.tuple
-                #           _args_:
-                #             -
-                #               - target
-                #               - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                #                 estimator:
-                #                   _target_: shrubbery.universe.fnn.FeedforwardNeuralNetworkRegressor
-                #                   layer_units: [32, 16]
-                #                   learning_rate: 1e-4
-                #                   regularization_scale: 1e-3
-                #                   epochs: 24  # 30
-                #                   batch_size: 2048
-                #                   device: cuda
-                #     cv:
-                #       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                #       cv: 3
-                #       embargo: 12
-                #     scoring:
-                #       _target_: shrubbery.evaluation.NumeraiScorer
-                #       metric:
-                #         _target_: shrubbery.metrics.PerEraSharpe
-                #       greater_is_better: true
-                #     param_grid:
-                #       target__target: [target, target_ralph_60, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
                   name: wd
-                  estimator:
-                    _target_: shrubbery.main.WandbGridSearchCV
-                    model_name: ${..name}
-                    estimator:
-                      _target_: sklearn.pipeline.Pipeline
-                      steps:
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - features
-                              - _target_: shrubbery.data.columns.NumeraiFeaturesSelector
-                        - _target_: builtins.tuple
-                          _args_:
-                            -
-                              - target
-                              - _target_: shrubbery.data.columns.NumeraiTargetSelector
-                                estimator:
-                                  _target_: shrubbery.universe.wide_and_deep.WideAndDeep
-                                  model_type: wide_and_deep
-                                  batch_size: 256  # 32
-                                  epochs: 2  # 1
-                                  dropout_rate: 0.1
-                                  units: [50, 50, 50, 50, 50, 50]
-                                  # optimizer_type: sgd
-                                  # optimizer_type: adagrad
-                                  # optimizer_learning_rate: 0.1
-                                  # optimizer_l1_regularization_strength: 0.001
-                                  # optimizer_l2_regularization_strength: 0.001
-                                  optimizer_type: adam
-                                  optimizer_learning_rate: 0.001
-                                  optimizer_l1_regularization_strength: 0.0  # Not implemented
-                                  optimizer_l2_regularization_strength: 0.0  # Not implemented
-                    cv:
-                      _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
-                      cv: 3
-                      embargo: 12
-                    scoring:
-                      _target_: shrubbery.evaluation.NumeraiScorer
-                      metric:
-                        _target_: shrubbery.metrics.PerEraSharpe
-                      greater_is_better: true
-                    param_grid:
-                      target__target: [target, target_ralph_60, target_cyrusd_60]
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: wd2
                   estimator:
                     _target_: shrubbery.main.WandbGridSearchCV
                     model_name: ${..name}

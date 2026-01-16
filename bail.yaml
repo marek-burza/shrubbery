@@ -448,9 +448,12 @@ estimator:
                               - _target_: shrubbery.data.columns.NumeraiTargetSelector
                                 estimator:
                                   _target_: shrubbery.universe.neural_network.NeuralNetwork
-                                  batch_size: 128
-                                  epochs: 24  # 30
                                   layer_units: [32, 16]
+                                  learning_rate: 1e-4
+                                  regularization_scale: 1e-3
+                                  epochs: 24  # 30
+                                  batch_size: 2048
+                                  device: cuda
                     cv:
                       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
                       cv: 3
@@ -484,9 +487,12 @@ estimator:
                                   _target_: shrubbery.pairwise.Pairwise
                                   estimator:
                                     _target_: shrubbery.universe.neural_network.NeuralNetwork
-                                    batch_size: 128
-                                    epochs: 2  # Pairwise feeds enough data for the model to improve over less epochs
                                     layer_units: [32, 16]
+                                    learning_rate: 1e-4
+                                    regularization_scale: 1e-3
+                                    epochs: 2  # Pairwise feeds enough data for the model to improve over less epochs
+                                    batch_size: 2048
+                                    device: cuda
                                   n_shuffles_fit: 4
                                   n_shuffles_predict: 10
                     cv:
@@ -519,7 +525,7 @@ estimator:
                               - target
                               - _target_: shrubbery.data.columns.NumeraiTargetSelector
                                 estimator:
-                                  _target_: shrubbery.universe.wide_and_deep.WideAndDeep
+                                  _target_: shrubbery.universe.wide_and_deep.WideAndDeepRegressor
                                   model_type: wide_and_deep
                                   batch_size: 256  # 32
                                   epochs: 2  # 1
@@ -534,6 +540,7 @@ estimator:
                                   optimizer_learning_rate: 0.001
                                   optimizer_l1_regularization_strength: 0.0  # Not implemented
                                   optimizer_l2_regularization_strength: 0.0  # Not implemented
+                                  device: cuda
                     cv:
                       _target_: shrubbery.cross_validation.NumeraiTimeSeriesSplitter
                       cv: 3
