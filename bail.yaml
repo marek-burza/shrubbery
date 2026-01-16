@@ -375,15 +375,14 @@ estimator:
                     param_grid:
                       target__target: [target, target_ralph_60, target_cyrusd_60]
                 - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: tp2
+                  name: tp
                   estimator:
                     _target_: shrubbery.data.columns.NumeraiTargetSelector
                     estimator:
                       _target_: shrubbery.data.downsampling.FitDownsamplerBySample
                       estimator:
                         _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
-                        generations: 10
-                        max_time_mins: 600.0
+                        generations: 20
                         max_eval_time_mins: 15.0
                         population_size: 30
                         scorers:
@@ -399,34 +398,9 @@ estimator:
                           _target_: psutil.cpu_count
                           logical: false
                         memory: /tmp/tpot
-                        early_stop: 4
                         verbose: 3
                         random_state: 1337
                       sample_stride: 10
-                    target: target
-                - _target_: shrubbery.ensemble.EstimatorConfig
-                  name: tp
-                  estimator:
-                    _target_: shrubbery.data.columns.NumeraiTargetSelector
-                    estimator:
-                      _target_: shrubbery.data.downsampling.FitDownsamplerByEra
-                      estimator:
-                        _target_: shrubbery.data.downsampling.FitOnFeaturesOnly
-                        estimator:
-                          _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
-                          generations: 10
-                          max_time_mins: 600.0
-                          max_eval_time_mins: 15.0
-                          population_size: 30
-                          cv: 3
-                          n_jobs:
-                            _target_: psutil.cpu_count
-                            logical: false
-                          early_stop: 4
-                          verbose: 3
-                          random_state: 1337
-                      era_stride: 12
-                      era_offset: 0
                     target: target
                 - _target_: shrubbery.ensemble.EstimatorConfig
                   name: nn
