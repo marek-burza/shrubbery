@@ -308,6 +308,7 @@ estimator:
                     estimator:
                       _target_: shrubbery.universe.tpot.TPOTRegressorWrapper
                       generations: 20
+                      max_time_mins: null
                       max_eval_time_mins: 15.0
                       population_size: 30
                       scorers:
