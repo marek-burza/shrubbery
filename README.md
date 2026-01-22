@@ -5,6 +5,10 @@
 - Port Keras embedders to torch
 - Replace hydra by Python files
 - Extract adversarial models as their parameters
+- Autoencoder check:
+  - layer_units: [32, 16, 8]  # TF: [32, 24, 16]
+  - learning_rate: 1e-3  # TF: 1e-4
+  - batch_norm_eps: 1e-3  # TF
 - Try more epochs for GAN, oracle suggested 500 but perhaps I could start with 100, up batch size by a factor of 2, adjust RF config based on CV
 - [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
 - [Graph Neural Networks](https://scikit-network.readthedocs.io/en/latest/tutorials/gnn/gnn_classifier.html)
