@@ -8,11 +8,6 @@ adversarial_downsampling_ratio: null
 estimator:
   _target_: sklearn.pipeline.Pipeline
   steps:
-    # - _target_: builtins.tuple
-    #   _args_:
-    #     -
-    #       - plotter
-    #       - _target_: shrubbery.data.basics.PlotBasicDataInformation
     - _target_: builtins.tuple
       _args_:
         -
