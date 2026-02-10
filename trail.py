@@ -56,7 +56,6 @@ if __name__ == '__main__':
                             estimators=[
                                 # TruncatedSVD(
                                 #     n_components=10,  # Note: Must be less than number of columns, one-quarter to one-half is a rule of thumb
-                                #     verbose=True,
                                 # ),
                                 # SOM(),
                                 # Autoencoder(
@@ -303,7 +302,6 @@ if __name__ == '__main__':
                                                             # Notes:
                                                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
                                                             # * https://github.com/zygmuntz/numer.ai
-                                                            verbose=True,
                                                         ),
                                                     ),
                                                 ),

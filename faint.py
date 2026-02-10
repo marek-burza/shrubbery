@@ -12,7 +12,7 @@ from shrubbery.constants import COLUMN_INDEX_TARGET
 from shrubbery.cross_validation import NumeraiTimeSeriesSplitter
 from shrubbery.data.downsampling import FitDownsamplerBySample
 from shrubbery.embeddings.autoencoder import Autoencoder
-from shrubbery.embeddings.gan import GANEmbedder
+from shrubbery.embeddings.gan import GenerativeAdversarialNetworkEmbedder
 from shrubbery.embeddings.simple import GenericEmbedder
 from shrubbery.embeddings.som import SOM
 from shrubbery.ensemble import Ensembler, EnsembleType, EstimatorConfig
@@ -30,7 +30,7 @@ from shrubbery.universe.wide_and_deep import ModelType, WideAndDeepRegressor
 if __name__ == '__main__':
     arguments = main_arguments()
     NumeraiRunner(
-        notes='GAN+UMAP',
+        notes='GAN2',
         numerai_model_id='faint',
         version='latest',
         feature_set_name='small',  # fncv3_features
@@ -50,7 +50,6 @@ if __name__ == '__main__':
                         estimators=[
                             # TruncatedSVD(
                             #     n_components=10,  # Note: Must be less than number of columns, one-quarter to one-half is a rule of thumb
-                            #     verbose=True,
                             # ),
                             # SOM(),
                             # Autoencoder(
@@ -60,16 +59,15 @@ if __name__ == '__main__':
                             #     denoise=True,
                             #     learning_rate=1e-3,  # TF: 1e-4
                             # ),
-                            GANEmbedder(
+                            GenerativeAdversarialNetworkEmbedder(
                                 batch_size=128,
                                 epochs=20,  # Was: 30
                                 latent_dim=10,
                                 generator_layer_units=[16, 24, 32],
                                 discriminator_layer_units=[32, 24, 16],
+                                learning_rate=1e-4,
+                                device='cuda',
                             ),
-                            UMAP(n_components=2, n_neighbors=15),
-                            UMAP(n_components=2, n_neighbors=30),
-                            UMAP(n_components=2, n_neighbors=45),
                             # UMAP(n_components=5, n_neighbors=15, metric='cosine', min_dist=0.0, random_state=1337),
                             # UMAP(n_components=5, n_neighbors=30, metric='cosine', min_dist=0.0, random_state=1337),
                             # UMAP(n_components=5, n_neighbors=45, metric='cosine', min_dist=0.0, random_state=1337),
@@ -255,7 +253,6 @@ if __name__ == '__main__':
                                         # Notes:
                                         # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
                                         # * https://github.com/zygmuntz/numer.ai
-                                        verbose=True,
                                     ),
                                     model_name='rf',
                                     drop_era_column=True,
