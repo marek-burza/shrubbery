@@ -212,48 +212,6 @@ if __name__ == '__main__':
                                     ),
                                 ),
                                 EstimatorConfig(
-                                    name='gb',
-                                    estimator=WandbGridSearchCV(
-                                        model_name='gb',
-                                        estimator=Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        estimator=Pipeline(
-                                                            steps=[
-                                                                ('scaler', StandardScaler()),
-                                                                (
-                                                                    'gbt',
-                                                                    GradientBoostingRegressor(
-                                                                        # The following makes it too slow:
-                                                                        # n_estimators: 30000
-                                                                        # learning_rate: 0.001
-                                                                        # max_depth: 10
-                                                                        # max_leaf_nodes: 1023
-                                                                    ),
-                                                                ),
-                                                            ],
-                                                        ),
-                                                    ),
-                                                ),
-                                            ],
-                                        ),
-                                        cv=NumeraiTimeSeriesSplitter(
-                                            cv=3,
-                                            embargo=12,
-                                        ),
-                                        scoring=NumeraiScorer(
-                                            metric=PerEraSharpe(),
-                                            greater_is_better=True,
-                                        ),
-                                        param_grid={
-                                            'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
-                                        },
-                                    ),
-                                ),
-                                EstimatorConfig(
                                     name='2rf',
                                     estimator=WandbGridSearchCV(
                                         model_name='2rf',

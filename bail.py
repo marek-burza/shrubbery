@@ -24,6 +24,7 @@ from shrubbery.neutralization import NumeraiNeutralization
 from shrubbery.pairwise import Pairwise
 from shrubbery.universe.factorization_machines import FMRegressor
 from shrubbery.universe.fnn import FeedforwardNeuralNetworkRegressor
+from shrubbery.universe.resnet import ResNetRegressor
 from shrubbery.universe.tpot import TPOTRegressorWrapper
 from shrubbery.universe.wide_and_deep import ModelType, WideAndDeepRegressor
 
@@ -211,48 +212,6 @@ if __name__ == '__main__':
                                     ),
                                 ),
                                 EstimatorConfig(
-                                    name='gb',
-                                    estimator=WandbGridSearchCV(
-                                        model_name='gb',
-                                        estimator=Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        estimator=Pipeline(
-                                                            steps=[
-                                                                ('scaler', StandardScaler()),
-                                                                (
-                                                                    'gbt',
-                                                                    GradientBoostingRegressor(
-                                                                        # The following makes it too slow:
-                                                                        # n_estimators: 30000
-                                                                        # learning_rate: 0.001
-                                                                        # max_depth: 10
-                                                                        # max_leaf_nodes: 1023
-                                                                    ),
-                                                                ),
-                                                            ],
-                                                        ),
-                                                    ),
-                                                ),
-                                            ],
-                                        ),
-                                        cv=NumeraiTimeSeriesSplitter(
-                                            cv=3,
-                                            embargo=12,
-                                        ),
-                                        scoring=NumeraiScorer(
-                                            metric=PerEraSharpe(),
-                                            greater_is_better=True,
-                                        ),
-                                        param_grid={
-                                            'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
-                                        },
-                                    ),
-                                ),
-                                EstimatorConfig(
                                     name='2rf',
                                     estimator=WandbGridSearchCV(
                                         model_name='2rf',
@@ -384,6 +343,43 @@ if __name__ == '__main__':
                                             sample_stride=10,
                                         ),
                                         target='target',
+                                    ),
+                                ),
+                                EstimatorConfig(
+                                    name='rn',
+                                    estimator=WandbGridSearchCV(
+                                        model_name='rn',
+                                        estimator=Pipeline(
+                                            steps=[
+                                                ('features', NumeraiFeaturesSelector()),
+                                                (
+                                                    'target',
+                                                    NumeraiTargetSelector(
+                                                        estimator=ResNetRegressor(
+                                                            hidden_dim=128,  # Options: [64, 128, 256, 512]
+                                                            num_blocks=3,  # Options: [2, 3, 4, 6]
+                                                            dropout_rate=0.2,  # Options: [0.1, 0.2]
+                                                            learning_rate=0.001,  # Options: [0.001, 3e-4]
+                                                            weight_decay=1e-4,
+                                                            epochs=50,  # Options: [20, 50, 100]
+                                                            batch_size=2048,  # Options: [64, 128, 256, 1024, 2048]
+                                                            device='cuda',
+                                                        ),
+                                                    ),
+                                                ),
+                                            ],
+                                        ),
+                                        cv=NumeraiTimeSeriesSplitter(
+                                            cv=3,
+                                            embargo=12,
+                                        ),
+                                        scoring=NumeraiScorer(
+                                            metric=PerEraSharpe(),
+                                            greater_is_better=True,
+                                        ),
+                                        param_grid={
+                                            'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
+                                        },
                                     ),
                                 ),
                                 EstimatorConfig(
