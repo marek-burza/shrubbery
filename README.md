@@ -45,7 +45,6 @@
 ## Ensembling
 
 - [sklearn.ensemble.StackingRegressor](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingRegressor.html) with LassoCV/RidgeCV and era-aware splitter
-- [Towards Data Science: Advanced Ensemble Learning Techniques](https://towardsdatascience.com/advanced-ensemble-learning-techniques-bf755e38cbfb)
 - [V7 Labs Blog: The Complete Guide to Ensemble Learning](https://www.v7labs.com/blog/ensemble-learning#h3)
 
 ## Hyperparameters
