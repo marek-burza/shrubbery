@@ -11,7 +11,7 @@
 - Try more epochs for GAN, oracle suggested 500 but perhaps I could start with 100, up batch size by a factor of 2, adjust RF config based on CV
 - [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
 - [Graph Neural Networks](https://scikit-network.readthedocs.io/en/latest/tutorials/gnn/gnn_classifier.html)
-- TPOT: larger population & max_eval_time_mins (?)
+- TPOT: larger population - 50
 - Catboost
 - Distillation / transfer learning & continuous learning / tuning
 
