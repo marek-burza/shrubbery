@@ -3,9 +3,7 @@ from cuml.ensemble import RandomForestRegressor
 from cuml.svm import SVR
 from lightgbm import LGBMRegressor
 from psutil import cpu_count
-from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
 from xgboost import XGBRegressor
 
 from shrubbery.constants import COLUMN_INDEX_TARGET
