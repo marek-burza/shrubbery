@@ -219,6 +219,8 @@ if __name__ == '__main__':
                                         # Notes:
                                         # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
                                         # * https://github.com/zygmuntz/numer.ai
+                                        max_features=2,
+                                        random_state=1337,
                                     ),
                                     model_name='rf',
                                     drop_era_column=True,
@@ -228,8 +230,6 @@ if __name__ == '__main__':
                                     cv=3,
                                     cv_param_grid={
                                         'estimator__n_estimators': [100, 500, 1000],
-                                        'estimator__random_state': [0],
-                                        'estimator__max_features': [2],
                                         'estimator__min_samples_leaf': [200, 250, 300],
                                     },
                                     cv_scoring=NumeraiScorer(

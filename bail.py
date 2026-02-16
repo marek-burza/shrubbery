@@ -260,6 +260,8 @@ if __name__ == '__main__':
                                                             # Notes:
                                                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
                                                             # * https://github.com/zygmuntz/numer.ai
+                                                            max_features=2,
+                                                            random_state=1337,
                                                         ),
                                                     ),
                                                 ),
@@ -276,8 +278,6 @@ if __name__ == '__main__':
                                         param_grid={
                                             'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
                                             'target__estimator__n_estimators': [100, 500, 1000],
-                                            'target__estimator__random_state': [0],
-                                            'target__estimator__max_features': [2],
                                             'target__estimator__min_samples_leaf': [200, 250, 300],
                                         },
                                     ),
