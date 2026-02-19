@@ -44,7 +44,28 @@
 
 ## Ensembling
 
-- [sklearn.ensemble.StackingRegressor](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingRegressor.html) with LassoCV/RidgeCV and era-aware splitter
+- [sklearn.ensemble.StackingRegressor](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingRegressor.html) with LassoCV(drop weak models)/RidgeCV(blend)/BayesianRidge(?!) and era-aware splitter
+```
+meta_model = RidgeCV(alphas=np.logspace(-3, 3, 13))
+meta_model = RidgeCV(alphas=np.logspace(-4, 4, 20))
+meta = xgb.XGBRegressor(
+    max_depth=3,
+    learning_rate=0.05,
+    n_estimators=300,
+    subsample=0.8,
+    colsample_bytree=0.8,
+    reg_lambda=1.0
+)
+meta = xgb.XGBRegressor(
+    max_depth=3,
+    learning_rate=0.05,
+    n_estimators=500,
+    subsample=0.7,
+    colsample_bytree=0.7
+)
+# and era aware CV passed to StackingRegressor
+# and passthrough=True for meta to have access to features too
+```
 - [V7 Labs Blog: The Complete Guide to Ensemble Learning](https://www.v7labs.com/blog/ensemble-learning#h3)
 
 ## Hyperparameters
