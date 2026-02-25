@@ -113,6 +113,10 @@ Requires `.env` in shrubbery with: `NUMERAI_PUBLIC_ID`, `NUMERAI_SECRET_KEY`, `W
 4. The base learner ensemble can typically stay the same
 5. The new file will be picked up automatically by the cron job
 
+## Maintaining This File
+
+This project is experimental and evolves frequently — model variants get added/removed, embedder strategies change, shared configuration drifts. When making changes that affect the architecture, model variant table, or shared defaults described above, update this CLAUDE.md to match. If the user's priorities shift (e.g. new scoring metrics, different feature sets, changed base learners), reflect those changes here so future sessions start with accurate context.
+
 ## README.md Is a Research Notebook
 
 The `README.md` is not standard project documentation — it is a living collection of ideas, experiments to try, and research links covering: model architectures, AutoML tools, metrics priorities (Sharpe > Drawdown > MMC), feature selection strategies, ensembling approaches, hyperparameter ranges, and neutralization techniques.
