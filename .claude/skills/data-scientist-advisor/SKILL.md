@@ -19,6 +19,7 @@ Data Scientist Advisor Progress:
 - [ ] Step 4: Brainstorm improvements
 - [ ] Step 5: Prioritize and write ideas document
 - [ ] Step 6: Write implementation plan
+- [ ] Step 7: Update research domains and research notebook
 ```
 
 ### Step 1: Understand current pipeline state
@@ -70,3 +71,18 @@ Follow the format in [OUTPUT_IDEAS.md](OUTPUT_IDEAS.md). Group ideas by domain, 
 Save output to `./advisor_plan.md`.
 
 Follow the format in [OUTPUT_PLAN.md](OUTPUT_PLAN.md). Sequence ideas into phases, specify which files to modify, and include validation criteria. The plan must be detailed enough for a Claude Code agent to execute with minimal ambiguity.
+
+### Step 7: Update research domains and research notebook
+
+After writing the ideas and plan, update the skill's own knowledge base and the project's research notebook so the next iteration starts from a better baseline:
+
+1. **Update [RESEARCH_DOMAINS.md](RESEARCH_DOMAINS.md)**:
+   - Remove techniques that were evaluated and either adopted (now in the plan) or explicitly rejected (moved to "Not Recommended" in ideas doc)
+   - Add new research directions discovered during web search that were not previously listed
+   - Update "Current:" lines to reflect what the pipeline will look like after the plan is executed
+   - Add new search queries that proved useful during research
+
+2. **Update `numerai/README.md`**:
+   - Remove ideas that are now covered by the implementation plan (they will be tracked in advisor_plan.md instead)
+   - Add new research leads discovered during this iteration that are promising but not yet ready for implementation
+   - Keep the README as a forward-looking notebook of ideas still to explore, not a log of what was done
