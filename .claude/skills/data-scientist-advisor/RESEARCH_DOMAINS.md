@@ -2,15 +2,17 @@
 
 When searching for improvements, investigate each of these domains. Use web search to find recent advancements (last 12 months). For each domain, also search for Numerai-specific discussions on the [Numerai forum](https://forum.numer.ai) and in community notebooks.
 
+**Constraint — pickle serialization**: The pipeline serializes trained models via pickle (shrubbery's `store_model()`). Any new model or embedder must be picklable. Avoid libraries that use custom compiled CUDA kernels (e.g. Mamba's selective scan), dynamic class construction, or non-picklable internal indices (e.g. FAISS). Standard PyTorch `nn.Module` subclasses and scikit-learn estimators are safe. When in doubt, verify with `pickle.dumps(fitted_model)` before proposing.
+
 ## 1. Base Learners & Architectures
 
 Current: LightGBM, XGBoost, cuML RF, cuML SVR, ResNet, FNN, Wide&Deep, TPOT, Factorization Machines.
 
 Research:
-- **TabNet, FT-Transformer, TabPFN, TabR**: Modern tabular deep learning models that often outperform GBDT on some tasks. Check recent benchmarks vs. XGBoost/LightGBM on financial data
-- **CatBoost**: Already on the wish list. Check Numerai forum for CatBoost configurations
-- **Temporal Fusion Transformers**: If era-ordering matters beyond embargo, temporal models may capture regime changes
-- **Mambular / state-space models for tabular**: Mamba-based architectures adapted for structured data
+- **TabNet**: Modern tabular deep learning (pytorch-tabnet has scikit-learn interface, pickles fine). Check recent benchmarks vs. GBDT on financial data
+- **FT-Transformer**: Feature tokenizer + transformer for tabular data. Verify pickle safety of the specific implementation (rtdl versions vary)
+- **CatBoost**: Already on the wish list. Check Numerai forum for CatBoost configurations. Pickles cleanly
+- **Temporal Fusion Transformers**: If era-ordering matters beyond embargo, temporal models may capture regime changes. Standard nn.Module, should pickle fine
 - **Scikit-learn MLPRegressor**: Already on wish list. Quick win — no new dependency
 - **Graph Neural Networks on feature similarity**: Already on wish list. Check if anonymized features allow meaningful graph construction
 - Search: `site:forum.numer.ai best models 2025`, `tabular deep learning benchmark 2025`, `numerai winning models`
