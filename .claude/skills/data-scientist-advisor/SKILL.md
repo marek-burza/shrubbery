@@ -62,13 +62,13 @@ If anything about the current pipeline or the user's priorities is unclear, ask 
 
 ### Step 5: Write the ideas document
 
-Save output to `./advisor_ideas.md`.
+Save output to `numerai/advisor_ideas.md`.
 
 Follow the format in [OUTPUT_IDEAS.md](OUTPUT_IDEAS.md). Group ideas by domain, rank within each group by impact/effort ratio. Each idea must be concrete enough for an engineer with some ML experience to understand and implement.
 
 ### Step 6: Write the implementation plan
 
-Save output to `./advisor_plan.md`.
+Save output to `numerai/advisor_plan.md`.
 
 Follow the format in [OUTPUT_PLAN.md](OUTPUT_PLAN.md). Sequence ideas into phases, specify which files to modify, and include validation criteria. The plan must be detailed enough for a Claude Code agent to execute with minimal ambiguity.
 
@@ -83,6 +83,6 @@ After writing the ideas and plan, update the skill's own knowledge base and the 
    - Add new search queries that proved useful during research
 
 2. **Update `numerai/README.md`**:
-   - Remove ideas that are now covered by the implementation plan (they will be tracked in advisor_plan.md instead)
+   - Remove ideas that are now covered by the implementation plan (they will be tracked in `numerai/advisor_plan`.md instead)
    - Add new research leads discovered during this iteration that are promising but not yet ready for implementation
    - Keep the README as a forward-looking notebook of ideas still to explore, not a log of what was done

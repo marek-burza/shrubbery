@@ -1,6 +1,6 @@
 # Ideas Document Format
 
-Save to `./advisor_ideas.md` using this structure.
+Save to `numerai/advisor_ideas.md` using this structure.
 
 ```markdown
 # Numerai Pipeline Improvement Ideas

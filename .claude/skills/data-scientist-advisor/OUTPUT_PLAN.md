@@ -1,6 +1,6 @@
 # Implementation Plan Format
 
-Save to `./advisor_plan.md` using this structure. This plan is written for a Claude Code agent to execute.
+Save to `numerai/advisor_plan.md` using this structure. This plan is written for a Claude Code agent to execute.
 
 ```markdown
 # Numerai Pipeline Improvement Plan
@@ -110,17 +110,17 @@ Target: Implement as isolated experiments. Run alongside existing models.
 
 - Run `ruff format` and `ruff check --select I --fix src` after every change to shrubbery
 - All new model classes must implement `fit(X, y)` and `predict(X)` following scikit-learn conventions
-- The era column is always index 0 in the feature array — respect this in all new components
+- The era column is always index 0 in the feature array (if present - pipelines may remove it) — respect this in all new components
 - Use single quotes, 79-char line length, 4-space indentation in shrubbery code
 - New model variant files in the numerai repo should be copied from an existing file (e.g. `again.py`) and modified
 - After implementing each phase, update `numerai/CLAUDE.md` if the architecture, model variant table, or shared defaults have changed
 - After implementing each phase, update `numerai/README.md` by removing ideas that have been implemented and adding any new research leads discovered during implementation
-- After implementing each phase, update `.claude/skills/data-scientist-advisor/RESEARCH_DOMAINS.md` to reflect the new pipeline state: update "Current:" lines, remove adopted/rejected techniques, add new directions discovered
+- After implementing each phase, update `numerai/.claude/skills/data-scientist-advisor/RESEARCH_DOMAINS.md` to reflect the new pipeline state: update "Current:" lines, remove adopted/rejected techniques, add new directions discovered
 ```
 
 ## Writing guidelines
 
-- Every task must trace back to a specific idea in advisor_ideas.md
+- Every task must trace back to a specific idea in `numerai/advisor_ideas.md`
 - Steps must be specific enough that an agent can execute them without guessing (file paths, function signatures, class names)
 - Include code snippets for non-obvious implementations (new class skeletons, integration points)
 - Validation steps must be concrete and checkable — no vague "verify it works"

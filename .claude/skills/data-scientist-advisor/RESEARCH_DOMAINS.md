@@ -32,7 +32,7 @@ Research:
 
 ## 3. Feature Selection & Sets
 
-Current: `'small'` feature set; `fncv3_features` and `medium` commented as alternatives.
+Current: `'small'` feature set; `fncv3_features` and `medium` commented as future alternatives.
 
 Research:
 - **BorutaShap**: Already on wish list. Check recent implementations and Numerai results
