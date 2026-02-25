@@ -101,17 +101,8 @@ https://github.com/numerai/example-scripts/blob/master/numerai/feature_neutraliz
 - [microsoft/amplifier](http://github.com/microsoft/amplifier) - Amplifier is a coordinated and accelerated development system that turns your expertise into reusable AI tools without requiring code. Describe the step-by-step thinking process for handling a task—a "metacognitive recipe"—and Amplifier builds a tool that executes it reliably.
 - [Darwin Gödel Machine](https://arxiv.org/pdf/2505.22954) - Open-Ended Evolution of Self-Improving Agents
 
-## Research Skill Prompt
+## Research Skill
 
-Write an AI agent skill for this repo which would play a role of a data scientist to maximize predictive performance - e.g. research for new models to add, experiments to run, come up with different pipeline architecture.
-- there are two repos here which you should read first: one in the current directory putting together training & inference pipelines for Numerai, and one with package used in this repo which is located in @~/workspace/shrubbery
-- read also CLAUDE.md files for both repos
-- check also README.md file and history of git commits as a terse record of my decisions
-- if anything is unclear you can also interview me to fill in the gaps
-- when writing the skill follow the best practices as specified at https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
-- the skill must include and take into account up-to-date ML/data science best practices
-- the skill should also require checking the internet to look for recent advancements in ML
-- include an instruction to apply higher temperature, appropriate for ML/data science brainstorming
-- include an istruction to ultrathink
-- one output of the skill must be the collected diverse and prioritized ideas for next improvements (targetted at a software engineer with experience of working with ML/data scientists) - on par with what a top tier ML/data scientist can come up with yet implementable for a software engineer with some ML experience
-- the other output of the skill must be a plan for an AI agent to implement the ideas
+```bash
+claude --add-dir ~/workspace/shrubbery
+```
