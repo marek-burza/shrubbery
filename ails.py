@@ -9,7 +9,7 @@ from xgboost import XGBRegressor
 from shrubbery.constants import COLUMN_INDEX_TARGET
 from shrubbery.cross_validation import NumeraiTimeSeriesSplitter
 from shrubbery.data.downsampling import FitDownsamplerBySample
-from shrubbery.embeddings.autoencoder import Autoencoder, AutoencoderEmbedder
+from shrubbery.embeddings.autoencoder import AutoencoderEmbedder
 from shrubbery.embeddings.gan import GANEmbedder
 from shrubbery.embeddings.simple import GenericEmbedder
 from shrubbery.embeddings.som import SOM
@@ -51,22 +51,15 @@ if __name__ == '__main__':
                             #     n_components=10,  # Note: Must be less than number of columns, one-quarter to one-half is a rule of thumb
                             # ),
                             # SOM(),
-                            Autoencoder(
+                            AutoencoderEmbedder(
                                 batch_size=1024,
                                 epochs=30,
-                                layer_units=[32, 16, 8],  # TF: [32, 24, 16]
+                                layer_units=[32, 24, 16],
                                 denoise=True,
-                                learning_rate=1e-3,  # TF: 1e-4
+                                learning_rate=1e-4,
+                                batch_norm_eps=1e-3,
+                                device='cuda',
                             ),
-                            # AutoencoderEmbedder(
-                            #     batch_size=1024,
-                            #     epochs=30,  # TF: 300
-                            #     layer_units=[32, 16, 8],  # TF: [32, 24, 16]
-                            #     denoise=True,
-                            #     learning_rate=1e-3,  # TF: 1e-4
-                            #     batch_norm_eps=1e-5,  # TF: 1e-3
-                            #     device='cuda',
-                            # ),
                             GANEmbedder(
                                 batch_size=128,
                                 epochs=20,  # Was: 30
