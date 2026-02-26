@@ -452,9 +452,9 @@ if __name__ == '__main__':
                                                             rank=8,
                                                             init_stdev=0.01,  # Small values around zero to avoid large initial weights
                                                             random_seed=1337,
-                                                            alpha_0=2e-2,  # 1.0
-                                                            beta_0=1e-2,  # 1.0
-                                                            gamma_0=1.0,
+                                                            alpha_0=0.02,
+                                                            beta_0=0.1,
+                                                            gamma_0=0.000001,
                                                             mu_0=0.5,  # Mean of the target values
                                                             reg_0=0.000001,  # Typically inferred from data; direct tuning is rare but if needed use value close to zero
                                                             fit_w0=True,
@@ -468,9 +468,9 @@ if __name__ == '__main__':
                                         scoring=scorer,
                                         param_grid={
                                             'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
-                                            'target__estimator__rank': [8, 10],  # Was: [8, 10, 15]
-                                            'target__estimator__alpha_0': [0.02, 2.0, 5.0],
-                                            'target__estimator__beta_0': [0.1, 2.0],  # Was: [0.1, 2.0, 5.0]
+                                            'estimator__rank': [8, 10, 15],
+                                            'estimator__alpha_0': [0.02, 1.0, 2.0, 5.0],
+                                            'estimator__beta_0': [0.01, 0.1, 1.0, 2.0, 5.0],
                                             'target__estimator__gamma_0': [0.000001, 1.0],
                                         },
                                     ),
