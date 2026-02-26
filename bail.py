@@ -29,6 +29,10 @@ from shrubbery.universe.wide_and_deep import ModelType, WideAndDeepRegressor
 
 if __name__ == '__main__':
     arguments = main_arguments()
+    metric = PerEraSharpe()
+    greater_is_better = True
+    scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
+    splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
         notes='GAN, neutralization outside',
         numerai_model_id='bail',
@@ -84,8 +88,8 @@ if __name__ == '__main__':
                     (
                         'ensembler',
                         Ensembler(
-                            ensemble_metric_function=PerEraSharpe(),
-                            ensemble_metric_greater_is_better=True,
+                            ensemble_metric_function=metric,
+                            ensemble_metric_greater_is_better=greater_is_better,
                             ensemble_type=EnsembleType.SUM_AND_RANK,
                             mix_combinatorial_cap=100,
                             estimators=[
@@ -116,14 +120,8 @@ if __name__ == '__main__':
                                                 ),
                                             ],
                                         ),
-                                        cv=NumeraiTimeSeriesSplitter(
-                                            cv=3,
-                                            embargo=12,
-                                        ),
-                                        scoring=NumeraiScorer(
-                                            metric=PerEraSharpe(),
-                                            greater_is_better=True,
-                                        ),
+                                        cv=splitter,
+                                        scoring=scorer,
                                         param_grid={
                                             'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
                                         },
@@ -151,14 +149,8 @@ if __name__ == '__main__':
                                                 ),
                                             ],
                                         ),
-                                        cv=NumeraiTimeSeriesSplitter(
-                                            cv=3,
-                                            embargo=12,
-                                        ),
-                                        scoring=NumeraiScorer(
-                                            metric=PerEraSharpe(),
-                                            greater_is_better=True,
-                                        ),
+                                        cv=splitter,
+                                        scoring=scorer,
                                         param_grid={
                                             'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
                                         },
@@ -198,14 +190,8 @@ if __name__ == '__main__':
                                                 ),
                                             ],
                                         ),
-                                        cv=NumeraiTimeSeriesSplitter(
-                                            cv=3,
-                                            embargo=12,
-                                        ),
-                                        scoring=NumeraiScorer(
-                                            metric=PerEraSharpe(),
-                                            greater_is_better=True,
-                                        ),
+                                        cv=splitter,
+                                        scoring=scorer,
                                         param_grid={
                                             'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
                                         },
@@ -233,14 +219,8 @@ if __name__ == '__main__':
                                                 ),
                                             ],
                                         ),
-                                        cv=NumeraiTimeSeriesSplitter(
-                                            cv=3,
-                                            embargo=12,
-                                        ),
-                                        scoring=NumeraiScorer(
-                                            metric=PerEraSharpe(),
-                                            greater_is_better=True,
-                                        ),
+                                        cv=splitter,
+                                        scoring=scorer,
                                         param_grid={
                                             'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
                                         },
@@ -267,14 +247,8 @@ if __name__ == '__main__':
                                                 ),
                                             ],
                                         ),
-                                        cv=NumeraiTimeSeriesSplitter(
-                                            cv=3,
-                                            embargo=12,
-                                        ),
-                                        scoring=NumeraiScorer(
-                                            metric=PerEraSharpe(),
-                                            greater_is_better=True,
-                                        ),
+                                        cv=splitter,
+                                        scoring=scorer,
                                         param_grid={
                                             'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
                                             'target__estimator__n_estimators': [100, 500, 1000],
@@ -305,14 +279,8 @@ if __name__ == '__main__':
                                                 ),
                                             ],
                                         ),
-                                        cv=NumeraiTimeSeriesSplitter(
-                                            cv=3,
-                                            embargo=12,
-                                        ),
-                                        scoring=NumeraiScorer(
-                                            metric=PerEraSharpe(),
-                                            greater_is_better=True,
-                                        ),
+                                        cv=splitter,
+                                        scoring=scorer,
                                         param_grid={
                                             'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
                                         },
@@ -327,14 +295,8 @@ if __name__ == '__main__':
                                                 max_time_mins=None,
                                                 max_eval_time_mins=15.0,
                                                 population_size=30,
-                                                scorers=NumeraiScorer(
-                                                    metric=PerEraSharpe(),
-                                                    greater_is_better=True,
-                                                ),
-                                                cv=NumeraiTimeSeriesSplitter(
-                                                    cv=3,
-                                                    embargo=12,
-                                                ),
+                                                scorers=scorer,
+                                                cv=splitter,
                                                 n_jobs=cpu_count(logical=False),
                                                 memory='/tmp/tpot',
                                                 verbose=3,
@@ -369,14 +331,8 @@ if __name__ == '__main__':
                                                 ),
                                             ],
                                         ),
-                                        cv=NumeraiTimeSeriesSplitter(
-                                            cv=3,
-                                            embargo=12,
-                                        ),
-                                        scoring=NumeraiScorer(
-                                            metric=PerEraSharpe(),
-                                            greater_is_better=True,
-                                        ),
+                                        cv=splitter,
+                                        scoring=scorer,
                                         param_grid={
                                             'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
                                         },
@@ -404,14 +360,8 @@ if __name__ == '__main__':
                                                 ),
                                             ],
                                         ),
-                                        cv=NumeraiTimeSeriesSplitter(
-                                            cv=3,
-                                            embargo=12,
-                                        ),
-                                        scoring=NumeraiScorer(
-                                            metric=PerEraSharpe(),
-                                            greater_is_better=True,
-                                        ),
+                                        cv=splitter,
+                                        scoring=scorer,
                                         param_grid={
                                             'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
                                         },
@@ -443,14 +393,8 @@ if __name__ == '__main__':
                                                 ),
                                             ],
                                         ),
-                                        cv=NumeraiTimeSeriesSplitter(
-                                            cv=3,
-                                            embargo=12,
-                                        ),
-                                        scoring=NumeraiScorer(
-                                            metric=PerEraSharpe(),
-                                            greater_is_better=True,
-                                        ),
+                                        cv=splitter,
+                                        scoring=scorer,
                                         param_grid={
                                             'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
                                         },
@@ -487,14 +431,8 @@ if __name__ == '__main__':
                                                 ),
                                             ],
                                         ),
-                                        cv=NumeraiTimeSeriesSplitter(
-                                            cv=3,
-                                            embargo=12,
-                                        ),
-                                        scoring=NumeraiScorer(
-                                            metric=PerEraSharpe(),
-                                            greater_is_better=True,
-                                        ),
+                                        cv=splitter,
+                                        scoring=scorer,
                                         param_grid={
                                             'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
                                         },
@@ -526,14 +464,8 @@ if __name__ == '__main__':
                                                 ),
                                             ],
                                         ),
-                                        cv=NumeraiTimeSeriesSplitter(
-                                            cv=3,
-                                            embargo=12,
-                                        ),
-                                        scoring=NumeraiScorer(
-                                            metric=PerEraSharpe(),
-                                            greater_is_better=True,
-                                        ),
+                                        cv=splitter,
+                                        scoring=scorer,
                                         param_grid={
                                             'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
                                             'target__estimator__rank': [8, 10],  # Was: [8, 10, 15]

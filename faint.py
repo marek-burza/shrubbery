@@ -28,6 +28,10 @@ from shrubbery.universe.wide_and_deep import ModelType, WideAndDeepRegressor
 
 if __name__ == '__main__':
     arguments = main_arguments()
+    metric = PerEraSharpe()
+    greater_is_better = True
+    scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
+    splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
         notes='GAN2',
         numerai_model_id='faint',
@@ -78,8 +82,8 @@ if __name__ == '__main__':
                 (
                     'ensembler',
                     Ensembler(
-                        ensemble_metric_function=PerEraSharpe(),
-                        ensemble_metric_greater_is_better=True,
+                        ensemble_metric_function=metric,
+                        ensemble_metric_greater_is_better=greater_is_better,
                         ensemble_type=EnsembleType.SUM_AND_RANK,
                         mix_combinatorial_cap=100,
                         estimators=[
@@ -106,10 +110,7 @@ if __name__ == '__main__':
                                     downsample_full_train=1,
                                     cv=3,
                                     cv_param_grid={},
-                                    cv_scoring=NumeraiScorer(
-                                        metric=PerEraSharpe(),
-                                        greater_is_better=True,
-                                    ),
+                                    cv_scoring=scorer,
                                     embargo=12,
                                     neutralization_feature_indices=None,
                                     neutralization_proportion=1.0,
@@ -134,10 +135,7 @@ if __name__ == '__main__':
                                     downsample_full_train=1,
                                     cv=3,
                                     cv_param_grid={},
-                                    cv_scoring=NumeraiScorer(
-                                        metric=PerEraSharpe(),
-                                        greater_is_better=True,
-                                    ),
+                                    cv_scoring=scorer,
                                     embargo=12,
                                     neutralization_feature_indices=None,
                                     neutralization_proportion=1.0,
@@ -174,10 +172,7 @@ if __name__ == '__main__':
                                     downsample_full_train=1,
                                     cv=3,
                                     cv_param_grid={},
-                                    cv_scoring=NumeraiScorer(
-                                        metric=PerEraSharpe(),
-                                        greater_is_better=True,
-                                    ),
+                                    cv_scoring=scorer,
                                     embargo=12,
                                     neutralization_feature_indices=None,
                                     neutralization_proportion=1.0,
@@ -202,10 +197,7 @@ if __name__ == '__main__':
                                     downsample_full_train=1,
                                     cv=3,
                                     cv_param_grid={},
-                                    cv_scoring=NumeraiScorer(
-                                        metric=PerEraSharpe(),
-                                        greater_is_better=True,
-                                    ),
+                                    cv_scoring=scorer,
                                     embargo=12,
                                     neutralization_feature_indices=None,
                                     neutralization_proportion=1.0,
@@ -232,10 +224,7 @@ if __name__ == '__main__':
                                         'estimator__n_estimators': [100, 500, 1000],
                                         'estimator__min_samples_leaf': [200, 250, 300],
                                     },
-                                    cv_scoring=NumeraiScorer(
-                                        metric=PerEraSharpe(),
-                                        greater_is_better=True,
-                                    ),
+                                    cv_scoring=scorer,
                                     embargo=12,
                                     neutralization_feature_indices=None,
                                     neutralization_proportion=1.0,
@@ -273,14 +262,8 @@ if __name__ == '__main__':
                                             max_time_mins=None,
                                             max_eval_time_mins=15.0,
                                             population_size=30,
-                                            scorers=NumeraiScorer(
-                                                metric=PerEraSharpe(),
-                                                greater_is_better=True,
-                                            ),
-                                            cv=NumeraiTimeSeriesSplitter(
-                                                cv=3,
-                                                embargo=12,
-                                            ),
+                                            scorers=scorer,
+                                            cv=splitter,
                                             n_jobs=cpu_count(logical=False),
                                             memory='/tmp/tpot',
                                             verbose=3,
@@ -315,10 +298,7 @@ if __name__ == '__main__':
                                     downsample_full_train=1,
                                     cv=3,
                                     cv_param_grid={},
-                                    cv_scoring=NumeraiScorer(
-                                        metric=PerEraSharpe(),
-                                        greater_is_better=True,
-                                    ),
+                                    cv_scoring=scorer,
                                     embargo=12,
                                     neutralization_feature_indices=None,
                                     neutralization_proportion=1.0,
@@ -343,10 +323,7 @@ if __name__ == '__main__':
                                     downsample_full_train=1,
                                     cv=3,
                                     cv_param_grid={},
-                                    cv_scoring=NumeraiScorer(
-                                        metric=PerEraSharpe(),
-                                        greater_is_better=True,
-                                    ),
+                                    cv_scoring=scorer,
                                     embargo=12,
                                     neutralization_feature_indices=None,
                                     neutralization_proportion=1.0,
@@ -375,10 +352,7 @@ if __name__ == '__main__':
                                     downsample_full_train=1,
                                     cv=3,
                                     cv_param_grid={},
-                                    cv_scoring=NumeraiScorer(
-                                        metric=PerEraSharpe(),
-                                        greater_is_better=True,
-                                    ),
+                                    cv_scoring=scorer,
                                     embargo=12,
                                     neutralization_feature_indices=None,
                                     neutralization_proportion=1.0,
@@ -412,10 +386,7 @@ if __name__ == '__main__':
                                     downsample_full_train=1,
                                     cv=3,
                                     cv_param_grid={},
-                                    cv_scoring=NumeraiScorer(
-                                        metric=PerEraSharpe(),
-                                        greater_is_better=True,
-                                    ),
+                                    cv_scoring=scorer,
                                     embargo=12,
                                     neutralization_feature_indices=None,
                                     neutralization_proportion=1.0,
@@ -449,10 +420,7 @@ if __name__ == '__main__':
                                         'estimator__beta_0': [0.1, 2.0],  # Was: [0.1, 2.0, 5.0]
                                         'estimator__gamma_0': [0.000001, 1.0],
                                     },
-                                    cv_scoring=NumeraiScorer(
-                                        metric=PerEraSharpe(),
-                                        greater_is_better=True,
-                                    ),
+                                    cv_scoring=scorer,
                                     embargo=12,
                                     neutralization_feature_indices=None,
                                     neutralization_proportion=1.0,
