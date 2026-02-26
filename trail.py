@@ -13,7 +13,6 @@ from shrubbery.data.downsampling import FitDownsamplerBySample
 from shrubbery.embeddings.autoencoder import AutoencoderEmbedder
 from shrubbery.embeddings.gan import GANEmbedder
 from shrubbery.embeddings.simple import GenericEmbedder
-from shrubbery.embeddings.som import SOM
 from shrubbery.ensemble import Ensembler, EnsembleType, EstimatorConfig
 from shrubbery.evaluation import NumeraiScorer
 from shrubbery.main import NumeraiRunner, WandbGridSearchCV, config_content, main_arguments
@@ -34,7 +33,7 @@ if __name__ == '__main__':
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
     splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
-        notes='GAN, neutralization outside, adversarial downsampling',
+        notes='GAN, neutralization outside, adversarial downsampling 0.4',
         numerai_model_id='trail',
         version='latest',
         feature_set_name='small',  # fncv3_features
@@ -55,11 +54,11 @@ if __name__ == '__main__':
                             # 3. Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
                             # 4. Switched from slow TSNE to UMAP (with n_neighbors = 3 * perplexity)
                             # 5. Tried Isomap and KernelPCA but because they resulted in OOM I needed to downsample too much
+                            # 6. SOM was not consistently an advantage as an additional embedder
                             estimators=[
                                 # TruncatedSVD(
                                 #     n_components=10,  # Note: Must be less than number of columns, one-quarter to one-half is a rule of thumb
                                 # ),
-                                # SOM(),
                                 # AutoencoderEmbedder(
                                 #     batch_size=1024,
                                 #     epochs=30,
