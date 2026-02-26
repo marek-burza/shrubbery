@@ -239,6 +239,8 @@ if __name__ == '__main__':
                                                             # Notes:
                                                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
                                                             # * https://github.com/zygmuntz/numer.ai
+                                                            n_estimators=1000,
+                                                            min_samples_leaf=300,
                                                             max_features=2,
                                                             random_state=1337,
                                                         ),
