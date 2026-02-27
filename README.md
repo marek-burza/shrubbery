@@ -7,7 +7,7 @@
 - Try more epochs for GAN, oracle suggested 500 but perhaps I could start with 100, up batch size by a factor of 2
 - [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
 - [Graph Neural Networks](https://scikit-network.readthedocs.io/en/latest/tutorials/gnn/gnn_classifier.html)
-- TPOT: remove downsampling
+- TPOT: remove downsampling, or switch to era embargo downsampling to try different metrics or to skip era from features, original inspiration used population size of 100
 - Catboost
 - Distillation / transfer learning & continuous learning / tuning
 
@@ -25,13 +25,15 @@
 
 ## Features
 
-- Switch from small to medium or fncv3_features
+- Switch from small to medium or fncv3_features (though some evidence suggests the gains ma be marginal
 - Feature Selection (analyse which features influence model performance most):
   - [Medium: Is this the Best Feature Selection Algorithm "BorutaShap"?](https://medium.com/analytics-vidhya/is-this-the-best-feature-selection-algorithm-borutashap-8bc238aa1677)
   - [Numerai forum post: Feature Selection with BorutaShap](https://forum.numer.ai/t/feature-selection-with-borutashap/4145)
   - [GitHub: manuel-calzolari/sklearn-genetic](https://github.com/manuel-calzolari/sklearn-genetic)
+  - May be relevant for the models which do not have it built in (i.e. boosted models have a parameter which governs percentage of features visible to individual tree)
+  - Only on the additional features (rather than all)?
 - take x% features that are most correlated to the target variable and for rest use dimensionality reduction techniques to integrate almost all features into your model
-- Model individual feature selection?
+- Model individual feature selection? (for feature diversity among models)
 
 ## Targets
 
