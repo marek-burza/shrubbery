@@ -5,6 +5,23 @@
 - Try more epochs for GAN, oracle suggested 500 but perhaps I could start with 100, up batch size by a factor of 2
 - TPOT: remove downsampling, or switch to era embargo downsampling
 
+## Metrics
+
+- Sharpe > Drawdown > MMC, revisit, stake on number of eras accepted
+- Try scoring.contributive_correlation as a proxy for MMC?
+- Try FNC - [Feature Neutral Correlation](https://docs.numer.ai/numerai-tournament/scoring/feature-neutral-correlation)
+
+## Neutralization
+
+- Check numerai_tools and see if the neutralization there works better
+- Would it make sense to rework code to use NumerBlox ([Numerai post: Preview - NumerBlox 1.0](https://forum.numer.ai/t/preview-numerblox-1-0/6696))? (it also has ensemble, feature neutralization and is scikit-learn compatible; see e.g. [NumerBlox Preprocessing](https://crowdcent.github.io/numerblox/preprocessing/))
+- The oracle says that L1 & L2 regularization addresses feature exposure so perhaps I could drop neutralization for models which apply it?
+Try no neutralization - applicability seems to vary over time and ensebles kind of do that anyway
+Find out which features are exposed on your model (highest correlated to target?) and neutralize against those
+Check if your models are regularized - then maybe no neutralization?
+https://numer.ai/tutorial/feature-neutralization
+https://github.com/numerai/example-scripts/blob/master/numerai/feature_neutralization.ipynb
+
 ## Models / Automated
 
 - Catboost
@@ -14,24 +31,6 @@
 - [AutoML Toolkit](https://github.com/automl/amltk)
 - [autokeras](https://github.com/keras-team/autokeras)
 - Distillation / transfer learning & continuous learning / tuning. Architectures: TabM, RealMLP, FT-Transformer. Frameworks:  pytorch-tabular, PyTorch Frame, PyTorch Tabular
-
-## Metrics
-
-- Sharpe > Drawdown > MMC, revisit, stake on number of eras accepted
-- Try scoring.contributive_correlation as a proxy for MMC?
-- Try FNC - [Feature Neutral Correlation](https://docs.numer.ai/numerai-tournament/scoring/feature-neutral-correlation)
-
-## Features
-
-- Switch from small to medium or fncv3_features (though some evidence suggests the gains ma be marginal)
-- Feature Selection (analyse which features influence model performance most):
-  - [Medium: Is this the Best Feature Selection Algorithm "BorutaShap"?](https://medium.com/analytics-vidhya/is-this-the-best-feature-selection-algorithm-borutashap-8bc238aa1677)
-  - [Numerai forum post: Feature Selection with BorutaShap](https://forum.numer.ai/t/feature-selection-with-borutashap/4145)
-  - [GitHub: manuel-calzolari/sklearn-genetic](https://github.com/manuel-calzolari/sklearn-genetic)
-  - May be relevant for the models which do not have it built in (i.e. boosted models have a parameter which governs percentage of features visible to individual tree)
-  - Only on the additional features (rather than all)?
-- take x% features that are most correlated to the target variable and for rest use dimensionality reduction techniques to integrate almost all features into your model
-- Model individual feature selection? (for feature diversity among models)
 
 ## Ensembling
 
@@ -58,6 +57,18 @@ meta = xgb.XGBRegressor(
 # and passthrough=True for meta to have access to features too
 ```
 
+## Features
+
+- Switch from small to medium or fncv3_features (though some evidence suggests the gains ma be marginal)
+- Feature Selection (analyse which features influence model performance most):
+  - [Medium: Is this the Best Feature Selection Algorithm "BorutaShap"?](https://medium.com/analytics-vidhya/is-this-the-best-feature-selection-algorithm-borutashap-8bc238aa1677)
+  - [Numerai forum post: Feature Selection with BorutaShap](https://forum.numer.ai/t/feature-selection-with-borutashap/4145)
+  - [GitHub: manuel-calzolari/sklearn-genetic](https://github.com/manuel-calzolari/sklearn-genetic)
+  - May be relevant for the models which do not have it built in (i.e. boosted models have a parameter which governs percentage of features visible to individual tree)
+  - Only on the additional features (rather than all)?
+- take x% features that are most correlated to the target variable and for rest use dimensionality reduction techniques to integrate almost all features into your model
+- Model individual feature selection? (for feature diversity among models)
+
 ## Hyperparameters
 
 - [Kaggle post: Numerai LightGBM Hyperparameter Search with Optuna](https://www.kaggle.com/code/svendaj/numerai-lightgbm-hyperparameter-search-with-optuna/#Best-results)
@@ -76,17 +87,6 @@ meta = xgb.XGBRegressor(
   - [Towards Data Science: Tune Your Scikit-learn Model Using Evolutionary Algorithms (applying sklearn-genetic-opt)](https://towardsdatascience.com/tune-your-scikit-learn-model-using-evolutionary-algorithms-30538248ac16)
   - [GitHub: rodrigo-arenas/sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt)
 - If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
-
-## Neutralization
-
-- Check numerai_tools and see if the neutralization there works better
-- Would it make sense to rework code to use NumerBlox ([Numerai post: Preview - NumerBlox 1.0](https://forum.numer.ai/t/preview-numerblox-1-0/6696))? (it also has ensemble, feature neutralization and is scikit-learn compatible; see e.g. [NumerBlox Preprocessing](https://crowdcent.github.io/numerblox/preprocessing/))
-- The oracle says that L1 & L2 regularization addresses feature exposure so perhaps I could drop neutralization for models which apply it?
-Try no neutralization - applicability seems to vary over time and ensebles kind of do that anyway
-Find out which features are exposed on your model (highest correlated to target?) and neutralize against those
-Check if your models are regularized - then maybe no neutralization?
-https://numer.ai/tutorial/feature-neutralization
-https://github.com/numerai/example-scripts/blob/master/numerai/feature_neutralization.ipynb
 
 ## Research Skill
 
