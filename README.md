@@ -37,7 +37,6 @@
 
 ## Targets
 
-- [Numerai: Target Ensemble Tutorial](https://numer.ai/tutorial/target-ensemble)
 - https://github.com/numerai/example-scripts/blob/master/numerai/target_ensemble.ipynb
 
 ## Ensembling
