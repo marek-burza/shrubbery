@@ -26,7 +26,6 @@ https://github.com/numerai/example-scripts/blob/master/numerai/feature_neutraliz
 
 - Catboost
 - [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
-- [Auto-ViML](https://github.com/AutoViML/Auto_ViML)
 - [autokeras](https://github.com/keras-team/autokeras)
 - Distillation / transfer learning & continuous learning / tuning. Architectures: TabM, RealMLP, FT-Transformer. Frameworks:  pytorch-tabular, PyTorch Frame, PyTorch Tabular
 
