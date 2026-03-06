@@ -13,7 +13,6 @@
 
 ## Neutralization
 
-- Check numerai_tools and see if the neutralization there works better
 - Would it make sense to rework code to use NumerBlox ([Numerai post: Preview - NumerBlox 1.0](https://forum.numer.ai/t/preview-numerblox-1-0/6696))? (it also has ensemble, feature neutralization and is scikit-learn compatible; see e.g. [NumerBlox Preprocessing](https://crowdcent.github.io/numerblox/preprocessing/))
 - The oracle says that L1 & L2 regularization addresses feature exposure so perhaps I could drop neutralization for models which apply it?
 Try no neutralization - applicability seems to vary over time and ensebles kind of do that anyway
