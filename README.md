@@ -26,7 +26,6 @@ https://github.com/numerai/example-scripts/blob/master/numerai/feature_neutraliz
 
 - Catboost
 - [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
-- [Graph Neural Networks](https://scikit-network.readthedocs.io/en/latest/tutorials/gnn/gnn_classifier.html)
 - [Auto-ViML](https://github.com/AutoViML/Auto_ViML)
 - [AutoML Toolkit](https://github.com/automl/amltk)
 - [autokeras](https://github.com/keras-team/autokeras)
