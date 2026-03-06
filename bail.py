@@ -54,11 +54,9 @@ if __name__ == '__main__':
                             # 3. Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
                             # 4. Switched from slow TSNE to UMAP (with n_neighbors = 3 * perplexity)
                             # 5. Tried Isomap and KernelPCA but because they resulted in OOM I needed to downsample too much
-                            # 6. SOM was not consistently an advantage as an additional embedder
+                            # 6. SOM was fequently a disadvantage as an additional embedder
+                            # 7. TruncatedSVD was not adding anything in terms of performance
                             estimators=[
-                                # TruncatedSVD(
-                                #     n_components=10,  # Note: Must be less than number of columns, one-quarter to one-half is a rule of thumb
-                                # ),
                                 # AutoencoderEmbedder(
                                 #     batch_size=1024,
                                 #     epochs=30,

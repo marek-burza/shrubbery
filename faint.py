@@ -1,4 +1,4 @@
-from cuml import TruncatedSVD, UMAP
+from cuml import UMAP
 from cuml.ensemble import RandomForestRegressor
 from cuml.svm import SVR
 from lightgbm import LGBMRegressor
@@ -49,11 +49,9 @@ if __name__ == '__main__':
                         # 3. Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
                         # 4. Switched from slow TSNE to UMAP (with n_neighbors = 3 * perplexity)
                         # 5. Tried Isomap and KernelPCA but because they resulted in OOM I needed to downsample too much
-                        # 6. SOM was not consistently an advantage as an additional embedder
+                        # 6. SOM was fequently a disadvantage as an additional embedder
+                        # 7. TruncatedSVD was not adding anything in terms of performance
                         estimators=[
-                            # TruncatedSVD(
-                            #     n_components=10,  # Note: Must be less than number of columns, one-quarter to one-half is a rule of thumb
-                            # ),
                             # AutoencoderEmbedder(
                             #     batch_size=1024,
                             #     epochs=30,
@@ -72,6 +70,9 @@ if __name__ == '__main__':
                                 learning_rate=1e-4,
                                 device='cuda',
                             ),
+                            # UMAP(n_components=2, n_neighbors=15),
+                            # UMAP(n_components=2, n_neighbors=30),
+                            # UMAP(n_components=2, n_neighbors=45),
                             # UMAP(n_components=5, n_neighbors=15, metric='cosine', min_dist=0.0, random_state=1337),
                             # UMAP(n_components=5, n_neighbors=30, metric='cosine', min_dist=0.0, random_state=1337),
                             # UMAP(n_components=5, n_neighbors=45, metric='cosine', min_dist=0.0, random_state=1337),
