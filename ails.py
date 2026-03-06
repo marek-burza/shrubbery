@@ -264,7 +264,7 @@ if __name__ == '__main__':
                                             early_stop=4,
                                             max_time_mins=None,
                                             max_eval_time_mins=15.0,
-                                            population_size=50,
+                                            population_size=100,
                                             scorers=scorer,
                                             cv=splitter,
                                             n_jobs=cpu_count(logical=False),

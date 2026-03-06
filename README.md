@@ -1,21 +1,19 @@
 # A/B Numerai
 
-## Models
-
 - Phase out Keras in favor of torch
 - Extract adversarial models as their parameters, scan through ratio
 - Try more epochs for GAN, oracle suggested 500 but perhaps I could start with 100, up batch size by a factor of 2
+- TPOT: remove downsampling, or switch to era embargo downsampling
+
+## Models / Automated
+
+- Catboost
 - [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
 - [Graph Neural Networks](https://scikit-network.readthedocs.io/en/latest/tutorials/gnn/gnn_classifier.html)
-- TPOT: remove downsampling, or switch to era embargo downsampling to try different metrics or to skip era from features, original inspiration used population size of 100
-- Catboost
-- Distillation / transfer learning & continuous learning / tuning
-
-## Automated
-
 - [Auto-ViML](https://github.com/AutoViML/Auto_ViML)
 - [AutoML Toolkit](https://github.com/automl/amltk)
 - [autokeras](https://github.com/keras-team/autokeras)
+- Distillation / transfer learning & continuous learning / tuning. Architectures: TabM, RealMLP, FT-Transformer. Frameworks:  pytorch-tabular, PyTorch Frame, PyTorch Tabular
 
 ## Metrics
 
@@ -25,7 +23,7 @@
 
 ## Features
 
-- Switch from small to medium or fncv3_features (though some evidence suggests the gains ma be marginal
+- Switch from small to medium or fncv3_features (though some evidence suggests the gains ma be marginal)
 - Feature Selection (analyse which features influence model performance most):
   - [Medium: Is this the Best Feature Selection Algorithm "BorutaShap"?](https://medium.com/analytics-vidhya/is-this-the-best-feature-selection-algorithm-borutashap-8bc238aa1677)
   - [Numerai forum post: Feature Selection with BorutaShap](https://forum.numer.ai/t/feature-selection-with-borutashap/4145)
@@ -34,10 +32,6 @@
   - Only on the additional features (rather than all)?
 - take x% features that are most correlated to the target variable and for rest use dimensionality reduction techniques to integrate almost all features into your model
 - Model individual feature selection? (for feature diversity among models)
-
-## Targets
-
-- https://github.com/numerai/example-scripts/blob/master/numerai/target_ensemble.ipynb
 
 ## Ensembling
 
@@ -63,7 +57,6 @@ meta = xgb.XGBRegressor(
 # and era aware CV passed to StackingRegressor
 # and passthrough=True for meta to have access to features too
 ```
-- [V7 Labs Blog: The Complete Guide to Ensemble Learning](https://www.v7labs.com/blog/ensemble-learning#h3)
 
 ## Hyperparameters
 
