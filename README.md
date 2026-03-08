@@ -52,15 +52,12 @@ meta = xgb.XGBRegressor(
 
 ## Features
 
-- Switch from small to medium or fncv3_features (though some evidence suggests the gains ma be marginal)
 - Feature Selection (analyse which features influence model performance most):
-  - [Medium: Is this the Best Feature Selection Algorithm "BorutaShap"?](https://medium.com/analytics-vidhya/is-this-the-best-feature-selection-algorithm-borutashap-8bc238aa1677)
-  - [Numerai forum post: Feature Selection with BorutaShap](https://forum.numer.ai/t/feature-selection-with-borutashap/4145)
-  - [GitHub: manuel-calzolari/sklearn-genetic](https://github.com/manuel-calzolari/sklearn-genetic)
+  - [successor to "BorutaShap"?](https://github.com/ThomasBury/arfs)
+  - [GitHub: manuel-calzolari/sklearn-genetic](https://github.com/manuel-calzolari/sklearn-genetic) or better yet the more up-to-date and broad sklearn-genetic-opt
   - May be relevant for the models which do not have it built in (i.e. boosted models have a parameter which governs percentage of features visible to individual tree)
-  - Only on the additional features (rather than all)?
-- take x% features that are most correlated to the target variable and for rest use dimensionality reduction techniques to integrate almost all features into your model
-- Model individual feature selection? (for feature diversity among models)
+  - Applied only on the additional features (rather than all) from medium, fncv3_features or large
+  - take x% features that are most correlated to the target variable and for rest use dimensionality reduction techniques to integrate almost all features into your model
 
 ## Hyperparameters
 
