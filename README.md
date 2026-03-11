@@ -2,7 +2,6 @@
 
 - Phase out Keras in favor of torch
 - Extract adversarial models as their parameters, scan through ratio
-- Try more epochs for GAN, oracle suggested 500 but perhaps I could start with 100, up batch size by a factor of 2
 - TPOT: remove downsampling, or switch to era embargo downsampling
 
 ## Metrics
