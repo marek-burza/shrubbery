@@ -8,6 +8,7 @@ from xgboost import XGBRegressor
 
 from shrubbery.constants import COLUMN_INDEX_TARGET
 from shrubbery.cross_validation import NumeraiTimeSeriesSplitter
+from shrubbery.cuml import CumlIsolationRegressor
 from shrubbery.data.columns import NumeraiFeaturesSelector, NumeraiTargetSelector
 from shrubbery.data.downsampling import FitDownsamplerByEra
 from shrubbery.embeddings.autoencoder import AutoencoderEmbedder
@@ -359,9 +360,11 @@ if __name__ == '__main__':
                                 #                     'target',
                                 #                     NumeraiTargetSelector(
                                 #                         estimator=Pairwise(
-                                #                             estimator=RandomForestRegressor(
-                                #                                 n_estimators=1000,
-                                #                                 min_samples_leaf=300,
+                                #                             estimator=CumlIsolationRegressor(
+                                #                                 estimator=RandomForestRegressor(
+                                #                                     n_estimators=1000,
+                                #                                     min_samples_leaf=300,
+                                #                                 ),
                                 #                             ),
                                 #                             n_shuffles_fit=2,  # Was: 10 (OOM; also 4)
                                 #                             n_shuffles_predict=10,  # Was: 100 (OOM; also 20)
@@ -387,9 +390,11 @@ if __name__ == '__main__':
                                                 NumeraiTargetSelector(
                                                     target='target',
                                                     estimator=Pairwise(
-                                                        estimator=RandomForestRegressor(
-                                                            n_estimators=1000,
-                                                            min_samples_leaf=300,
+                                                        estimator=CumlIsolationRegressor(
+                                                            estimator=RandomForestRegressor(
+                                                                n_estimators=1000,
+                                                                min_samples_leaf=300,
+                                                            ),
                                                         ),
                                                         n_shuffles_fit=2,
                                                         n_shuffles_predict=10,
@@ -409,9 +414,11 @@ if __name__ == '__main__':
                                                 NumeraiTargetSelector(
                                                     target='target_ralph_60',
                                                     estimator=Pairwise(
-                                                        estimator=RandomForestRegressor(
-                                                            n_estimators=1000,
-                                                            min_samples_leaf=300,
+                                                        estimator=CumlIsolationRegressor(
+                                                            estimator=RandomForestRegressor(
+                                                                n_estimators=1000,
+                                                                min_samples_leaf=300,
+                                                            ),
                                                         ),
                                                         n_shuffles_fit=2,
                                                         n_shuffles_predict=10,
@@ -431,14 +438,16 @@ if __name__ == '__main__':
                                 #                 (
                                 #                     'target',
                                 #                     NumeraiTargetSelector(
-                                #                         estimator=RandomForestRegressor(
-                                #                             # Notes:
-                                #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
-                                #                             # * https://github.com/zygmuntz/numer.ai
-                                #                             n_estimators=1000,
-                                #                             min_samples_leaf=300,
-                                #                             max_features=2,
-                                #                             random_state=1337,
+                                #                         estimator=CumlIsolationRegressor(
+                                #                             estimator=RandomForestRegressor(
+                                #                                 # Notes:
+                                #                                 # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
+                                #                                 # * https://github.com/zygmuntz/numer.ai
+                                #                                 n_estimators=1000,
+                                #                                 min_samples_leaf=300,
+                                #                                 max_features=2,
+                                #                                 random_state=1337,
+                                #                             ),
                                 #                         ),
                                 #                     ),
                                 #                 ),
@@ -462,11 +471,13 @@ if __name__ == '__main__':
                                                 'target',
                                                 NumeraiTargetSelector(
                                                     target='target',
-                                                    estimator=RandomForestRegressor(
-                                                        n_estimators=1000,
-                                                        min_samples_leaf=300,
-                                                        max_features=2,
-                                                        random_state=1337,
+                                                    estimator=CumlIsolationRegressor(
+                                                        estimator=RandomForestRegressor(
+                                                            n_estimators=1000,
+                                                            min_samples_leaf=300,
+                                                            max_features=2,
+                                                            random_state=1337,
+                                                        ),
                                                     ),
                                                 ),
                                             ),
@@ -482,11 +493,13 @@ if __name__ == '__main__':
                                                 'target',
                                                 NumeraiTargetSelector(
                                                     target='target_ralph_60',
-                                                    estimator=RandomForestRegressor(
-                                                        n_estimators=1000,
-                                                        min_samples_leaf=300,
-                                                        max_features=2,
-                                                        random_state=1337,
+                                                    estimator=CumlIsolationRegressor(
+                                                        estimator=RandomForestRegressor(
+                                                            n_estimators=1000,
+                                                            min_samples_leaf=300,
+                                                            max_features=2,
+                                                            random_state=1337,
+                                                        ),
                                                     ),
                                                 ),
                                             ),
@@ -503,14 +516,16 @@ if __name__ == '__main__':
                                 #                 (
                                 #                     'target',
                                 #                     NumeraiTargetSelector(
-                                #                         estimator=SVR(
-                                #                             C=0.01,
-                                #                             kernel='rbf',
-                                #                             tol=5e-2,
-                                #                             epsilon=0.2,
-                                #                             gamma='auto',
-                                #                             cache_size=4000,
-                                #                             max_iter=400000,
+                                #                         estimator=CumlIsolationRegressor(
+                                #                             estimator=SVR(
+                                #                                 C=0.01,
+                                #                                 kernel='rbf',
+                                #                                 tol=5e-2,
+                                #                                 epsilon=0.2,
+                                #                                 gamma='auto',
+                                #                                 cache_size=4000,
+                                #                                 max_iter=400000,
+                                #                             ),
                                 #                         ),
                                 #                     ),
                                 #                 ),
@@ -536,14 +551,16 @@ if __name__ == '__main__':
                                                 'target',
                                                 NumeraiTargetSelector(
                                                     target='target',
-                                                    estimator=SVR(
-                                                        C=0.01,
-                                                        kernel='rbf',
-                                                        tol=5e-2,
-                                                        epsilon=0.2,
-                                                        gamma='auto',
-                                                        cache_size=4000,
-                                                        max_iter=400000,
+                                                    estimator=CumlIsolationRegressor(
+                                                        estimator=SVR(
+                                                            C=0.01,
+                                                            kernel='rbf',
+                                                            tol=5e-2,
+                                                            epsilon=0.2,
+                                                            gamma='auto',
+                                                            cache_size=4000,
+                                                            max_iter=400000,
+                                                        ),
                                                     ),
                                                 ),
                                             ),
@@ -559,14 +576,16 @@ if __name__ == '__main__':
                                                 'target',
                                                 NumeraiTargetSelector(
                                                     target='target_ralph_60',
-                                                    estimator=SVR(
-                                                        C=0.01,
-                                                        kernel='rbf',
-                                                        tol=5e-2,
-                                                        epsilon=0.2,
-                                                        gamma='auto',
-                                                        cache_size=4000,
-                                                        max_iter=400000,
+                                                    estimator=CumlIsolationRegressor(
+                                                        estimator=SVR(
+                                                            C=0.01,
+                                                            kernel='rbf',
+                                                            tol=5e-2,
+                                                            epsilon=0.2,
+                                                            gamma='auto',
+                                                            cache_size=4000,
+                                                            max_iter=400000,
+                                                        ),
                                                     ),
                                                 ),
                                             ),
@@ -578,8 +597,7 @@ if __name__ == '__main__':
                                     estimator=NumeraiTargetSelector(
                                         estimator=FitDownsamplerByEra(
                                             estimator=TPOTRegressorWrapper(
-                                                generations=20,
-                                                early_stop=2,
+                                                generations=4,
                                                 max_time_mins=None,
                                                 max_eval_time_mins=15.0,
                                                 population_size=100,
