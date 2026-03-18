@@ -76,12 +76,9 @@ if __name__ == '__main__':
                                     learning_rate=1e-4,
                                     device='cuda',
                                 ),
-                                UMAP(n_components=2, n_neighbors=15),
-                                UMAP(n_components=2, n_neighbors=30),
-                                UMAP(n_components=2, n_neighbors=45),
-                                UMAP(n_components=5, n_neighbors=15, metric='cosine', min_dist=0.0, random_state=1337),
-                                UMAP(n_components=5, n_neighbors=30, metric='cosine', min_dist=0.0, random_state=1337),
-                                UMAP(n_components=5, n_neighbors=45, metric='cosine', min_dist=0.0, random_state=1337),
+                                UMAP(n_components=3, n_neighbors=15, metric='cosine', random_state=1337),
+                                UMAP(n_components=3, n_neighbors=30, metric='cosine', random_state=1337),
+                                UMAP(n_components=3, n_neighbors=45, metric='cosine', random_state=1337),
                             ],
                         ),
                     ),
@@ -167,79 +164,6 @@ if __name__ == '__main__':
                                                         max_depth=10,  # 5, 6, 7, 10
                                                         num_leaves=1023,  # 2**max_depth - 1
                                                         colsample_bytree=0.1,
-                                                    ),
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
-                                # EstimatorConfig(
-                                #     name='2xbcv',
-                                #     estimator=WandbGridSearchCV(
-                                #         model_name='2xbcv',
-                                #         estimator=Pipeline(
-                                #             steps=[
-                                #                 ('features', NumeraiFeaturesSelector()),
-                                #                 (
-                                #                     'target',
-                                #                     NumeraiTargetSelector(
-                                #                         estimator=Pairwise(
-                                #                             estimator=XGBRegressor(
-                                #                                 device='cuda',
-                                #                                 tree_method='approx',
-                                #                             ),
-                                #                             n_shuffles_fit=2,
-                                #                             n_shuffles_predict=20,
-                                #                         ),
-                                #                     ),
-                                #                 ),
-                                #             ],
-                                #         ),
-                                #         cv=splitter,
-                                #         scoring=scorer,
-                                #         param_grid={
-                                #             'target__target': ['target', 'target_ralph_60', 'target_cyrusd_60'],
-                                #         },
-                                #     ),
-                                # ),
-                                EstimatorConfig(
-                                    name='2xbtt',
-                                    estimator=Pipeline(
-                                        steps=[
-                                            ('features', NumeraiFeaturesSelector()),
-                                            (
-                                                'target',
-                                                NumeraiTargetSelector(
-                                                    target='target',
-                                                    estimator=Pairwise(
-                                                        estimator=XGBRegressor(
-                                                            device='cuda',
-                                                            tree_method='approx',
-                                                        ),
-                                                        n_shuffles_fit=2,
-                                                        n_shuffles_predict=20,
-                                                    ),
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
-                                EstimatorConfig(
-                                    name='2xbr6',
-                                    estimator=Pipeline(
-                                        steps=[
-                                            ('features', NumeraiFeaturesSelector()),
-                                            (
-                                                'target',
-                                                NumeraiTargetSelector(
-                                                    target='target_ralph_60',
-                                                    estimator=Pairwise(
-                                                        estimator=XGBRegressor(
-                                                            device='cuda',
-                                                            tree_method='approx',
-                                                        ),
-                                                        n_shuffles_fit=2,
-                                                        n_shuffles_predict=20,
                                                     ),
                                                 ),
                                             ),
@@ -597,7 +521,7 @@ if __name__ == '__main__':
                                     estimator=NumeraiTargetSelector(
                                         estimator=FitDownsamplerByEra(
                                             estimator=TPOTRegressorWrapper(
-                                                generations=4,
+                                                generations=1,
                                                 max_time_mins=None,
                                                 max_eval_time_mins=15.0,
                                                 population_size=100,

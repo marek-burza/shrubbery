@@ -258,7 +258,7 @@ if __name__ == '__main__':
                                 estimator=NumeraiMetaEstimator(
                                     estimator=FitDownsamplerBySample(
                                         estimator=TPOTRegressorWrapper(
-                                            generations=4,
+                                            generations=1,
                                             max_time_mins=None,
                                             max_eval_time_mins=15.0,
                                             population_size=100,
