@@ -37,7 +37,6 @@ if __name__ == '__main__':
         version='latest',
         feature_set_name='small',  # fncv3_features
         retrain=arguments.retrain,
-        adversarial_downsampling_ratio=None,
         estimator=Pipeline(
             steps=[
                 (
