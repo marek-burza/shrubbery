@@ -1,8 +1,6 @@
 # A/B Numerai
 
 - Phase out Keras in favor of torch
-- Extract adversarial models as their parameters, scan through ratio
-- TPOT: remove downsampling, or switch to era embargo downsampling
 
 ## Metrics
 
@@ -13,16 +11,13 @@
 ## Neutralization
 
 - Scan through feature proportion and neutralization factor
-- Is my neutralization correct?
-https://numer.ai/tutorial/feature-neutralization
-https://github.com/numerai/example-scripts/blob/master/numerai/feature_neutralization.ipynb
+- Try neutralization from `numerai-tools`
 
 ## Models / Automated
 
+- [autokeras](https://github.com/keras-team/autokeras)
 - Catboost
 - [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
-- [autokeras](https://github.com/keras-team/autokeras)
-- Distillation / transfer learning & continuous learning / tuning. Architectures: TabM, RealMLP, FT-Transformer. Frameworks:  pytorch-tabular, PyTorch Frame, PyTorch Tabular
 
 ## Ensembling
 
@@ -78,50 +73,16 @@ meta = xgb.XGBRegressor(
   - [GitHub: rodrigo-arenas/sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt)
 - If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
 
+## Distillation & Transfer/Continuous Learning
+
+- Architectures: TabM, RealMLP, FT-Transformer
+- Frameworks:  pytorch-tabular, PyTorch Frame, PyTorch Tabular
+
+
 ## Research Skill
+
+To use it:
 
 ```bash
 claude --add-dir ~/workspace/shrubbery
 ```
-
-## Target Naming
-
-- target - tt
-- target_agnes_20 - a2
-- target_agnes_60 - a6
-- target_alpha_20 - p2
-- target_alpha_60 - p2
-- target_bravo_20 - b2
-- target_bravo_60 - b6
-- target_caroline_20 - c2
-- target_caroline_60 - c6
-- target_charlie_20 - h2
-- target_charlie_60 - h6
-- target_claudia_20 - u2
-- target_claudia_60 - u6
-- target_cyrusd_20 - y2
-- target_cyrusd_60 - y6
-- target_delta_20 - d2
-- target_delta_60 - d6
-- target_echo_20 - e2
-- target_echo_60 - e6
-- target_ender_20 - n2
-- target_ender_60 - n6
-- target_jasper_20 - j2
-- target_jasper_60 - j6
-- target_ralph_20 - r2
-- target_ralph_60 - r6
-- target_rowan_20 - o2
-- target_rowan_60 - o6
-- target_sam_20 - s2
-- target_sam_60 - s6
-- target_teager2b_20 - t2
-- target_teager2b_60 - t6
-- target_tyler_20 - l2
-- target_tyler_60 - l6
-- target_victor_20 - v2
-- target_victor_60 - v6
-- target_waldo_20 - w2
-- target_waldo_60 - w6
-- target_xerxes_20 - x2
-- target_xerxes_60 - x6

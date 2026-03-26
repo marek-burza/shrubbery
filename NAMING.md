@@ -1,0 +1,43 @@
+# Naming
+
+## Target Naming
+
+- target - tt
+- target_agnes_20 - a2
+- target_agnes_60 - a6
+- target_alpha_20 - p2
+- target_alpha_60 - p2
+- target_bravo_20 - b2
+- target_bravo_60 - b6
+- target_caroline_20 - c2
+- target_caroline_60 - c6
+- target_charlie_20 - h2
+- target_charlie_60 - h6
+- target_claudia_20 - u2
+- target_claudia_60 - u6
+- target_cyrusd_20 - y2
+- target_cyrusd_60 - y6
+- target_delta_20 - d2
+- target_delta_60 - d6
+- target_echo_20 - e2
+- target_echo_60 - e6
+- target_ender_20 - n2
+- target_ender_60 - n6
+- target_jasper_20 - j2
+- target_jasper_60 - j6
+- target_ralph_20 - r2
+- target_ralph_60 - r6
+- target_rowan_20 - o2
+- target_rowan_60 - o6
+- target_sam_20 - s2
+- target_sam_60 - s6
+- target_teager2b_20 - t2
+- target_teager2b_60 - t6
+- target_tyler_20 - l2
+- target_tyler_60 - l6
+- target_victor_20 - v2
+- target_victor_60 - v6
+- target_waldo_20 - w2
+- target_waldo_60 - w6
+- target_xerxes_20 - x2
+- target_xerxes_60 - x6
