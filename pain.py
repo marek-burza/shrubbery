@@ -91,43 +91,43 @@ if __name__ == '__main__':
                             ensemble_type=EnsembleType.SUM_AND_RANK,
                             mix_combinatorial_cap=300,
                             estimators=[
-                                EstimatorConfig(
-                                    name='lbcv',
-                                    estimator=FitDownsamplerBySample(
-                                        sample_stride=1,
-                                        estimator=WandbGridSearchCV(
-                                            model_name='lbcv',
-                                            estimator=Pipeline(
-                                                steps=[
-                                                    ('features', NumeraiFeaturesSelector()),
-                                                    (
-                                                        'target',
-                                                        NumeraiTargetSelector(
-                                                            estimator=LGBMRegressor(
-                                                                # Parameters we shall use to train all of lightgbm models.
-                                                                # Ideal params would be more like 20000, 0.001, 6, 2**6-1, 0.1,
-                                                                # but this is slow enough as it is.
-                                                                # Better yet: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
-                                                                device='gpu',  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
-                                                                verbose=-1,
-                                                                n_estimators=30000,
-                                                                learning_rate=0.001,
-                                                                max_depth=10,  # 5, 6, 7, 10
-                                                                num_leaves=1023,  # 2**max_depth - 1
-                                                                colsample_bytree=0.1,
-                                                            ),
-                                                        ),
-                                                    ),
-                                                ],
-                                            ),
-                                            cv=splitter,
-                                            scoring=scorer,
-                                            param_grid={
-                                                'target__target': ['target_tyler_20', 'target_teager2b_20', 'target_cyrusd_20', 'target_ender_20', 'target_ralph_20', 'target', 'target_caroline_20', 'target_echo_20', 'target_waldo_20', 'target_victor_20', 'target_sam_20', 'target_rowan_20', 'target_xerxes_20', 'target_charlie_20', 'target_alpha_20', 'target_claudia_20', 'target_bravo_20', 'target_jasper_20', 'target_delta_20', 'target_ender_60', 'target_claudia_60', 'target_agnes_20', 'target_teager2b_60', 'target_jasper_60', 'target_rowan_60', 'target_caroline_60', 'target_charlie_60', 'target_sam_60', 'target_cyrusd_60', 'target_ralph_60', 'target_xerxes_60', 'target_waldo_60', 'target_victor_60', 'target_alpha_60', 'target_tyler_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
-                                            },
-                                        ),
-                                    ),
-                                ),
+                                # EstimatorConfig(
+                                #     name='lbcv',
+                                #     estimator=FitDownsamplerBySample(
+                                #         sample_stride=1,
+                                #         estimator=WandbGridSearchCV(
+                                #             model_name='lbcv',
+                                #             estimator=Pipeline(
+                                #                 steps=[
+                                #                     ('features', NumeraiFeaturesSelector()),
+                                #                     (
+                                #                         'target',
+                                #                         NumeraiTargetSelector(
+                                #                             estimator=LGBMRegressor(
+                                #                                 # Parameters we shall use to train all of lightgbm models.
+                                #                                 # Ideal params would be more like 20000, 0.001, 6, 2**6-1, 0.1,
+                                #                                 # but this is slow enough as it is.
+                                #                                 # Better yet: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
+                                #                                 device='gpu',  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
+                                #                                 verbose=-1,
+                                #                                 n_estimators=30000,
+                                #                                 learning_rate=0.001,
+                                #                                 max_depth=10,  # 5, 6, 7, 10
+                                #                                 num_leaves=1023,  # 2**max_depth - 1
+                                #                                 colsample_bytree=0.1,
+                                #                             ),
+                                #                         ),
+                                #                     ),
+                                #                 ],
+                                #             ),
+                                #             cv=splitter,
+                                #             scoring=scorer,
+                                #             param_grid={
+                                #                 'target__target': ['target_tyler_20', 'target_teager2b_20', 'target_cyrusd_20', 'target_ender_20', 'target_ralph_20', 'target', 'target_caroline_20', 'target_echo_20', 'target_waldo_20', 'target_victor_20', 'target_sam_20', 'target_rowan_20', 'target_xerxes_20', 'target_charlie_20', 'target_alpha_20', 'target_claudia_20', 'target_bravo_20', 'target_jasper_20', 'target_delta_20', 'target_ender_60', 'target_claudia_60', 'target_agnes_20', 'target_teager2b_60', 'target_jasper_60', 'target_rowan_60', 'target_caroline_60', 'target_charlie_60', 'target_sam_60', 'target_cyrusd_60', 'target_ralph_60', 'target_xerxes_60', 'target_waldo_60', 'target_victor_60', 'target_alpha_60', 'target_tyler_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
+                                #             },
+                                #         ),
+                                #     ),
+                                # ),
                                 EstimatorConfig(
                                     name='lbl2',
                                     estimator=Pipeline(

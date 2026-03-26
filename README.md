@@ -1,6 +1,12 @@
 # A/B Numerai
 
-- Phase out Keras in favor of torch
+- Scan through feature proportion and neutralization factor
+
+## Models / Automated
+
+- [autokeras](https://github.com/keras-team/autokeras)
+- Catboost
+- [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
 
 ## Metrics
 
@@ -10,14 +16,7 @@
 
 ## Neutralization
 
-- Scan through feature proportion and neutralization factor
 - Try neutralization from `numerai-tools`
-
-## Models / Automated
-
-- [autokeras](https://github.com/keras-team/autokeras)
-- Catboost
-- [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
 
 ## Ensembling
 
