@@ -172,50 +172,50 @@ if __name__ == '__main__':
                                 #         ],
                                 #     ),
                                 # ),
-                                EstimatorConfig(
-                                    name='xbcv',
-                                    estimator=FitDownsamplerBySample(
-                                        sample_stride=1,
-                                        estimator=WandbGridSearchCV(
-                                            model_name='xbcv',
-                                            estimator=Pipeline(
-                                                steps=[
-                                                    ('features', NumeraiFeaturesSelector()),
-                                                    (
-                                                        'target',
-                                                        NumeraiTargetSelector(
-                                                            estimator=XGBRegressor(
-                                                                # Parameters inspired by: https://github.com/Jeremy123W/Numerai
-                                                                # Later adjusted: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
-                                                                device='cuda',
-                                                                tree_method='approx',
-                                                                n_estimators=30000,
-                                                                objective='reg:logistic',
-                                                                booster='gbtree',
-                                                                eval_metric='logloss',
-                                                                learning_rate=0.001,
-                                                                max_depth=10,
-                                                                max_leaves=1023,
-                                                                subsample=1,
-                                                                colsample_bytree=0.1,
-                                                                min_child_weight=1,
-                                                                # early_stopping_rounds=20,
-                                                                verbosity=1,
-                                                                n_jobs=-1,
-                                                                random_state=1337,
-                                                            ),
-                                                        ),
-                                                    ),
-                                                ],
-                                            ),
-                                            cv=splitter,
-                                            scoring=scorer,
-                                            param_grid={
-                                                'target__target': ['target', 'target_agnes_20', 'target_agnes_60', 'target_alpha_20', 'target_alpha_60', 'target_bravo_20', 'target_bravo_60', 'target_caroline_20', 'target_caroline_60', 'target_charlie_20', 'target_charlie_60', 'target_claudia_20', 'target_claudia_60', 'target_cyrusd_20', 'target_cyrusd_60', 'target_delta_20', 'target_delta_60', 'target_echo_20', 'target_echo_60', 'target_ender_20', 'target_ender_60', 'target_jasper_20', 'target_jasper_60', 'target_ralph_20', 'target_ralph_60', 'target_rowan_20', 'target_rowan_60', 'target_sam_20', 'target_sam_60', 'target_teager2b_20', 'target_teager2b_60', 'target_tyler_20', 'target_tyler_60', 'target_victor_20', 'target_victor_60', 'target_waldo_20', 'target_waldo_60', 'target_xerxes_20', 'target_xerxes_60'],
-                                            },
-                                        ),
-                                    ),
-                                ),
+                                # EstimatorConfig(
+                                #     name='xbcv',
+                                #     estimator=FitDownsamplerBySample(
+                                #         sample_stride=1,
+                                #         estimator=WandbGridSearchCV(
+                                #             model_name='xbcv',
+                                #             estimator=Pipeline(
+                                #                 steps=[
+                                #                     ('features', NumeraiFeaturesSelector()),
+                                #                     (
+                                #                         'target',
+                                #                         NumeraiTargetSelector(
+                                #                             estimator=XGBRegressor(
+                                #                                 # Parameters inspired by: https://github.com/Jeremy123W/Numerai
+                                #                                 # Later adjusted: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
+                                #                                 device='cuda',
+                                #                                 tree_method='approx',
+                                #                                 n_estimators=30000,
+                                #                                 objective='reg:logistic',
+                                #                                 booster='gbtree',
+                                #                                 eval_metric='logloss',
+                                #                                 learning_rate=0.001,
+                                #                                 max_depth=10,
+                                #                                 max_leaves=1023,
+                                #                                 subsample=1,
+                                #                                 colsample_bytree=0.1,
+                                #                                 min_child_weight=1,
+                                #                                 # early_stopping_rounds=20,
+                                #                                 verbosity=1,
+                                #                                 n_jobs=-1,
+                                #                                 random_state=1337,
+                                #                             ),
+                                #                         ),
+                                #                     ),
+                                #                 ],
+                                #             ),
+                                #             cv=splitter,
+                                #             scoring=scorer,
+                                #             param_grid={
+                                #                 'target__target': ['target_tyler_20', 'target_teager2b_20', 'target_cyrusd_20', 'target_ender_20', 'target_ralph_20', 'target', 'target_caroline_20', 'target_echo_20', 'target_waldo_20', 'target_victor_20', 'target_sam_20', 'target_rowan_20', 'target_xerxes_20', 'target_charlie_20', 'target_alpha_20', 'target_claudia_20', 'target_bravo_20', 'target_jasper_20', 'target_delta_20', 'target_ender_60', 'target_claudia_60', 'target_agnes_20', 'target_teager2b_60', 'target_jasper_60', 'target_rowan_60', 'target_caroline_60', 'target_charlie_60', 'target_sam_60', 'target_cyrusd_60', 'target_ralph_60', 'target_xerxes_60', 'target_waldo_60', 'target_victor_60', 'target_alpha_60', 'target_tyler_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
+                                #             },
+                                #         ),
+                                #     ),
+                                # ),
                                 # EstimatorConfig(
                                 #     name='xbtt',
                                 #     estimator=Pipeline(
@@ -248,14 +248,14 @@ if __name__ == '__main__':
                                 #     ),
                                 # ),
                                 # EstimatorConfig(
-                                #     name='xbr6',
+                                #     name='xbt2',
                                 #     estimator=Pipeline(
                                 #         steps=[
                                 #             ('features', NumeraiFeaturesSelector()),
                                 #             (
                                 #                 'target',
                                 #                 NumeraiTargetSelector(
-                                #                     target='target_ralph_60',
+                                #                     target='target_teager2b_20',
                                 #                     estimator=XGBRegressor(
                                 #                         device='cuda',
                                 #                         tree_method='approx',
