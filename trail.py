@@ -10,7 +10,6 @@ from xgboost import XGBRegressor
 
 from shrubbery.constants import COLUMN_INDEX_TARGET
 from shrubbery.validation import NumeraiTimeSeriesSplitter
-from shrubbery.cuml import CumlIsolationRegressor
 from shrubbery.data.columns import NumeraiFeaturesSelector, NumeraiTargetSelector
 from shrubbery.data.downsampling import FitDownsamplerByEra, FitDownsamplerBySample
 from shrubbery.embeddings.autoencoder import AutoencoderEmbedder
@@ -129,30 +128,7 @@ if __name__ == '__main__':
                                 #     ),
                                 # ),
                                 EstimatorConfig(
-                                    name='lbl2',
-                                    estimator=Pipeline(
-                                        steps=[
-                                            ('features', NumeraiFeaturesSelector()),
-                                            (
-                                                'target',
-                                                NumeraiTargetSelector(
-                                                    target='target_tyler_20',
-                                                    estimator=LGBMRegressor(
-                                                        device='gpu',  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
-                                                        verbose=-1,
-                                                        n_estimators=30000,
-                                                        learning_rate=0.001,
-                                                        max_depth=10,  # 5, 6, 7, 10
-                                                        num_leaves=1023,  # 2**max_depth - 1
-                                                        colsample_bytree=0.1,
-                                                    ),
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
-                                EstimatorConfig(
-                                    name='lbt2',
+                                    name='lb',
                                     estimator=Pipeline(
                                         steps=[
                                             ('features', NumeraiFeaturesSelector()),
@@ -219,38 +195,7 @@ if __name__ == '__main__':
                                 #     ),
                                 # ),
                                 EstimatorConfig(
-                                    name='xbtt',
-                                    estimator=Pipeline(
-                                        steps=[
-                                            ('features', NumeraiFeaturesSelector()),
-                                            (
-                                                'target',
-                                                NumeraiTargetSelector(
-                                                    target='target',
-                                                    estimator=XGBRegressor(
-                                                        device='cuda',
-                                                        tree_method='approx',
-                                                        n_estimators=30000,
-                                                        objective='reg:logistic',
-                                                        booster='gbtree',
-                                                        eval_metric='logloss',
-                                                        learning_rate=0.001,
-                                                        max_depth=10,
-                                                        max_leaves=1023,
-                                                        subsample=1,
-                                                        colsample_bytree=0.1,
-                                                        min_child_weight=1,
-                                                        verbosity=1,
-                                                        n_jobs=-1,
-                                                        random_state=1337,
-                                                    ),
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
-                                EstimatorConfig(
-                                    name='xbt2',
+                                    name='xb',
                                     estimator=Pipeline(
                                         steps=[
                                             ('features', NumeraiFeaturesSelector()),
@@ -293,11 +238,9 @@ if __name__ == '__main__':
                                 #                         'target',
                                 #                         NumeraiTargetSelector(
                                 #                             estimator=Pairwise(
-                                #                                 estimator=CumlIsolationRegressor(
-                                #                                     estimator=RandomForestRegressor(
-                                #                                         n_estimators=1000,
-                                #                                         min_samples_leaf=300,
-                                #                                     ),
+                                #                                 estimator=RandomForestRegressor(
+                                #                                     n_estimators=1000,
+                                #                                     min_samples_leaf=300,
                                 #                                 ),
                                 #                                 n_shuffles_fit=2,  # Was: 10 (OOM; also 4)
                                 #                                 n_shuffles_predict=10,  # Was: 100 (OOM; also 20)
@@ -315,7 +258,7 @@ if __name__ == '__main__':
                                 #     ),
                                 # ),
                                 EstimatorConfig(
-                                    name='2rftt',
+                                    name='2rf',
                                     estimator=Pipeline(
                                         steps=[
                                             ('features', NumeraiFeaturesSelector()),
@@ -324,35 +267,9 @@ if __name__ == '__main__':
                                                 NumeraiTargetSelector(
                                                     target='target',
                                                     estimator=Pairwise(
-                                                        estimator=CumlIsolationRegressor(
-                                                            estimator=RandomForestRegressor(
-                                                                n_estimators=1000,
-                                                                min_samples_leaf=300,
-                                                            ),
-                                                        ),
-                                                        n_shuffles_fit=2,
-                                                        n_shuffles_predict=10,
-                                                    ),
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
-                                EstimatorConfig(
-                                    name='2rft2',
-                                    estimator=Pipeline(
-                                        steps=[
-                                            ('features', NumeraiFeaturesSelector()),
-                                            (
-                                                'target',
-                                                NumeraiTargetSelector(
-                                                    target='target_teager2b_20',
-                                                    estimator=Pairwise(
-                                                        estimator=CumlIsolationRegressor(
-                                                            estimator=RandomForestRegressor(
-                                                                n_estimators=1000,
-                                                                min_samples_leaf=300,
-                                                            ),
+                                                        estimator=RandomForestRegressor(
+                                                            n_estimators=1000,
+                                                            min_samples_leaf=300,
                                                         ),
                                                         n_shuffles_fit=2,
                                                         n_shuffles_predict=10,
@@ -374,16 +291,14 @@ if __name__ == '__main__':
                                 #                     (
                                 #                         'target',
                                 #                         NumeraiTargetSelector(
-                                #                             estimator=CumlIsolationRegressor(
-                                #                                 estimator=RandomForestRegressor(
-                                #                                     # Notes:
-                                #                                     # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
-                                #                                     # * https://github.com/zygmuntz/numer.ai
-                                #                                     n_estimators=1000,
-                                #                                     min_samples_leaf=300,
-                                #                                     max_features=2,
-                                #                                     random_state=1337,
-                                #                                 ),
+                                #                             estimator=RandomForestRegressor(
+                                #                                 # Notes:
+                                #                                 # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
+                                #                                 # * https://github.com/zygmuntz/numer.ai
+                                #                                 n_estimators=1000,
+                                #                                 min_samples_leaf=300,
+                                #                                 max_features=2,
+                                #                                 random_state=1337,
                                 #                             ),
                                 #                         ),
                                 #                     ),
@@ -400,7 +315,7 @@ if __name__ == '__main__':
                                 #     ),
                                 # ),
                                 EstimatorConfig(
-                                    name='rftt',
+                                    name='rf',
                                     estimator=Pipeline(
                                         steps=[
                                             ('features', NumeraiFeaturesSelector()),
@@ -408,35 +323,11 @@ if __name__ == '__main__':
                                                 'target',
                                                 NumeraiTargetSelector(
                                                     target='target',
-                                                    estimator=CumlIsolationRegressor(
-                                                        estimator=RandomForestRegressor(
-                                                            n_estimators=1000,
-                                                            min_samples_leaf=300,
-                                                            max_features=2,
-                                                            random_state=1337,
-                                                        ),
-                                                    ),
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
-                                EstimatorConfig(
-                                    name='rft2',
-                                    estimator=Pipeline(
-                                        steps=[
-                                            ('features', NumeraiFeaturesSelector()),
-                                            (
-                                                'target',
-                                                NumeraiTargetSelector(
-                                                    target='target_teager2b_20',
-                                                    estimator=CumlIsolationRegressor(
-                                                        estimator=RandomForestRegressor(
-                                                            n_estimators=1000,
-                                                            min_samples_leaf=300,
-                                                            max_features=2,
-                                                            random_state=1337,
-                                                        ),
+                                                    estimator=RandomForestRegressor(
+                                                        n_estimators=1000,
+                                                        min_samples_leaf=300,
+                                                        max_features=2,
+                                                        random_state=1337,
                                                     ),
                                                 ),
                                             ),
@@ -455,16 +346,14 @@ if __name__ == '__main__':
                                 #                     (
                                 #                         'target',
                                 #                         NumeraiTargetSelector(
-                                #                             estimator=CumlIsolationRegressor(
-                                #                                 estimator=SVR(
-                                #                                     C=0.01,
-                                #                                     kernel='rbf',
-                                #                                     tol=5e-2,
-                                #                                     epsilon=0.2,
-                                #                                     gamma='auto',
-                                #                                     cache_size=4000,
-                                #                                     max_iter=400000,
-                                #                                 ),
+                                #                             estimator=SVR(
+                                #                                 C=0.01,
+                                #                                 kernel='rbf',
+                                #                                 tol=5e-2,
+                                #                                 epsilon=0.2,
+                                #                                 gamma='auto',
+                                #                                 cache_size=4000,
+                                #                                 max_iter=400000,
                                 #                             ),
                                 #                         ),
                                 #                     ),
@@ -483,7 +372,7 @@ if __name__ == '__main__':
                                 #     ),
                                 # ),
                                 EstimatorConfig(
-                                    name='svtt',
+                                    name='sv',
                                     estimator=Pipeline(
                                         steps=[
                                             ('features', NumeraiFeaturesSelector()),
@@ -491,41 +380,14 @@ if __name__ == '__main__':
                                                 'target',
                                                 NumeraiTargetSelector(
                                                     target='target',
-                                                    estimator=CumlIsolationRegressor(
-                                                        estimator=SVR(
-                                                            C=0.01,
-                                                            kernel='rbf',
-                                                            tol=5e-2,
-                                                            epsilon=0.2,
-                                                            gamma='auto',
-                                                            cache_size=4000,
-                                                            max_iter=400000,
-                                                        ),
-                                                    ),
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
-                                EstimatorConfig(
-                                    name='svt2',
-                                    estimator=Pipeline(
-                                        steps=[
-                                            ('features', NumeraiFeaturesSelector()),
-                                            (
-                                                'target',
-                                                NumeraiTargetSelector(
-                                                    target='target_teager2b_20',
-                                                    estimator=CumlIsolationRegressor(
-                                                        estimator=SVR(
-                                                            C=0.01,
-                                                            kernel='rbf',
-                                                            tol=5e-2,
-                                                            epsilon=0.2,
-                                                            gamma='auto',
-                                                            cache_size=4000,
-                                                            max_iter=400000,
-                                                        ),
+                                                    estimator=SVR(
+                                                        C=0.01,
+                                                        kernel='rbf',
+                                                        tol=5e-2,
+                                                        epsilon=0.2,
+                                                        gamma='auto',
+                                                        cache_size=4000,
+                                                        max_iter=400000,
                                                     ),
                                                 ),
                                             ),
@@ -595,7 +457,7 @@ if __name__ == '__main__':
                                 #     ),
                                 # ),
                                 EstimatorConfig(
-                                    name='rntt',
+                                    name='rn',
                                     estimator=Pipeline(
                                         steps=[
                                             ('features', NumeraiFeaturesSelector()),
@@ -603,30 +465,6 @@ if __name__ == '__main__':
                                                 'target',
                                                 NumeraiTargetSelector(
                                                     target='target',
-                                                    estimator=ResNetRegressor(
-                                                        hidden_dim=128,
-                                                        num_blocks=3,
-                                                        dropout_rate=0.2,
-                                                        learning_rate=0.001,
-                                                        weight_decay=1e-4,
-                                                        epochs=50,
-                                                        batch_size=2048,
-                                                        device='cuda',
-                                                    ),
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
-                                EstimatorConfig(
-                                    name='rnt2',
-                                    estimator=Pipeline(
-                                        steps=[
-                                            ('features', NumeraiFeaturesSelector()),
-                                            (
-                                                'target',
-                                                NumeraiTargetSelector(
-                                                    target='target_teager2b_20',
                                                     estimator=ResNetRegressor(
                                                         hidden_dim=128,
                                                         num_blocks=3,
@@ -675,7 +513,7 @@ if __name__ == '__main__':
                                 #     ),
                                 # ),
                                 EstimatorConfig(
-                                    name='nntt',
+                                    name='nn',
                                     estimator=Pipeline(
                                         steps=[
                                             ('features', NumeraiFeaturesSelector()),
@@ -683,28 +521,6 @@ if __name__ == '__main__':
                                                 'target',
                                                 NumeraiTargetSelector(
                                                     target='target',
-                                                    estimator=FeedforwardNeuralNetworkRegressor(
-                                                        layer_units=[32, 16],
-                                                        learning_rate=1e-4,
-                                                        regularization_scale=1e-3,
-                                                        epochs=24,
-                                                        batch_size=2048,
-                                                        device='cuda',
-                                                    ),
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
-                                EstimatorConfig(
-                                    name='nnt2',
-                                    estimator=Pipeline(
-                                        steps=[
-                                            ('features', NumeraiFeaturesSelector()),
-                                            (
-                                                'target',
-                                                NumeraiTargetSelector(
-                                                    target='target_teager2b_20',
                                                     estimator=FeedforwardNeuralNetworkRegressor(
                                                         layer_units=[32, 16],
                                                         learning_rate=1e-4,
@@ -755,7 +571,7 @@ if __name__ == '__main__':
                                 #     ),
                                 # ),
                                 EstimatorConfig(
-                                    name='2nntt',
+                                    name='2nn',
                                     estimator=Pipeline(
                                         steps=[
                                             ('features', NumeraiFeaturesSelector()),
@@ -763,32 +579,6 @@ if __name__ == '__main__':
                                                 'target',
                                                 NumeraiTargetSelector(
                                                     target='target',
-                                                    estimator=Pairwise(
-                                                        estimator=FeedforwardNeuralNetworkRegressor(
-                                                            layer_units=[32, 16],
-                                                            learning_rate=1e-4,
-                                                            regularization_scale=1e-3,
-                                                            epochs=2,
-                                                            batch_size=2048,
-                                                            device='cuda',
-                                                        ),
-                                                        n_shuffles_fit=4,
-                                                        n_shuffles_predict=10,
-                                                    ),
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
-                                EstimatorConfig(
-                                    name='2nnt2',
-                                    estimator=Pipeline(
-                                        steps=[
-                                            ('features', NumeraiFeaturesSelector()),
-                                            (
-                                                'target',
-                                                NumeraiTargetSelector(
-                                                    target='target_teager2b_20',
                                                     estimator=Pairwise(
                                                         estimator=FeedforwardNeuralNetworkRegressor(
                                                             layer_units=[32, 16],
@@ -848,7 +638,7 @@ if __name__ == '__main__':
                                 #     ),
                                 # ),
                                 EstimatorConfig(
-                                    name='wdtt',
+                                    name='wd',
                                     estimator=Pipeline(
                                         steps=[
                                             ('features', NumeraiFeaturesSelector()),
@@ -856,32 +646,6 @@ if __name__ == '__main__':
                                                 'target',
                                                 NumeraiTargetSelector(
                                                     target='target',
-                                                    estimator=WideAndDeepRegressor(
-                                                        model_type=ModelType.WIDE_AND_DEEP,
-                                                        batch_size=256,
-                                                        epochs=2,
-                                                        dropout_rate=0.1,
-                                                        units=[50, 50, 50, 50, 50, 50],
-                                                        optimizer_type='adam',
-                                                        optimizer_learning_rate=0.001,
-                                                        optimizer_l1_regularization_strength=0.0,
-                                                        optimizer_l2_regularization_strength=0.0,
-                                                        device='cuda',
-                                                    ),
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
-                                EstimatorConfig(
-                                    name='wdt2',
-                                    estimator=Pipeline(
-                                        steps=[
-                                            ('features', NumeraiFeaturesSelector()),
-                                            (
-                                                'target',
-                                                NumeraiTargetSelector(
-                                                    target='target_teager2b_20',
                                                     estimator=WideAndDeepRegressor(
                                                         model_type=ModelType.WIDE_AND_DEEP,
                                                         batch_size=256,
@@ -940,7 +704,7 @@ if __name__ == '__main__':
                                 #     ),
                                 # ),
                                 EstimatorConfig(
-                                    name='fmtt',
+                                    name='fm',
                                     estimator=Pipeline(
                                         steps=[
                                             ('features', NumeraiFeaturesSelector()),
@@ -948,32 +712,6 @@ if __name__ == '__main__':
                                                 'target',
                                                 NumeraiTargetSelector(
                                                     target='target',
-                                                    estimator=FMRegressor(
-                                                        rank=8,
-                                                        init_stdev=0.01,
-                                                        random_seed=1337,
-                                                        alpha_0=0.02,
-                                                        beta_0=0.1,
-                                                        gamma_0=0.000001,
-                                                        mu_0=0.5,
-                                                        reg_0=0.000001,
-                                                        fit_w0=True,
-                                                        fit_linear=True,
-                                                    ),
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
-                                EstimatorConfig(
-                                    name='fmt2',
-                                    estimator=Pipeline(
-                                        steps=[
-                                            ('features', NumeraiFeaturesSelector()),
-                                            (
-                                                'target',
-                                                NumeraiTargetSelector(
-                                                    target='target_teager2b_20',
                                                     estimator=FMRegressor(
                                                         rank=8,
                                                         init_stdev=0.01,
