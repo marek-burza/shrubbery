@@ -2,7 +2,6 @@ from pathlib import Path
 
 from cuml import UMAP
 from cuml.ensemble import RandomForestRegressor
-from cuml.svm import SVR
 from lightgbm import LGBMRegressor
 from psutil import cpu_count
 from sklearn.pipeline import Pipeline
@@ -328,66 +327,6 @@ if __name__ == '__main__':
                                                         min_samples_leaf=300,
                                                         max_features=2,
                                                         random_state=1337,
-                                                    ),
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
-                                # EstimatorConfig(
-                                #     name='svcv',
-                                #     estimator=FitDownsamplerBySample(
-                                #         sample_stride=1,
-                                #         estimator=WandbGridSearchCV(
-                                #             model_name='svcv',
-                                #             estimator=Pipeline(
-                                #                 steps=[
-                                #                     ('features', NumeraiFeaturesSelector()),
-                                #                     (
-                                #                         'target',
-                                #                         NumeraiTargetSelector(
-                                #                             estimator=SVR(
-                                #                                 C=0.01,
-                                #                                 kernel='rbf',
-                                #                                 tol=5e-2,
-                                #                                 epsilon=0.2,
-                                #                                 gamma='auto',
-                                #                                 cache_size=4000,
-                                #                                 max_iter=400000,
-                                #                             ),
-                                #                         ),
-                                #                     ),
-                                #                 ],
-                                #             ),
-                                #             cv=splitter,
-                                #             scoring=scorer,
-                                #             param_grid={
-                                #                 'target__target': ['target', 'target_agnes_20', 'target_agnes_60', 'target_alpha_20', 'target_alpha_60', 'target_bravo_20', 'target_bravo_60', 'target_caroline_20', 'target_caroline_60', 'target_charlie_20', 'target_charlie_60', 'target_claudia_20', 'target_claudia_60', 'target_cyrusd_20', 'target_cyrusd_60', 'target_delta_20', 'target_delta_60', 'target_echo_20', 'target_echo_60', 'target_ender_20', 'target_ender_60', 'target_jasper_20', 'target_jasper_60', 'target_ralph_20', 'target_ralph_60', 'target_rowan_20', 'target_rowan_60', 'target_sam_20', 'target_sam_60', 'target_teager2b_20', 'target_teager2b_60', 'target_tyler_20', 'target_tyler_60', 'target_victor_20', 'target_victor_60', 'target_waldo_20', 'target_waldo_60', 'target_xerxes_20', 'target_xerxes_60'],
-                                #                 # # In order of decreasing impact on predictive performance: C, tol, epsilon
-                                #                 # 'target__estimator__C': [0.01, 0.1],  # 1.0 was not converging with max_iter of 1000000
-                                #                 # 'target__estimator__tol': [5e-2, 1e-1],
-                                #                 # 'target__estimator__epsilon': [0.1, 0.2],
-                                #             },
-                                #         ),
-                                #     ),
-                                # ),
-                                EstimatorConfig(
-                                    name='sv',
-                                    estimator=Pipeline(
-                                        steps=[
-                                            ('features', NumeraiFeaturesSelector()),
-                                            (
-                                                'target',
-                                                NumeraiTargetSelector(
-                                                    target='target',
-                                                    estimator=SVR(
-                                                        C=0.01,
-                                                        kernel='rbf',
-                                                        tol=5e-2,
-                                                        epsilon=0.2,
-                                                        gamma='auto',
-                                                        cache_size=4000,
-                                                        max_iter=400000,
                                                     ),
                                                 ),
                                             ),
