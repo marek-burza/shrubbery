@@ -4,7 +4,6 @@
 
 ## Models / Automated
 
-- [autokeras](https://github.com/keras-team/autokeras)
 - Catboost
 - [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
 
