@@ -69,12 +69,18 @@ meta = xgb.XGBRegressor(
 - Genetic / evolutionary hyperparameter tuning:
   - [Towards Data Science: Tune Your Scikit-learn Model Using Evolutionary Algorithms (applying sklearn-genetic-opt)](https://towardsdatascience.com/tune-your-scikit-learn-model-using-evolutionary-algorithms-30538248ac16)
   - [GitHub: rodrigo-arenas/sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt)
+- [Optuna](https://github.com/optuna/optuna)
+- For MMC, use `RandomizedSearchCV` instead of `GridSearchCV`. About 50–80 trials is usually enough.
 - If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
 
 ## Distillation & Transfer/Continuous Learning
 
 - Architectures: TabM, RealMLP, FT-Transformer
 - Frameworks:  pytorch-tabular, PyTorch Frame, PyTorch Tabular
+
+## Other
+
+- Should the embedders be coupled with a `StandardScaler` on the output to avoid scale imbalance?
 
 
 ## Research Skill
