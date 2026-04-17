@@ -9,6 +9,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.neural_network import MLPRegressor
 from xgboost import XGBRegressor
 
+from shrubbery.adapter import CompilerBackend
 from shrubbery.constants import COLUMN_INDEX_TARGET
 from shrubbery.validation import NumeraiTimeSeriesSplitter
 from shrubbery.data.columns import NumeraiFeaturesSelector, NumeraiTargetSelector
@@ -67,6 +68,7 @@ if __name__ == '__main__':
                                     learning_rate=1e-4,
                                     batch_norm_eps=1e-3,
                                     device='cuda',
+                                    compiler=CompilerBackend.TENSORRT,
                                 ),
                                 GenerativeAdversarialNetworkEmbedder(
                                     batch_size=256,
@@ -76,6 +78,7 @@ if __name__ == '__main__':
                                     discriminator_layer_units=[32, 24, 16],
                                     learning_rate=1e-4,
                                     device='cuda',
+                                    compiler=CompilerBackend.INDUCTOR,
                                 ),
                                 UMAP(n_components=3, n_neighbors=15, random_state=1337),
                                 UMAP(n_components=3, n_neighbors=30, random_state=1337),
@@ -92,11 +95,11 @@ if __name__ == '__main__':
                             mix_combinatorial_cap=300,
                             estimators=[
                                 # EstimatorConfig(
-                                #     name='mpcv',
+                                #     name='mp',
                                 #     estimator=FitDownsamplerBySample(
                                 #         sample_stride=1,
                                 #         estimator=WandbGridSearchCV(
-                                #             model_name='mpcv',
+                                #             model_name='mp',
                                 #             estimator=Pipeline(
                                 #                 steps=[
                                 #                     ('features', NumeraiFeaturesSelector()),
@@ -158,11 +161,11 @@ if __name__ == '__main__':
                                 #     ),
                                 # ),
                                 # EstimatorConfig(
-                                #     name='cbcv',
+                                #     name='cb',
                                 #     estimator=FitDownsamplerBySample(
                                 #         sample_stride=1,
                                 #         estimator=WandbGridSearchCV(
-                                #             model_name='cbcv',
+                                #             model_name='cb',
                                 #             estimator=Pipeline(
                                 #                 steps=[
                                 #                     ('features', NumeraiFeaturesSelector()),
@@ -219,11 +222,11 @@ if __name__ == '__main__':
                                 #     ),
                                 # ),
                                 # EstimatorConfig(
-                                #     name='lbcv',
+                                #     name='lb',
                                 #     estimator=FitDownsamplerBySample(
                                 #         sample_stride=1,
                                 #         estimator=WandbGridSearchCV(
-                                #             model_name='lbcv',
+                                #             model_name='lb',
                                 #             estimator=Pipeline(
                                 #                 steps=[
                                 #                     ('features', NumeraiFeaturesSelector()),
@@ -279,11 +282,11 @@ if __name__ == '__main__':
                                     ),
                                 ),
                                 # EstimatorConfig(
-                                #     name='xbcv',
+                                #     name='xb',
                                 #     estimator=FitDownsamplerBySample(
                                 #         sample_stride=1,
                                 #         estimator=WandbGridSearchCV(
-                                #             model_name='xbcv',
+                                #             model_name='xb',
                                 #             estimator=Pipeline(
                                 #                 steps=[
                                 #                     ('features', NumeraiFeaturesSelector()),
@@ -354,11 +357,11 @@ if __name__ == '__main__':
                                     ),
                                 ),
                                 # EstimatorConfig(
-                                #     name='2rfcv',
+                                #     name='2rf',
                                 #     estimator=FitDownsamplerBySample(
                                 #         sample_stride=1,
                                 #         estimator=WandbGridSearchCV(
-                                #             model_name='2rfcv',
+                                #             model_name='2rf',
                                 #             estimator=Pipeline(
                                 #                 steps=[
                                 #                     ('features', NumeraiFeaturesSelector()),
@@ -408,11 +411,11 @@ if __name__ == '__main__':
                                     ),
                                 ),
                                 # EstimatorConfig(
-                                #     name='rfcv',
+                                #     name='rf',
                                 #     estimator=FitDownsamplerBySample(
                                 #         sample_stride=1,
                                 #         estimator=WandbGridSearchCV(
-                                #             model_name='rfcv',
+                                #             model_name='rf',
                                 #             estimator=Pipeline(
                                 #                 steps=[
                                 #                     ('features', NumeraiFeaturesSelector()),
@@ -485,11 +488,11 @@ if __name__ == '__main__':
                                     ),
                                 ),
                                 # EstimatorConfig(
-                                #     name='rncv',
+                                #     name='rn',
                                 #     estimator=FitDownsamplerBySample(
                                 #         sample_stride=1,
                                 #         estimator=WandbGridSearchCV(
-                                #             model_name='rncv',
+                                #             model_name='rn',
                                 #             estimator=Pipeline(
                                 #                 steps=[
                                 #                     ('features', NumeraiFeaturesSelector()),
@@ -505,6 +508,7 @@ if __name__ == '__main__':
                                 #                                 epochs=50,
                                 #                                 batch_size=2048,
                                 #                                 device='cuda',
+                                #                                 compiler=CompilerBackend.JIT,
                                 #                             ),
                                 #                         ),
                                 #                     ),
@@ -542,6 +546,7 @@ if __name__ == '__main__':
                                                         epochs=50,
                                                         batch_size=2048,
                                                         device='cuda',
+                                                        compiler=CompilerBackend.JIT,
                                                     ),
                                                 ),
                                             ),
@@ -549,11 +554,11 @@ if __name__ == '__main__':
                                     ),
                                 ),
                                 # EstimatorConfig(
-                                #     name='nncv',
+                                #     name='nn',
                                 #     estimator=FitDownsamplerBySample(
                                 #         sample_stride=1,
                                 #         estimator=WandbGridSearchCV(
-                                #             model_name='nncv',
+                                #             model_name='nn',
                                 #             estimator=Pipeline(
                                 #                 steps=[
                                 #                     ('features', NumeraiFeaturesSelector()),
@@ -567,6 +572,7 @@ if __name__ == '__main__':
                                 #                                 epochs=24,  # 30
                                 #                                 batch_size=2048,
                                 #                                 device='cuda',
+                                #                                 compiler=CompilerBackend.INDUCTOR,
                                 #                             ),
                                 #                         ),
                                 #                     ),
@@ -596,6 +602,7 @@ if __name__ == '__main__':
                                                         epochs=24,
                                                         batch_size=2048,
                                                         device='cuda',
+                                                        compiler=CompilerBackend.INDUCTOR,
                                                     ),
                                                 ),
                                             ),
@@ -603,11 +610,11 @@ if __name__ == '__main__':
                                     ),
                                 ),
                                 # EstimatorConfig(
-                                #     name='2nncv',
+                                #     name='2nn',
                                 #     estimator=FitDownsamplerBySample(
                                 #         sample_stride=1,
                                 #         estimator=WandbGridSearchCV(
-                                #             model_name='2nncv',
+                                #             model_name='2nn',
                                 #             estimator=Pipeline(
                                 #                 steps=[
                                 #                     ('features', NumeraiFeaturesSelector()),
@@ -622,6 +629,7 @@ if __name__ == '__main__':
                                 #                                     epochs=2,  # Pairwise feeds enough data for the model to improve over less epochs
                                 #                                     batch_size=2048,
                                 #                                     device='cuda',
+                                #                                     compiler=CompilerBackend.INDUCTOR,
                                 #                                 ),
                                 #                                 n_shuffles_fit=4,
                                 #                                 n_shuffles_predict=10,
@@ -655,6 +663,7 @@ if __name__ == '__main__':
                                                             epochs=2,
                                                             batch_size=2048,
                                                             device='cuda',
+                                                            compiler=CompilerBackend.INDUCTOR,
                                                         ),
                                                         n_shuffles_fit=4,
                                                         n_shuffles_predict=10,
@@ -665,11 +674,11 @@ if __name__ == '__main__':
                                     ),
                                 ),
                                 # EstimatorConfig(
-                                #     name='wdcv',
+                                #     name='wd',
                                 #     estimator=FitDownsamplerBySample(
                                 #         sample_stride=1,
                                 #         estimator=WandbGridSearchCV(
-                                #             model_name='wdcv',
+                                #             model_name='wd',
                                 #             estimator=Pipeline(
                                 #                 steps=[
                                 #                     ('features', NumeraiFeaturesSelector()),
@@ -692,6 +701,7 @@ if __name__ == '__main__':
                                 #                                 optimizer_l1_regularization_strength=0.0,  # Not implemented
                                 #                                 optimizer_l2_regularization_strength=0.0,  # Not implemented
                                 #                                 device='cuda',
+                                #                                 compiler=CompilerBackend.INDUCTOR,
                                 #                             ),
                                 #                         ),
                                 #                     ),
@@ -725,6 +735,7 @@ if __name__ == '__main__':
                                                         optimizer_l1_regularization_strength=0.0,
                                                         optimizer_l2_regularization_strength=0.0,
                                                         device='cuda',
+                                                        compiler=CompilerBackend.INDUCTOR,
                                                     ),
                                                 ),
                                             ),
@@ -732,11 +743,11 @@ if __name__ == '__main__':
                                     ),
                                 ),
                                 # EstimatorConfig(
-                                #     name='fmcv',
+                                #     name='fm',
                                 #     estimator=FitDownsamplerBySample(
                                 #         sample_stride=1,
                                 #         estimator=WandbGridSearchCV(
-                                #             model_name='fmcv',
+                                #             model_name='fm',
                                 #             estimator=Pipeline(
                                 #                 steps=[
                                 #                     ('features', NumeraiFeaturesSelector()),
