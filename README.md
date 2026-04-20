@@ -81,6 +81,8 @@ meta = xgb.XGBRegressor(
 ## Other
 
 - Should the embedders be coupled with a `StandardScaler` on the output to avoid scale imbalance?
+- Learning rate scheduler
+- Concatenated training and validation sets before CV?
 
 
 ## Research Skill
