@@ -68,7 +68,7 @@ if __name__ == '__main__':
                                     learning_rate=1e-4,
                                     batch_norm_eps=1e-3,
                                     device='cuda',
-                                    compiler=CompilerBackend.TENSORRT,
+                                    compiler=CompilerBackend.INDUCTOR,
                                 ),
                                 GenerativeAdversarialNetworkEmbedder(
                                     batch_size=256,
@@ -629,7 +629,7 @@ if __name__ == '__main__':
                                 #                                     epochs=2,  # Pairwise feeds enough data for the model to improve over less epochs
                                 #                                     batch_size=2048,
                                 #                                     device='cuda',
-                                #                                     compiler=CompilerBackend.INDUCTOR,
+                                #                                     compiler=CompilerBackend.JIT,
                                 #                                 ),
                                 #                                 n_shuffles_fit=4,
                                 #                                 n_shuffles_predict=10,
@@ -663,7 +663,7 @@ if __name__ == '__main__':
                                                             epochs=2,
                                                             batch_size=2048,
                                                             device='cuda',
-                                                            compiler=CompilerBackend.INDUCTOR,
+                                                            compiler=CompilerBackend.JIT,
                                                         ),
                                                         n_shuffles_fit=4,
                                                         n_shuffles_predict=10,
