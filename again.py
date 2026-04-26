@@ -68,7 +68,7 @@ if __name__ == '__main__':
                                 #     learning_rate=1e-4,
                                 #     batch_norm_eps=1e-3,
                                 #     device='cuda',
-                                #     compiler=CompilerBackend.TENSORRT,
+                                #     compiler=CompilerBackend.JIT,
                                 # ),
                                 GenerativeAdversarialNetworkEmbedder(
                                     batch_size=256,
