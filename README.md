@@ -1,5 +1,6 @@
 # A/B Numerai
 
+- Switch to `bfloat16`
 - Scan through feature proportion and neutralization factor
 
 ## Models / Automated
