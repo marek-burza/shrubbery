@@ -5,13 +5,12 @@ from cuml import UMAP
 from cuml.ensemble import RandomForestRegressor
 from lightgbm import LGBMRegressor
 from psutil import cpu_count
-from sklearn.pipeline import Pipeline
 from sklearn.neural_network import MLPRegressor
+from sklearn.pipeline import Pipeline
 from xgboost import XGBRegressor
 
 from shrubbery.adapter import CompilerBackend
 from shrubbery.constants import COLUMN_INDEX_TARGET
-from shrubbery.validation import NumeraiTimeSeriesSplitter
 from shrubbery.data.columns import NumeraiFeaturesSelector, NumeraiTargetSelector
 from shrubbery.data.downsampling import FitDownsamplerByEra, FitDownsamplerBySample
 from shrubbery.embeddings.autoencoder import AutoencoderEmbedder
@@ -28,6 +27,7 @@ from shrubbery.universe.fnn import FeedforwardNeuralNetworkRegressor
 from shrubbery.universe.resnet import ResNetRegressor
 from shrubbery.universe.tpot import TPOTRegressorWrapper
 from shrubbery.universe.wide_and_deep import ModelType, WideAndDeepRegressor
+from shrubbery.validation import NumeraiTimeSeriesSplitter
 
 
 if __name__ == '__main__':
@@ -121,7 +121,47 @@ if __name__ == '__main__':
                                             cv=splitter,
                                             scoring=scorer,
                                             param_grid={
-                                                'target__target': ['target', 'target_agnes_20', 'target_agnes_60', 'target_alpha_20', 'target_alpha_60', 'target_bravo_20', 'target_bravo_60', 'target_caroline_20', 'target_caroline_60', 'target_charlie_20', 'target_charlie_60', 'target_claudia_20', 'target_claudia_60', 'target_cyrusd_20', 'target_cyrusd_60', 'target_delta_20', 'target_delta_60', 'target_echo_20', 'target_echo_60', 'target_ender_20', 'target_ender_60', 'target_jasper_20', 'target_jasper_60', 'target_ralph_20', 'target_ralph_60', 'target_rowan_20', 'target_rowan_60', 'target_sam_20', 'target_sam_60', 'target_teager2b_20', 'target_teager2b_60', 'target_tyler_20', 'target_tyler_60', 'target_victor_20', 'target_victor_60', 'target_waldo_20', 'target_waldo_60', 'target_xerxes_20', 'target_xerxes_60'],
+                                                # 'target__target': [
+                                                #     'target',
+                                                #     'target_agnes_20',
+                                                #     'target_agnes_60',
+                                                #     'target_alpha_20',
+                                                #     'target_alpha_60',
+                                                #     'target_bravo_20',
+                                                #     'target_bravo_60',
+                                                #     'target_caroline_20',
+                                                #     'target_caroline_60',
+                                                #     'target_charlie_20',
+                                                #     'target_charlie_60',
+                                                #     'target_claudia_20',
+                                                #     'target_claudia_60',
+                                                #     'target_cyrusd_20',
+                                                #     'target_cyrusd_60',
+                                                #     'target_delta_20',
+                                                #     'target_delta_60',
+                                                #     'target_echo_20',
+                                                #     'target_echo_60',
+                                                #     'target_ender_20',
+                                                #     'target_ender_60',
+                                                #     'target_jasper_20',
+                                                #     'target_jasper_60',
+                                                #     'target_ralph_20',
+                                                #     'target_ralph_60',
+                                                #     'target_rowan_20',
+                                                #     'target_rowan_60',
+                                                #     'target_sam_20',
+                                                #     'target_sam_60',
+                                                #     'target_teager2b_20',
+                                                #     'target_teager2b_60',
+                                                #     'target_tyler_20',
+                                                #     'target_tyler_60',
+                                                #     'target_victor_20',
+                                                #     'target_victor_60',
+                                                #     'target_waldo_20',
+                                                #     'target_waldo_60',
+                                                #     'target_xerxes_20',
+                                                #     'target_xerxes_60',
+                                                # ],
                                                 'target__estimator__depth': [4, 6],  # embeddings can make deeper trees unstable; start shallow
                                                 'target__estimator__learning_rate': [0.02, 0.03],  # 0.03 often strongest default; 0.01 if using many iterations; avoid large >0.1 for noisy targets
                                                 'target__estimator__l2_leaf_reg': [10, 30],  # embeddings often need stronger regularization; higher values reduce overfitting; 3 baseline; 10–20 often surprisingly strong for Numerai
@@ -183,17 +223,57 @@ if __name__ == '__main__':
                                             cv=splitter,
                                             scoring=scorer,
                                             param_grid={
-                                                'target__target': ['target', 'target_agnes_20', 'target_agnes_60', 'target_alpha_20', 'target_alpha_60', 'target_bravo_20', 'target_bravo_60', 'target_caroline_20', 'target_caroline_60', 'target_charlie_20', 'target_charlie_60', 'target_claudia_20', 'target_claudia_60', 'target_cyrusd_20', 'target_cyrusd_60', 'target_delta_20', 'target_delta_60', 'target_echo_20', 'target_echo_60', 'target_ender_20', 'target_ender_60', 'target_jasper_20', 'target_jasper_60', 'target_ralph_20', 'target_ralph_60', 'target_rowan_20', 'target_rowan_60', 'target_sam_20', 'target_sam_60', 'target_teager2b_20', 'target_teager2b_60', 'target_tyler_20', 'target_tyler_60', 'target_victor_20', 'target_victor_60', 'target_waldo_20', 'target_waldo_60', 'target_xerxes_20', 'target_xerxes_60'],
+                                                # 'target__target': [
+                                                #     'target',
+                                                #     'target_agnes_20',
+                                                #     'target_agnes_60',
+                                                #     'target_alpha_20',
+                                                #     'target_alpha_60',
+                                                #     'target_bravo_20',
+                                                #     'target_bravo_60',
+                                                #     'target_caroline_20',
+                                                #     'target_caroline_60',
+                                                #     'target_charlie_20',
+                                                #     'target_charlie_60',
+                                                #     'target_claudia_20',
+                                                #     'target_claudia_60',
+                                                #     'target_cyrusd_20',
+                                                #     'target_cyrusd_60',
+                                                #     'target_delta_20',
+                                                #     'target_delta_60',
+                                                #     'target_echo_20',
+                                                #     'target_echo_60',
+                                                #     'target_ender_20',
+                                                #     'target_ender_60',
+                                                #     'target_jasper_20',
+                                                #     'target_jasper_60',
+                                                #     'target_ralph_20',
+                                                #     'target_ralph_60',
+                                                #     'target_rowan_20',
+                                                #     'target_rowan_60',
+                                                #     'target_sam_20',
+                                                #     'target_sam_60',
+                                                #     'target_teager2b_20',
+                                                #     'target_teager2b_60',
+                                                #     'target_tyler_20',
+                                                #     'target_tyler_60',
+                                                #     'target_victor_20',
+                                                #     'target_victor_60',
+                                                #     'target_waldo_20',
+                                                #     'target_waldo_60',
+                                                #     'target_xerxes_20',
+                                                #     'target_xerxes_60',
+                                                # ],
                                                 'target__estimator__hidden_layer_sizes': [
                                                     (64,),
                                                     (128,),
                                                     (128, 64),
-                                                    (256, 128)
+                                                    (256, 128),
                                                 ],
                                                 'target__estimator__activation': ['relu', 'tanh'],
                                                 'target__estimator__alpha': [1e-5, 1e-3, 1e-2],
                                                 'target__estimator__learning_rate_init': [1e-4, 1e-3],
-                                                'target__estimator__learning_rate': ['constant', 'adaptive']
+                                                'target__estimator__learning_rate': ['constant', 'adaptive'],
                                             },
                                         ),
                                     ),
