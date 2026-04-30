@@ -107,6 +107,13 @@ if __name__ == '__main__':
                                                         'target',
                                                         NumeraiTargetSelector(
                                                             estimator=CatBoostRegressor(
+                                                                depth=6,
+                                                                learning_rate=0.03,
+                                                                l2_leaf_reg=10,
+                                                                bagging_temperature=1,
+                                                                rsm=0.7,
+                                                                border_count=128,
+                                                                loss_function='Huber:delta=1.0',
                                                                 eval_metric='RMSE',
                                                                 iterations=1200,  # large sample size benefits from long boosting; 1500 if learning rate is small
                                                                 random_strength=5,  # useful when many latent dimensions compete: helps reduce greedy split overfitting, especially useful when UMAP dimensions dominate splits
@@ -183,6 +190,13 @@ if __name__ == '__main__':
                                 #                 NumeraiTargetSelector(
                                 #                     target='target',
                                 #                     estimator=CatBoostRegressor(
+                                #                         depth=6,
+                                #                         learning_rate=0.03,
+                                #                         l2_leaf_reg=10,
+                                #                         bagging_temperature=1,
+                                #                         rsm=0.7,
+                                #                         border_count=128,
+                                #                         loss_function='Huber:delta=1.0',
                                 #                         eval_metric='RMSE',
                                 #                         iterations=1200,
                                 #                         random_strength=5,
