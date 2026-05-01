@@ -74,18 +74,13 @@ meta = xgb.XGBRegressor(
 - For MMC, use `RandomizedSearchCV` instead of `GridSearchCV`. About 50–80 trials is usually enough.
 - If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
 
-## Distillation & Transfer/Continuous Learning
-
-- Architectures: TabM, TabNet, **FT-Transformer**
-- Framework:  pytorch-tabular
-- Findings in [Why do tree-based models still outperform deep learning on tabular data? (Grinsztajn 2022)](https://arxiv.org/pdf/2207.08815) would suggest: 1. using **FT-Transformer** (), 2. embeddings are more important to NN-based models, 3. putting feature selection in front of NNs could help (it is also what TabM does - it encourages selective feature use and ensembles subnetworks)
-
 ## Other
 
 - Should the embedders be coupled with a `StandardScaler` on the output to avoid scale imbalance?
 - Learning rate scheduler
 - Early stopping
 - Concatenated training and validation sets before CV?
+- Better NN architectures: TabM, TabNet, FT-Transformer (see `pytorch-tabular` for the latter two); Findings in [Why do tree-based models still outperform deep learning on tabular data? (Grinsztajn 2022)](https://arxiv.org/pdf/2207.08815) would suggest: 1. using FT-Transformer, 2. embeddings are more important to NN-based models, 3. putting feature selection in front of NNs could help (it is also what TabM does - it encourages selective feature use and ensembles subnetworks); Of these FT-Transformer is most suitable for distillation & transfer/continuous Learning
 
 ## Research Skill
 
