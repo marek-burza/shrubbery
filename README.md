@@ -76,8 +76,9 @@ meta = xgb.XGBRegressor(
 
 ## Distillation & Transfer/Continuous Learning
 
-- Architectures: TabM, RealMLP, FT-Transformer
-- Frameworks:  pytorch-tabular, PyTorch Frame, PyTorch Tabular
+- Architectures: TabM, TabNet, **FT-Transformer**
+- Framework:  pytorch-tabular
+- Findings in [Why do tree-based models still outperform deep learning on tabular data? (Grinsztajn 2022)](https://arxiv.org/pdf/2207.08815) would suggest: 1. using **FT-Transformer** (), 2. embeddings are more important to NN-based models, 3. putting feature selection in front of NNs could help (it is also what TabM does - it encourages selective feature use and ensembles subnetworks)
 
 ## Other
 
@@ -85,7 +86,6 @@ meta = xgb.XGBRegressor(
 - Learning rate scheduler
 - Early stopping
 - Concatenated training and validation sets before CV?
-
 
 ## Research Skill
 
