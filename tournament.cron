@@ -1,1 +1,1 @@
-30 15 * * 2-6 /bin/sh -c 'cd /home/*/projects/numerai; git pull; ls -1 *.py | xargs -I CONFIG /home/*/projects/shrubbery/run.py --headless --priority 1000 -- run --no-project CONFIG > /tmp/numerai.out.log 2> /tmp/numerai.err.log'
+30 15 * * 2-6 /bin/sh -c 'cd /home/*/projects/numerai; git pull; ls -1 *.py | xargs -I CONFIG /home/*/projects/shrubbery/run.py --headless --priority 1000 -- CONFIG > /tmp/numerai.out.log 2> /tmp/numerai.err.log'
