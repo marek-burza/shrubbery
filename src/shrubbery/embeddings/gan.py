@@ -125,8 +125,9 @@ class GenerativeAdversarialNetworkEmbedder(TorchEstimator):
         # Training
         dataset = TensorDataset(x)
         loader = DataLoader(dataset, batch_size=self.batch_size, shuffle=True)
-        generator.train()
         for epoch in (progress := tqdm(range(self.epochs))):
+            discriminator.train()
+            generator.train()
             for (x_batch,) in loader:
                 batch_size = x_batch.size(0)
                 # Train discriminator
