@@ -60,16 +60,16 @@ if __name__ == '__main__':
                             # 6. SOM was fequently a disadvantage as an additional embedder
                             # 7. TruncatedSVD was not adding anything in terms of performance
                             estimators=[
-                                # AutoencoderEmbedder(
-                                #     batch_size=1024,
-                                #     epochs=30,
-                                #     layer_units=[32, 24, 16],
-                                #     denoise=True,
-                                #     learning_rate=1e-4,
-                                #     batch_norm_eps=1e-3,
-                                #     device='cuda',
-                                #     compiler=CompilerBackend.JIT,
-                                # ),
+                                AutoencoderEmbedder(
+                                    batch_size=1024,
+                                    epochs=30,
+                                    layer_units=[32, 24, 16],
+                                    denoise=True,
+                                    learning_rate=1e-4,
+                                    batch_norm_eps=1e-3,
+                                    device='cuda',
+                                    compiler=CompilerBackend.JIT,
+                                ),
                                 GenerativeAdversarialNetworkEmbedder(
                                     batch_size=256,
                                     epochs=20,
@@ -94,6 +94,76 @@ if __name__ == '__main__':
                             ensemble_type=EnsembleType.SUM_AND_RANK,
                             mix_combinatorial_cap=300,
                             estimators=[
+                                # EstimatorConfig(
+                                #     name='mp',
+                                #     estimator=FitDownsamplerBySample(
+                                #         sample_stride=1,
+                                #         estimator=WandbGridSearchCV(
+                                #             model_name='mp',
+                                #             estimator=Pipeline(
+                                #                 steps=[
+                                #                     ('features', NumeraiFeaturesSelector()),
+                                #                     (
+                                #                         'target',
+                                #                         NumeraiTargetSelector(
+                                #                             estimator=MLPRegressor(
+                                #                                 hidden_layer_sizes=(256, 128),
+                                #                                 activation='tanh',
+                                #                                 alpha=1e-5,
+                                #                                 learning_rate_init=1e-4,
+                                #                                 learning_rate='constant',
+                                #                                 solver='adam',
+                                #                                 max_iter=600,
+                                #                                 early_stopping=True,
+                                #                                 validation_fraction=0.15,
+                                #                                 n_iter_no_change=25,
+                                #                                 batch_size=128,
+                                #                                 random_state=1337,
+                                #                             ),
+                                #                         ),
+                                #                     ),
+                                #                 ],
+                                #             ),
+                                #             cv=splitter,
+                                #             scoring=scorer,
+                                #             param_grid={
+                                #                 'target__target': ['target_victor_20', 'target', 'target_ender_20', 'target_charlie_20', 'target_claudia_20', 'target_waldo_20', 'target_tyler_20', 'target_ralph_20', 'target_sam_20', 'target_xerxes_20', 'target_echo_20', 'target_caroline_20', 'target_rowan_20', 'target_cyrusd_20', 'target_delta_20', 'target_teager2b_20', 'target_jasper_20', 'target_alpha_20', 'target_bravo_20', 'target_agnes_20', 'target_ender_60', 'target_teager2b_60', 'target_waldo_60', 'target_xerxes_60', 'target_claudia_60', 'target_charlie_60', 'target_tyler_60', 'target_ralph_60', 'target_alpha_60', 'target_jasper_60', 'target_rowan_60', 'target_echo_60', 'target_cyrusd_60', 'target_caroline_60', 'target_sam_60', 'target_bravo_60', 'target_victor_60', 'target_agnes_60', 'target_delta_60'],
+                                #                 'target__estimator__hidden_layer_sizes': [(64,), (128,), (128, 64), (256, 128)],
+                                #                 'target__estimator__activation': ['relu', 'tanh'],
+                                #                 'target__estimator__alpha': [1e-5, 1e-3, 1e-2],
+                                #                 'target__estimator__learning_rate_init': [1e-4, 1e-3],
+                                #                 'target__estimator__learning_rate': ['constant', 'adaptive'],
+                                #             },
+                                #         ),
+                                #     ),
+                                # ),
+                                EstimatorConfig(
+                                    name='mp',
+                                    estimator=Pipeline(
+                                        steps=[
+                                            ('features', NumeraiFeaturesSelector()),
+                                            (
+                                                'target',
+                                                NumeraiTargetSelector(
+                                                    target='target_victor_20',
+                                                    estimator=MLPRegressor(
+                                                        hidden_layer_sizes=(256, 128),
+                                                        activation='tanh',
+                                                        alpha=1e-5,
+                                                        learning_rate_init=1e-4,
+                                                        learning_rate='constant',
+                                                        solver='adam',
+                                                        max_iter=600,
+                                                        early_stopping=True,
+                                                        validation_fraction=0.15,
+                                                        n_iter_no_change=25,
+                                                        random_state=1337,
+                                                    ),
+                                                ),
+                                            ),
+                                        ],
+                                    ),
+                                ),
                                 # EstimatorConfig(
                                 #     name='cb',
                                 #     estimator=FitDownsamplerBySample(
@@ -163,76 +233,6 @@ if __name__ == '__main__':
                                                         bootstrap_type='Bayesian',
                                                         verbose=0,
                                                         thread_count=-1,
-                                                    ),
-                                                ),
-                                            ),
-                                        ],
-                                    ),
-                                ),
-                                # EstimatorConfig(
-                                #     name='mp',
-                                #     estimator=FitDownsamplerBySample(
-                                #         sample_stride=1,
-                                #         estimator=WandbGridSearchCV(
-                                #             model_name='mp',
-                                #             estimator=Pipeline(
-                                #                 steps=[
-                                #                     ('features', NumeraiFeaturesSelector()),
-                                #                     (
-                                #                         'target',
-                                #                         NumeraiTargetSelector(
-                                #                             estimator=MLPRegressor(
-                                #                                 hidden_layer_sizes=(256, 128),
-                                #                                 activation='tanh',
-                                #                                 alpha=1e-5,
-                                #                                 learning_rate_init=1e-4,
-                                #                                 learning_rate='constant',
-                                #                                 solver='adam',
-                                #                                 max_iter=600,
-                                #                                 early_stopping=True,
-                                #                                 validation_fraction=0.15,
-                                #                                 n_iter_no_change=25,
-                                #                                 batch_size=128,
-                                #                                 random_state=1337,
-                                #                             ),
-                                #                         ),
-                                #                     ),
-                                #                 ],
-                                #             ),
-                                #             cv=splitter,
-                                #             scoring=scorer,
-                                #             param_grid={
-                                #                 'target__target': ['target_victor_20', 'target', 'target_ender_20', 'target_charlie_20', 'target_claudia_20', 'target_waldo_20', 'target_tyler_20', 'target_ralph_20', 'target_sam_20', 'target_xerxes_20', 'target_echo_20', 'target_caroline_20', 'target_rowan_20', 'target_cyrusd_20', 'target_delta_20', 'target_teager2b_20', 'target_jasper_20', 'target_alpha_20', 'target_bravo_20', 'target_agnes_20', 'target_ender_60', 'target_teager2b_60', 'target_waldo_60', 'target_xerxes_60', 'target_claudia_60', 'target_charlie_60', 'target_tyler_60', 'target_ralph_60', 'target_alpha_60', 'target_jasper_60', 'target_rowan_60', 'target_echo_60', 'target_cyrusd_60', 'target_caroline_60', 'target_sam_60', 'target_bravo_60', 'target_victor_60', 'target_agnes_60', 'target_delta_60'],
-                                #                 'target__estimator__hidden_layer_sizes': [(64,), (128,), (128, 64), (256, 128)],
-                                #                 'target__estimator__activation': ['relu', 'tanh'],
-                                #                 'target__estimator__alpha': [1e-5, 1e-3, 1e-2],
-                                #                 'target__estimator__learning_rate_init': [1e-4, 1e-3],
-                                #                 'target__estimator__learning_rate': ['constant', 'adaptive'],
-                                #             },
-                                #         ),
-                                #     ),
-                                # ),
-                                EstimatorConfig(
-                                    name='mp',
-                                    estimator=Pipeline(
-                                        steps=[
-                                            ('features', NumeraiFeaturesSelector()),
-                                            (
-                                                'target',
-                                                NumeraiTargetSelector(
-                                                    target='target_victor_20',
-                                                    estimator=MLPRegressor(
-                                                        hidden_layer_sizes=(256, 128),
-                                                        activation='tanh',
-                                                        alpha=1e-5,
-                                                        learning_rate_init=1e-4,
-                                                        learning_rate='constant',
-                                                        solver='adam',
-                                                        max_iter=600,
-                                                        early_stopping=True,
-                                                        validation_fraction=0.15,
-                                                        n_iter_no_change=25,
-                                                        random_state=1337,
                                                     ),
                                                 ),
                                             ),
