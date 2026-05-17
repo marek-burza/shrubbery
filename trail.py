@@ -256,7 +256,7 @@ if __name__ == '__main__':
                                 #                                 # Ideal params would be more like 20000, 0.001, 6, 2**6-1, 0.1,
                                 #                                 # but this is slow enough as it is.
                                 #                                 # Better yet: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
-                                #                                 device='cuda',  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
+                                #                                 device='gpu',  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
                                 #                                 verbose=-1,
                                 #                                 n_estimators=30000,
                                 #                                 learning_rate=0.001,
@@ -286,7 +286,7 @@ if __name__ == '__main__':
                                                 NumeraiTargetSelector(
                                                     target='target_teager2b_20',
                                                     estimator=LGBMRegressor(
-                                                        device='cuda',  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
+                                                        device='gpu',  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
                                                         verbose=-1,
                                                         n_estimators=30000,
                                                         learning_rate=0.001,
