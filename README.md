@@ -3,11 +3,6 @@
 - Switch to `bfloat16`
 - Scan through feature proportion and neutralization factor
 
-## Models / Automated
-
-- Catboost
-- [sklearn.neural_network](https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPRegressor.html#sklearn.neural_network.MLPRegressor)
-
 ## Metrics
 
 - Sharpe > Drawdown > MMC, revisit, stake on number of eras accepted
@@ -76,7 +71,7 @@ meta = xgb.XGBRegressor(
 
 ## Other
 
-- Should the embedders be coupled with a `StandardScaler` on the output to avoid scale imbalance?
+- Should the embedders be coupled with a scaler on the output to avoid scale imbalance? `QuantileTransformer(n_quantiles=min(1000, len(X_train)), output_distribution="uniform", random_state=0)` and zero mean
 - Learning rate scheduler
 - Early stopping
 - Concatenated training and validation sets before CV?
