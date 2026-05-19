@@ -71,7 +71,7 @@ meta = xgb.XGBRegressor(
 ## Other
 
 - Should the embedders be coupled with a scaler on the output to avoid scale imbalance? `QuantileTransformer(n_quantiles=min(1000, len(X_train)), output_distribution="uniform", random_state=0)` and zero mean
-- Learning rate scheduler
+- Learning rate scheduler, warm-up
 - Early stopping
 - Concatenated training and validation sets before CV?
 - Better NN architectures: TabM, TabNet, FT-Transformer (see `pytorch-tabular` for the latter two); Findings in [Why do tree-based models still outperform deep learning on tabular data? (Grinsztajn 2022)](https://arxiv.org/pdf/2207.08815) would suggest: 1. using FT-Transformer, 2. embeddings are more important to NN-based models, 3. putting feature selection in front of NNs could help (it is also what TabM does - it encourages selective feature use and ensembles subnetworks); Of these FT-Transformer is most suitable for distillation & transfer/continuous learning (though for the latter application TabNet might be more robust to regime shifts)
