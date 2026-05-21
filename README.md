@@ -1,16 +1,34 @@
 # A/B Numerai
 
 - Scan through feature proportion and neutralization factor
+- Try neutralization from `numerai-tools`
+
+## Hyperparameters
+
+- [Kaggle post: Numerai LightGBM Hyperparameter Search with Optuna](https://www.kaggle.com/code/svendaj/numerai-lightgbm-hyperparameter-search-with-optuna/#Best-results)
+- Try these with LightGBM (unless there is newer numerai massive hyperparam search):
+  - num_leaves: [30, 40, 50, 2**10]
+  - max_depth: [4, 5, 6, 10]
+  - learning_rate: [0.05, 0.01, 0.001, 0.005]
+  - bagging_freq: [7]
+  - bagging_fraction: [0.6, 0.7, 0.8]
+  - feature_fraction: [0.85, 0.75, 0.65]
+  - n_estimators: 30_000
+  - colsample_bytree: 0.1
+  - min_data_in_leaf: 10000
+- Hyper-parameter tuning on all models
+- Genetic / evolutionary hyperparameter tuning:
+  - [Towards Data Science: Tune Your Scikit-learn Model Using Evolutionary Algorithms (applying sklearn-genetic-opt)](https://towardsdatascience.com/tune-your-scikit-learn-model-using-evolutionary-algorithms-30538248ac16)
+  - [GitHub: rodrigo-arenas/sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt)
+- [Optuna](https://github.com/optuna/optuna)
+- For MMC, use `RandomizedSearchCV` instead of `GridSearchCV`. About 50–80 trials is usually enough.
+- If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
 
 ## Metrics
 
 - Sharpe > Drawdown > MMC, revisit, stake on number of eras accepted
 - Try scoring.contributive_correlation as a proxy for MMC?
 - Try FNC - [Feature Neutral Correlation](https://docs.numer.ai/numerai-tournament/scoring/feature-neutral-correlation)
-
-## Neutralization
-
-- Try neutralization from `numerai-tools`
 
 ## Ensembling
 
@@ -46,27 +64,6 @@ meta = xgb.XGBRegressor(
   - May be relevant for the models which do not have it built in (i.e. boosted models have a parameter which governs percentage of features visible to individual tree)
   - Applied only on the additional features (rather than all) from medium, fncv3_features or large
   - take x% features that are most correlated to the target variable and for rest use dimensionality reduction techniques to integrate almost all features into your model
-
-## Hyperparameters
-
-- [Kaggle post: Numerai LightGBM Hyperparameter Search with Optuna](https://www.kaggle.com/code/svendaj/numerai-lightgbm-hyperparameter-search-with-optuna/#Best-results)
-- Try these with LightGBM (unless there is newer numerai massive hyperparam search):
-  - num_leaves: [30, 40, 50, 2**10]
-  - max_depth: [4, 5, 6, 10]
-  - learning_rate: [0.05, 0.01, 0.001, 0.005]
-  - bagging_freq: [7]
-  - bagging_fraction: [0.6, 0.7, 0.8]
-  - feature_fraction: [0.85, 0.75, 0.65]
-  - n_estimators: 30_000
-  - colsample_bytree: 0.1
-  - min_data_in_leaf: 10000
-- Hyper-parameter tuning on all models
-- Genetic / evolutionary hyperparameter tuning:
-  - [Towards Data Science: Tune Your Scikit-learn Model Using Evolutionary Algorithms (applying sklearn-genetic-opt)](https://towardsdatascience.com/tune-your-scikit-learn-model-using-evolutionary-algorithms-30538248ac16)
-  - [GitHub: rodrigo-arenas/sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt)
-- [Optuna](https://github.com/optuna/optuna)
-- For MMC, use `RandomizedSearchCV` instead of `GridSearchCV`. About 50–80 trials is usually enough.
-- If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
 
 ## Other
 

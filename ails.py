@@ -5,13 +5,12 @@ from cuml import UMAP
 from cuml.ensemble import RandomForestRegressor
 from lightgbm import LGBMRegressor
 from psutil import cpu_count
-from sklearn.pipeline import Pipeline
 from sklearn.neural_network import MLPRegressor
+from sklearn.pipeline import Pipeline
 from xgboost import XGBRegressor
 
 from shrubbery.adapter import CompilerBackend
 from shrubbery.constants import COLUMN_INDEX_TARGET
-from shrubbery.validation import NumeraiTimeSeriesSplitter
 from shrubbery.data.columns import NumeraiFeaturesSelector, NumeraiTargetSelector
 from shrubbery.data.downsampling import FitDownsamplerByEra, FitDownsamplerBySample
 from shrubbery.embeddings.autoencoder import AutoencoderEmbedder
@@ -21,13 +20,14 @@ from shrubbery.ensemble import Ensembler, EnsembleType, EstimatorConfig
 from shrubbery.evaluation import NumeraiScorer
 from shrubbery.main import NumeraiRunner, WandbGridSearchCV, config_content, main_arguments
 from shrubbery.metrics import PerEraSharpe
-from shrubbery.neutralization import NumeraiNeutralization
+from shrubbery.neutralization import NumeraiToolsNeutralization
 from shrubbery.pairwise import Pairwise
 from shrubbery.universe.factorization_machines import FMRegressor
 from shrubbery.universe.fnn import FeedforwardNeuralNetworkRegressor
 from shrubbery.universe.resnet import ResNetRegressor
 from shrubbery.universe.tpot import TPOTRegressorWrapper
 from shrubbery.universe.wide_and_deep import ModelType, WideAndDeepRegressor
+from shrubbery.validation import NumeraiTimeSeriesSplitter
 
 
 if __name__ == '__main__':
@@ -37,15 +37,13 @@ if __name__ == '__main__':
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
     splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
-        notes='Autoencoder',
+        notes='NumeraiToolsNeutralization',
         numerai_model_id=Path(__file__).stem,
         version='latest',
         feature_set_name='small',  # fncv3_features
         retrain=arguments.retrain,
-        estimator=NumeraiNeutralization(
-            neutralization_cap=50,
+        estimator=NumeraiToolsNeutralization(
             neutralization_proportion=1.0,
-            neutralization_normalize=True,
             estimator=Pipeline(
                 steps=[
                     (
