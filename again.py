@@ -43,7 +43,7 @@ if __name__ == '__main__':
         feature_set_name='small',  # fncv3_features
         retrain=arguments.retrain,
         estimator=NumeraiNeutralization(
-            neutralization_cap=50,
+            neutralization_cap=None,
             neutralization_proportion=1.0,
             neutralization_normalize=True,
             estimator=Pipeline(
