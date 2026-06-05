@@ -82,7 +82,7 @@ if __name__ == '__main__':
                                     ),
                                     early_stopping=EarlyStopping(
                                         val_fraction=0.1,
-                                        patience=5,
+                                        patience=3,
                                         min_epochs=3,
                                     ),
                                 ),
