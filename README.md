@@ -2,6 +2,7 @@
 
 - Scan through feature proportion and neutralization factor
 - Try neutralization from `numerai-tools`
+- Retry Kolmogorov-Arnold Networks
 
 ## Hyperparameters
 
