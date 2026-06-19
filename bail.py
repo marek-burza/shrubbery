@@ -42,6 +42,7 @@ if __name__ == '__main__':
         version='latest',
         feature_set_name='small',  # fncv3_features
         retrain=arguments.retrain,
+        deterministic=False,
         estimator=NumeraiNeutralization(
             neutralization_cap=None,
             neutralization_proportion=0.5,
