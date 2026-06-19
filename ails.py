@@ -389,6 +389,9 @@ if __name__ == '__main__':
                                 #         scoring=scorer,
                                 #         param_grid={
                                 #             'target__target': ['target_ralph_20', 'target_caroline_20', 'target_tyler_20', 'target_cyrusd_60', 'target_sam_60', 'target_victor_20', 'target_cyrusd_20', 'target_victor_60', 'target_tyler_60', 'target_echo_20', 'target_xerxes_60', 'target_charlie_60', 'target_charlie_20', 'target_rowan_20', 'target_caroline_60', 'target_agnes_20', 'target_xerxes_20', 'target_delta_20', 'target_ender_20', 'target_waldo_60', 'target_sam_20', 'target_bravo_20', 'target_claudia_60', 'target_ralph_60', 'target_delta_60', 'target_bravo_60', 'target_teager2b_20', 'target_alpha_20', 'target_jasper_20', 'target_waldo_20', 'target', 'target_echo_60', 'target_jasper_60', 'target_teager2b_60', 'target_claudia_20', 'target_alpha_60', 'target_agnes_60', 'target_ender_60', 'target_rowan_60'],
+                                #             'target__estimator__n_estimators': [100, 500, 1000],
+                                #             'target__estimator__min_samples_leaf': [200, 250, 300],
+                                #             'target__estimator__max_features': [1.0, 2],
                                 #         },
                                 #     ),
                                 # ),
@@ -440,9 +443,9 @@ if __name__ == '__main__':
                                 #         scoring=scorer,
                                 #         param_grid={
                                 #             'target__target': ['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
-                                #             # 'target__estimator__n_estimators': [100, 500, 1000],
-                                #             # 'target__estimator__min_samples_leaf': [200, 250, 300],
-                                #             # 'target__estimator__max_features': [1.0, 2],
+                                #             'target__estimator__n_estimators': [100, 500, 1000],
+                                #             'target__estimator__min_samples_leaf': [200, 250, 300],
+                                #             'target__estimator__max_features': [1.0, 2],
                                 #         },
                                 #     ),
                                 # ),
