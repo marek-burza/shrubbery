@@ -94,7 +94,7 @@ if __name__ == '__main__':
                                     discriminator_layer_units=[32, 24, 16],
                                     learning_rate=1e-4,
                                     device='cuda',
-                                    compiler=CompilerBackend.INDUCTOR,
+                                    compiler=CompilerBackend.JIT,
                                     learning_schedule=LearningSchedule(
                                         scheduler=SchedulerType.COSINE,
                                         warmup_epochs=1,
@@ -607,7 +607,7 @@ if __name__ == '__main__':
                                 #                             epochs=24,  # 30
                                 #                             batch_size=2048,
                                 #                             device='cuda',
-                                #                             compiler=CompilerBackend.INDUCTOR,
+                                #                             compiler=CompilerBackend.JIT,
                                 #                             learning_schedule=LearningSchedule(
                                 #                                 scheduler=SchedulerType.ONE_CYCLE,
                                 #                                 one_cycle_pct_start=0.1,
@@ -645,7 +645,7 @@ if __name__ == '__main__':
                                                         epochs=24,
                                                         batch_size=2048,
                                                         device='cuda',
-                                                        compiler=CompilerBackend.INDUCTOR,
+                                                        compiler=CompilerBackend.JIT,
                                                         learning_schedule=LearningSchedule(
                                                             scheduler=SchedulerType.ONE_CYCLE,
                                                             one_cycle_pct_start=0.1,
@@ -748,7 +748,7 @@ if __name__ == '__main__':
                                 #                             optimizer_l2_regularization_strength=0.0,  # Not implemented
                                 #                             learning_rate=0.001,
                                 #                             device='cuda',
-                                #                             compiler=CompilerBackend.INDUCTOR,
+                                #                             compiler=CompilerBackend.JIT,
                                 #                         ),
                                 #                     ),
                                 #                 ),
@@ -781,7 +781,7 @@ if __name__ == '__main__':
                                                         optimizer_l2_regularization_strength=0.0,
                                                         learning_rate=0.001,
                                                         device='cuda',
-                                                        compiler=CompilerBackend.INDUCTOR,
+                                                        compiler=CompilerBackend.JIT,
                                                     ),
                                                 ),
                                             ),
