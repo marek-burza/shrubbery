@@ -24,7 +24,15 @@ from shrubbery.embeddings.simple import GenericEmbedder
 from shrubbery.ensemble import Ensembler, EnsembleType, EstimatorConfig
 from shrubbery.evaluation import NumeraiScorer
 from shrubbery.main import NumeraiRunner, WandbGridSearchCV, config_content, main_arguments
-from shrubbery.metrics import PerEraSharpe
+from shrubbery.metrics import (
+    CompositeMetric,
+    FeatureNeutralCorrelation,
+    MaxFeatureExposure,
+    MSE,
+    PerEraMaxAPY,
+    PerEraMaxDrawdown,
+    PerEraSharpe,
+)
 from shrubbery.neutralization import NumeraiNeutralization
 from shrubbery.pairwise import Pairwise
 from shrubbery.universe.factorization_machines import FMRegressor
@@ -37,12 +45,20 @@ from shrubbery.validation import NumeraiTimeSeriesSplitter
 
 if __name__ == '__main__':
     arguments = main_arguments()
-    metric = PerEraSharpe()
+    metric = CompositeMetric(
+        variables={
+            'sharpe': PerEraSharpe(),
+            'fnc': FeatureNeutralCorrelation(),
+            'feat_exp': MaxFeatureExposure(),
+            'drawdown': PerEraMaxDrawdown(),
+        },
+        formula='sharpe + 8 * fnc + 2 * drawdown - 1.5 * feat_exp',
+    )
     greater_is_better = True
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
     splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
-        notes='Mor epochs',
+        notes='Composite',
         numerai_model_id=Path(__file__).stem,
         version='latest',
         feature_set_name='small',  # fncv3_features
@@ -50,7 +66,7 @@ if __name__ == '__main__':
         deterministic=False,
         estimator=NumeraiNeutralization(
             neutralization_cap=None,
-            neutralization_proportion=1.0,
+            neutralization_proportion=0.5,
             neutralization_normalize=True,
             estimator=Pipeline(
                 steps=[

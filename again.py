@@ -9,7 +9,12 @@ from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import Pipeline
 from xgboost import XGBRegressor
 
-from shrubbery.adapter import CompilerBackend
+from shrubbery.adapter import (
+    CompilerBackend,
+    EarlyStopping,
+    LearningSchedule,
+    SchedulerType,
+)
 from shrubbery.constants import COLUMN_INDEX_TARGET
 from shrubbery.data.columns import NumeraiFeaturesSelector, NumeraiTargetSelector
 from shrubbery.data.downsampling import FitDownsamplerByEra
@@ -19,7 +24,15 @@ from shrubbery.embeddings.simple import GenericEmbedder
 from shrubbery.ensemble import Ensembler, EnsembleType, EstimatorConfig
 from shrubbery.evaluation import NumeraiScorer
 from shrubbery.main import NumeraiRunner, WandbGridSearchCV, config_content, main_arguments
-from shrubbery.metrics import PerEraSharpe
+from shrubbery.metrics import (
+    CompositeMetric,
+    FeatureNeutralCorrelation,
+    MaxFeatureExposure,
+    MSE,
+    PerEraMaxAPY,
+    PerEraMaxDrawdown,
+    PerEraSharpe,
+)
 from shrubbery.neutralization import NumeraiNeutralization
 from shrubbery.pairwise import Pairwise
 from shrubbery.universe.factorization_machines import FMRegressor
@@ -37,7 +50,7 @@ if __name__ == '__main__':
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
     splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
-        notes='Neut 100%',
+        notes='Sharpe',
         numerai_model_id=Path(__file__).stem,
         version='latest',
         feature_set_name='small',  # fncv3_features
@@ -45,7 +58,7 @@ if __name__ == '__main__':
         deterministic=False,
         estimator=NumeraiNeutralization(
             neutralization_cap=None,
-            neutralization_proportion=1.0,
+            neutralization_proportion=0.5,
             neutralization_normalize=True,
             estimator=Pipeline(
                 steps=[
@@ -70,6 +83,17 @@ if __name__ == '__main__':
                                     batch_norm_eps=1e-3,
                                     device='cuda',
                                     compiler=CompilerBackend.JIT,
+                                    learning_schedule=LearningSchedule(
+                                        scheduler=SchedulerType.COSINE,
+                                        warmup_epochs=2,
+                                        warmup_start_factor=0.1,
+                                        cosine_min_lr_ratio=0.01,
+                                    ),
+                                    early_stopping=EarlyStopping(
+                                        val_fraction=0.1,
+                                        patience=3,
+                                        min_epochs=3,
+                                    ),
                                     autocast=True,
                                 ),
                                 GenerativeAdversarialNetworkEmbedder(
@@ -81,6 +105,12 @@ if __name__ == '__main__':
                                     learning_rate=1e-4,
                                     device='cuda',
                                     compiler=CompilerBackend.JIT,
+                                    learning_schedule=LearningSchedule(
+                                        scheduler=SchedulerType.COSINE,
+                                        warmup_epochs=1,
+                                        warmup_start_factor=0.1,
+                                        cosine_min_lr_ratio=0.01,
+                                    ),
                                     autocast=False,
                                 ),
                                 UMAP(n_components=3, n_neighbors=15, random_state=1337),
@@ -513,6 +543,15 @@ if __name__ == '__main__':
                                 #                             batch_size=2048,
                                 #                             device='cuda',
                                 #                             compiler=CompilerBackend.JIT,
+                                #                             learning_schedule=LearningSchedule(
+                                #                                 scheduler=SchedulerType.ONE_CYCLE,
+                                #                                 one_cycle_pct_start=0.1,
+                                #                             ),
+                                #                             early_stopping=EarlyStopping(
+                                #                                 val_fraction=0.1,
+                                #                                 patience=5,
+                                #                                 min_epochs=3,
+                                #                             ),
                                 #                         ),
                                 #                     ),
                                 #                 ),
@@ -550,6 +589,15 @@ if __name__ == '__main__':
                                                         batch_size=2048,
                                                         device='cuda',
                                                         compiler=CompilerBackend.JIT,
+                                                        learning_schedule=LearningSchedule(
+                                                            scheduler=SchedulerType.ONE_CYCLE,
+                                                            one_cycle_pct_start=0.1,
+                                                        ),
+                                                        early_stopping=EarlyStopping(
+                                                            val_fraction=0.1,
+                                                            patience=5,
+                                                            min_epochs=3,
+                                                        ),
                                                     ),
                                                 ),
                                             ),
@@ -575,6 +623,15 @@ if __name__ == '__main__':
                                 #                             device='cuda',
                                 #                             compiler=CompilerBackend.JIT,
                                 #                             autocast=True,
+                                #                             learning_schedule=LearningSchedule(
+                                #                                 scheduler=SchedulerType.ONE_CYCLE,
+                                #                                 one_cycle_pct_start=0.1,
+                                #                             ),
+                                #                             early_stopping=EarlyStopping(
+                                #                                 val_fraction=0.1,
+                                #                                 patience=5,
+                                #                                 min_epochs=3,
+                                #                             ),
                                 #                         ),
                                 #                     ),
                                 #                 ),
@@ -605,6 +662,15 @@ if __name__ == '__main__':
                                                         device='cuda',
                                                         compiler=CompilerBackend.JIT,
                                                         autocast=True,
+                                                        learning_schedule=LearningSchedule(
+                                                            scheduler=SchedulerType.ONE_CYCLE,
+                                                            one_cycle_pct_start=0.1,
+                                                        ),
+                                                        early_stopping=EarlyStopping(
+                                                            val_fraction=0.1,
+                                                            patience=5,
+                                                            min_epochs=3,
+                                                        ),
                                                     ),
                                                 ),
                                             ),
@@ -626,11 +692,23 @@ if __name__ == '__main__':
                                 #                                 layer_units=[32, 16],
                                 #                                 learning_rate=1e-4,
                                 #                                 regularization_scale=1e-3,
-                                #                                 epochs=2,  # Pairwise feeds enough data for the model to improve over less epochs
+                                #                                 # Pairwise n_shuffles_fit=4 effectively quadruples data
+                                #                                 # per fit; keep epochs lower than a plain FNN but enough
+                                #                                 # for ONE_CYCLE warmup + decay to play out.
+                                #                                 epochs=8,
                                 #                                 batch_size=2048,
                                 #                                 device='cuda',
                                 #                                 compiler=CompilerBackend.JIT,
                                 #                                 autocast=True,
+                                #                                 learning_schedule=LearningSchedule(
+                                #                                     scheduler=SchedulerType.ONE_CYCLE,
+                                #                                     one_cycle_pct_start=0.2,
+                                #                                 ),
+                                #                                 early_stopping=EarlyStopping(
+                                #                                     val_fraction=0.1,
+                                #                                     patience=3,
+                                #                                     min_epochs=4,
+                                #                                 ),
                                 #                             ),
                                 #                             n_shuffles_fit=4,
                                 #                             n_shuffles_predict=10,
@@ -660,11 +738,23 @@ if __name__ == '__main__':
                                                             layer_units=[32, 16],
                                                             learning_rate=1e-4,
                                                             regularization_scale=1e-3,
-                                                            epochs=2,
+                                                            # Pairwise n_shuffles_fit=4 effectively quadruples data
+                                                            # per fit; keep epochs lower than a plain FNN but enough
+                                                            # for ONE_CYCLE warmup + decay to play out.
+                                                            epochs=8,
                                                             batch_size=2048,
                                                             device='cuda',
                                                             compiler=CompilerBackend.JIT,
                                                             autocast=True,
+                                                            learning_schedule=LearningSchedule(
+                                                                scheduler=SchedulerType.ONE_CYCLE,
+                                                                one_cycle_pct_start=0.2,
+                                                            ),
+                                                            early_stopping=EarlyStopping(
+                                                                val_fraction=0.1,
+                                                                patience=3,
+                                                                min_epochs=4,
+                                                            ),
                                                         ),
                                                         n_shuffles_fit=4,
                                                         n_shuffles_predict=10,
@@ -687,7 +777,12 @@ if __name__ == '__main__':
                                 #                         estimator=WideAndDeepRegressor(
                                 #                             model_type=ModelType.WIDE_AND_DEEP,
                                 #                             batch_size=256,  # 32
-                                #                             epochs=2,  # 1
+                                #                             # 6 hidden layers of 50 units + a wide path needs more than
+                                #                             # the previous 2 epochs to converge. Small batch (256) gives
+                                #                             # many gradient updates per epoch, so 15 leaves room for the
+                                #                             # cosine decay window without overtraining on the noisy
+                                #                             # 60-day target.
+                                #                             epochs=15,
                                 #                             dropout_rate=0.1,
                                 #                             units=[50, 50, 50, 50, 50, 50],
                                 #                             # optimizer_type='sgd',
@@ -702,6 +797,17 @@ if __name__ == '__main__':
                                 #                             device='cuda',
                                 #                             compiler=CompilerBackend.JIT,
                                 #                             autocast=True,
+                                #                             learning_schedule=LearningSchedule(
+                                #                                 scheduler=SchedulerType.COSINE,
+                                #                                 warmup_epochs=1,
+                                #                                 warmup_start_factor=0.1,
+                                #                                 cosine_min_lr_ratio=0.01,
+                                #                             ),
+                                #                             early_stopping=EarlyStopping(
+                                #                                 val_fraction=0.1,
+                                #                                 patience=3,
+                                #                                 min_epochs=5,
+                                #                             ),
                                 #                         ),
                                 #                     ),
                                 #                 ),
@@ -726,7 +832,12 @@ if __name__ == '__main__':
                                                     estimator=WideAndDeepRegressor(
                                                         model_type=ModelType.WIDE_AND_DEEP,
                                                         batch_size=256,
-                                                        epochs=2,
+                                                        # 6 hidden layers of 50 units + a wide path needs more than
+                                                        # the previous 2 epochs to converge. Small batch (256) gives
+                                                        # many gradient updates per epoch, so 15 leaves room for the
+                                                        # cosine decay window without overtraining on the noisy
+                                                        # 60-day target.
+                                                        epochs=15,
                                                         dropout_rate=0.1,
                                                         units=[50, 50, 50, 50, 50, 50],
                                                         optimizer_type='adam',
@@ -736,6 +847,17 @@ if __name__ == '__main__':
                                                         device='cuda',
                                                         compiler=CompilerBackend.JIT,
                                                         autocast=True,
+                                                        learning_schedule=LearningSchedule(
+                                                            scheduler=SchedulerType.COSINE,
+                                                            warmup_epochs=1,
+                                                            warmup_start_factor=0.1,
+                                                            cosine_min_lr_ratio=0.01,
+                                                        ),
+                                                        early_stopping=EarlyStopping(
+                                                            val_fraction=0.1,
+                                                            patience=3,
+                                                            min_epochs=5,
+                                                        ),
                                                     ),
                                                 ),
                                             ),
