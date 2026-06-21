@@ -1,7 +1,7 @@
 # A/B Numerai
 
-- Scan through feature proportion and neutralization factor
 - Try neutralization from `numerai-tools`
+- Sharpe > Drawdown > MMC, revisit
 - Retry Kolmogorov-Arnold Networks
 
 ## Hyperparameters
@@ -25,12 +25,6 @@
 - For MMC, use `RandomizedSearchCV` instead of `GridSearchCV`. About 50–80 trials is usually enough.
 - If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
 - Check if `Pairwise` is worthwhile at all by applying CV on the same params
-
-## Metrics
-
-- Sharpe > Drawdown > MMC, revisit, stake on number of eras accepted
-- Try scoring.contributive_correlation as a proxy for MMC?
-- Try FNC - [Feature Neutral Correlation](https://docs.numer.ai/numerai-tournament/scoring/feature-neutral-correlation)
 
 ## Ensembling
 
