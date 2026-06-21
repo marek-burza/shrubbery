@@ -3,6 +3,9 @@
 - Try neutralization from `numerai-tools`
 - Sharpe > Drawdown > MMC, revisit
 - Check if `Pairwise` is worthwhile at all by applying CV on the same params
+- Should the embedders be coupled with a scaler on the output to avoid scale imbalance? `QuantileTransformer(n_quantiles=min(1000, len(X_train)), output_distribution="uniform", random_state=0)` and zero mean
+- Concatenated training and validation sets before CV?
+- If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
 - Retry Kolmogorov-Arnold Networks
 
 ## Hyperparameters
@@ -24,7 +27,6 @@
   - [GitHub: rodrigo-arenas/sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt)
 - [Optuna](https://github.com/optuna/optuna)
 - For MMC, use `RandomizedSearchCV` instead of `GridSearchCV`. About 50–80 trials is usually enough.
-- If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
 
 ## Ensembling
 
@@ -63,9 +65,7 @@ meta = xgb.XGBRegressor(
 
 ## Other
 
-- Should the embedders be coupled with a scaler on the output to avoid scale imbalance? `QuantileTransformer(n_quantiles=min(1000, len(X_train)), output_distribution="uniform", random_state=0)` and zero mean
 - A2A & MCP
-- Concatenated training and validation sets before CV?
 - Better NN architectures: TabM, TabNet, FT-Transformer (see `pytorch-tabular` for the latter two); Findings in [Why do tree-based models still outperform deep learning on tabular data? (Grinsztajn 2022)](https://arxiv.org/pdf/2207.08815) would suggest: 1. using FT-Transformer, 2. embeddings are more important to NN-based models, 3. putting feature selection in front of NNs could help (it is also what TabM does - it encourages selective feature use and ensembles subnetworks); Of these FT-Transformer is most suitable for distillation & transfer/continuous learning (though for the latter application TabNet might be more robust to regime shifts)
 
 ## Research Skill
