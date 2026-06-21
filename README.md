@@ -2,6 +2,7 @@
 
 - Try neutralization from `numerai-tools`
 - Sharpe > Drawdown > MMC, revisit
+- Check if `Pairwise` is worthwhile at all by applying CV on the same params
 - Retry Kolmogorov-Arnold Networks
 
 ## Hyperparameters
@@ -24,7 +25,6 @@
 - [Optuna](https://github.com/optuna/optuna)
 - For MMC, use `RandomizedSearchCV` instead of `GridSearchCV`. About 50–80 trials is usually enough.
 - If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
-- Check if `Pairwise` is worthwhile at all by applying CV on the same params
 
 ## Ensembling
 
