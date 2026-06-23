@@ -6,6 +6,7 @@
 - Should the embedders be coupled with a scaler on the output to avoid scale imbalance? `QuantileTransformer(n_quantiles=min(1000, len(X_train)), output_distribution="uniform", random_state=0)`
 - Concatenated training and validation sets before CV?
 - If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
+- CV in Ensembler and revisit Drawdown & APY, and earlier composite
 
 ## Hyperparameters
 
