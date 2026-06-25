@@ -412,6 +412,7 @@ if __name__ == '__main__':
                                     #                             estimator=RandomForestRegressor(
                                     #                                 n_estimators=1000,
                                     #                                 min_samples_leaf=300,
+                                    #                                 max_depth=16,
                                     #                             ),
                                     #                             n_shuffles_fit=2,  # Was: 10 (OOM; also 4)
                                     #                             n_shuffles_predict=10,  # Was: 100 (OOM; also 20)
@@ -443,6 +444,7 @@ if __name__ == '__main__':
                                                             estimator=RandomForestRegressor(
                                                                 n_estimators=1000,
                                                                 min_samples_leaf=300,
+                                                                max_depth=16,
                                                             ),
                                                             n_shuffles_fit=2,
                                                             n_shuffles_predict=10,
@@ -469,6 +471,7 @@ if __name__ == '__main__':
                                     #                             n_estimators=1000,
                                     #                             min_samples_leaf=300,
                                     #                             random_state=1337,
+                                    #                             max_depth=16,
                                     #                         ),
                                     #                     ),
                                     #                 ),
@@ -498,6 +501,7 @@ if __name__ == '__main__':
                                                             min_samples_leaf=300,
                                                             max_features=2,
                                                             random_state=1337,
+                                                            max_depth=16,
                                                         ),
                                                     ),
                                                 ),

@@ -5,6 +5,7 @@ from cuml import UMAP
 from cuml.ensemble import RandomForestRegressor
 from lightgbm import LGBMRegressor
 from psutil import cpu_count
+from sklearn.model_selection import ShuffleSplit
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import QuantileTransformer
@@ -22,7 +23,7 @@ from shrubbery.data.downsampling import FitDownsamplerByEra
 from shrubbery.embeddings.autoencoder import AutoencoderEmbedder
 from shrubbery.embeddings.gan import GenerativeAdversarialNetworkEmbedder
 from shrubbery.embeddings.simple import GenericEmbedder
-from shrubbery.ensemble import Ensembler, EnsembleType, EstimatorConfig
+from shrubbery.ensemble import CombinatorialEnsembler, EnsembleType, EstimatorConfig
 from shrubbery.evaluation import NumeraiScorer
 from shrubbery.main import NumeraiRunner, WandbGridSearchCV, config_content, main_arguments
 from shrubbery.metrics import (
@@ -180,11 +181,12 @@ if __name__ == '__main__':
                         ),
                         (
                             'ensembler',
-                            Ensembler(
+                            CombinatorialEnsembler(
                                 ensemble_metric_function=metric,
                                 ensemble_metric_greater_is_better=greater_is_better,
                                 ensemble_type=EnsembleType.SUM_AND_RANK,
                                 mix_combinatorial_cap=300,
+                                cv=ShuffleSplit(n_splits=1, test_size=0.2, random_state=RANDOM_SEED),
                                 estimators=[
                                     # EstimatorConfig(
                                     #     name='mp',
@@ -468,6 +470,7 @@ if __name__ == '__main__':
                                     #                             estimator=RandomForestRegressor(
                                     #                                 n_estimators=1000,
                                     #                                 min_samples_leaf=300,
+                                    #                                 max_depth=16,
                                     #                             ),
                                     #                             n_shuffles_fit=2,  # Was: 10 (OOM; also 4)
                                     #                             n_shuffles_predict=10,  # Was: 100 (OOM; also 20)
@@ -499,6 +502,7 @@ if __name__ == '__main__':
                                                             estimator=RandomForestRegressor(
                                                                 n_estimators=1000,
                                                                 min_samples_leaf=300,
+                                                                max_depth=16,
                                                             ),
                                                             n_shuffles_fit=2,
                                                             n_shuffles_predict=10,
@@ -525,6 +529,7 @@ if __name__ == '__main__':
                                     #                             n_estimators=1000,
                                     #                             min_samples_leaf=300,
                                     #                             random_state=1337,
+                                    #                             max_depth=16,
                                     #                         ),
                                     #                     ),
                                     #                 ),
@@ -554,6 +559,7 @@ if __name__ == '__main__':
                                                             min_samples_leaf=300,
                                                             max_features=2,
                                                             random_state=1337,
+                                                            max_depth=16,
                                                         ),
                                                     ),
                                                 ),
