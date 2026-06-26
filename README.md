@@ -19,7 +19,6 @@ Hyperparameter tuning:
   - n_estimators: 30_000
   - colsample_bytree: 0.1
   - min_data_in_leaf: 10000
-- Hyper-parameter tuning on all models
 - [GitHub: rodrigo-arenas/sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt)
 - [Optuna](https://github.com/optuna/optuna)
 - For MMC, use `RandomizedSearchCV` instead of `GridSearchCV`. About 50–80 trials is usually enough.
