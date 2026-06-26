@@ -4,13 +4,14 @@ from catboost import CatBoostRegressor
 from cuml import UMAP
 from cuml.ensemble import RandomForestRegressor
 from lightgbm import LGBMRegressor
-from optuna.integration import OptunaSearchCV
 from optuna.distributions import CategoricalDistribution
+from optuna_integration.sklearn import OptunaSearchCV
 from psutil import cpu_count
 from sklearn.model_selection import RandomizedSearchCV, ShuffleSplit
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import Pipeline
-from sklearn_genetic import EvolutionConfig, GASearchCV, OptimizationConfig, PopulationConfig, RuntimeConfig
+from sklearn_genetic import GASearchCV
+from sklearn_genetic.config import EvolutionConfig, OptimizationConfig, PopulationConfig, RuntimeConfig
 from sklearn_genetic.schedules import ExponentialAdapter, InverseAdapter
 from sklearn_genetic.space import Categorical
 from xgboost import XGBRegressor
@@ -469,7 +470,6 @@ if __name__ == '__main__':
                                                 'target__estimator__min_samples_leaf': Categorical([200, 250, 300]),
                                                 'target__estimator__max_features': Categorical([1.0, 2]),
                                             },
-                                            n_iter=80,
                                             verbose=1,
                                             evolution_config=EvolutionConfig(
                                                 population_size=16,
@@ -479,9 +479,8 @@ if __name__ == '__main__':
                                             ),
                                             population_config=PopulationConfig(
                                                 initializer='smart',
-                                                warm_start_configs=[{'C': 1.0, 'class_weight': None}],
                                             ),
-                                            runtime_config=RuntimeConfig(n_jobs=1, parallel_backend='auto', use_cache=True),
+                                            runtime_config=RuntimeConfig(n_jobs=1, parallel_backend='auto', use_cache=True, verbose=True),
                                             optimization_config=OptimizationConfig(
                                                 local_search=True,
                                                 local_search_top_k=2,
@@ -523,7 +522,7 @@ if __name__ == '__main__':
                                                 'target__estimator__max_features': [1.0, 2],
                                             },
                                             n_iter=80,
-                                            verbosity=10,
+                                            verbose=10,
                                         ),
                                     ),
                                     EstimatorConfig(
