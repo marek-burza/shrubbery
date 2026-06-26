@@ -75,3 +75,8 @@ To use it:
 ```bash
 claude --add-dir ~/workspace/shrubbery
 ```
+
+## Experiments Table
+
+| Commit | Metric | Status | Description |
+| ------ | ------ | ------ | ----------- |
