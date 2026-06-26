@@ -63,7 +63,7 @@ if __name__ == '__main__':
             neutralization_proportion=0.5,
             neutralization_normalize=True,
             estimator=FitDownsamplerByEra(
-                era_stride=1,
+                era_stride=arguments.training_era_stride,
                 era_offset=0,
                 estimator=Pipeline(
                     steps=[
