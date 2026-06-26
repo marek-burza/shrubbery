@@ -57,8 +57,7 @@ meta = xgb.XGBRegressor(
 
 - Feature Selection (analyse which features influence model performance most):
   - [successor to "BorutaShap"?](https://github.com/ThomasBury/arfs)
-  - [GitHub: manuel-calzolari/sklearn-genetic](https://github.com/manuel-calzolari/sklearn-genetic) or better yet the more up-to-date and broad sklearn-genetic-opt
-  - http://scikit-optimize.github.io/
+  - [GitHub: rodrigo-arenas/sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt)
   - May be relevant for the models which do not have it built in (i.e. boosted models have a parameter which governs percentage of features visible to individual tree)
   - Applied only on the additional features (rather than all) from medium, fncv3_features or large
   - take x% features that are most correlated to the target variable and for rest use dimensionality reduction techniques to integrate almost all features into your model
