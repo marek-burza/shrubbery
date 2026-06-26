@@ -58,13 +58,13 @@ if __name__ == '__main__':
         feature_set_name='small',  # fncv3_features
         retrain=arguments.retrain,
         deterministic=False,
-        estimator=NumeraiNeutralization(
-            neutralization_cap=None,
-            neutralization_proportion=0.5,
-            neutralization_normalize=True,
-            estimator=FitDownsamplerByEra(
-                era_stride=arguments.training_era_stride,
-                era_offset=0,
+        estimator=FitDownsamplerByEra(
+            era_stride=arguments.training_era_stride,
+            era_offset=0,
+            estimator=NumeraiNeutralization(
+                neutralization_cap=None,
+                neutralization_proportion=0.5,
+                neutralization_normalize=True,
                 estimator=Pipeline(
                     steps=[
                         (
