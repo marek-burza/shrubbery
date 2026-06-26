@@ -22,9 +22,7 @@
   - colsample_bytree: 0.1
   - min_data_in_leaf: 10000
 - Hyper-parameter tuning on all models
-- Genetic / evolutionary hyperparameter tuning:
-  - [Towards Data Science: Tune Your Scikit-learn Model Using Evolutionary Algorithms (applying sklearn-genetic-opt)](https://towardsdatascience.com/tune-your-scikit-learn-model-using-evolutionary-algorithms-30538248ac16)
-  - [GitHub: rodrigo-arenas/sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt)
+- [GitHub: rodrigo-arenas/sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt)
 - [Optuna](https://github.com/optuna/optuna)
 - For MMC, use `RandomizedSearchCV` instead of `GridSearchCV`. About 50–80 trials is usually enough.
 
@@ -57,7 +55,7 @@ meta = xgb.XGBRegressor(
 
 - Feature Selection (analyse which features influence model performance most):
   - [successor to "BorutaShap"?](https://github.com/ThomasBury/arfs)
-  - [GitHub: rodrigo-arenas/sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt)
+  - [Towards Data Science: Tune Your Scikit-learn Model Using Evolutionary Algorithms (applying sklearn-genetic-opt)](https://towardsdatascience.com/tune-your-scikit-learn-model-using-evolutionary-algorithms-30538248ac16)
   - May be relevant for the models which do not have it built in (i.e. boosted models have a parameter which governs percentage of features visible to individual tree)
   - Applied only on the additional features (rather than all) from medium, fncv3_features or large
   - take x% features that are most correlated to the target variable and for rest use dimensionality reduction techniques to integrate almost all features into your model
