@@ -4,9 +4,17 @@ from catboost import CatBoostRegressor
 from cuml import UMAP
 from cuml.ensemble import RandomForestRegressor
 from lightgbm import LGBMRegressor
+from optuna.distributions import CategoricalDistribution
+from optuna_integration.sklearn import OptunaSearchCV
 from psutil import cpu_count
+from sklearn.model_selection import RandomizedSearchCV, ShuffleSplit
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import QuantileTransformer
+from sklearn_genetic import GASearchCV
+from sklearn_genetic.config import EvolutionConfig, OptimizationConfig, PopulationConfig, RuntimeConfig
+from sklearn_genetic.schedules import ExponentialAdapter, InverseAdapter
+from sklearn_genetic.space import Categorical
 from xgboost import XGBRegressor
 
 from shrubbery.adapter import (
@@ -15,13 +23,13 @@ from shrubbery.adapter import (
     LearningSchedule,
     SchedulerType,
 )
-from shrubbery.constants import COLUMN_INDEX_TARGET
+from shrubbery.constants import COLUMN_INDEX_TARGET, RANDOM_SEED
 from shrubbery.data.columns import NumeraiFeaturesSelector, NumeraiTargetSelector
 from shrubbery.data.downsampling import FitDownsamplerByEra
 from shrubbery.embeddings.autoencoder import AutoencoderEmbedder
 from shrubbery.embeddings.gan import GenerativeAdversarialNetworkEmbedder
 from shrubbery.embeddings.simple import GenericEmbedder
-from shrubbery.ensemble import Ensembler, EnsembleType, EstimatorConfig
+from shrubbery.ensemble import CombinatorialEnsembler, EnsembleType, EstimatorConfig
 from shrubbery.evaluation import NumeraiScorer
 from shrubbery.main import NumeraiRunner, WandbGridSearchCV, config_content, main_arguments
 from shrubbery.metrics import (
@@ -49,8 +57,10 @@ if __name__ == '__main__':
         variables={
             'sharpe': PerEraSharpe(),
             'fnc': FeatureNeutralCorrelation(),
+            'feat_exp': MaxFeatureExposure(),
+            'drawdown': PerEraMaxDrawdown(),
         },
-        formula='sharpe + 8 * fnc',
+        formula='sharpe + 8 * fnc + 2 * drawdown - 1.5 * feat_exp',
     )
     greater_is_better = True
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
@@ -126,15 +136,115 @@ if __name__ == '__main__':
                                     UMAP(n_components=3, n_neighbors=30, random_state=1337),
                                     UMAP(n_components=3, n_neighbors=45, random_state=1337),
                                 ],
+                                # estimators=[
+                                #     Pipeline(
+                                #         steps=[
+                                #             (
+                                #                 'embedder',
+                                #                 AutoencoderEmbedder(
+                                #                     batch_size=1024,
+                                #                     epochs=30,
+                                #                     layer_units=[32, 24, 16],
+                                #                     denoise=True,
+                                #                     learning_rate=1e-4,
+                                #                     batch_norm_eps=1e-3,
+                                #                     device='cuda',
+                                #                     compiler=CompilerBackend.JIT,
+                                #                     learning_schedule=LearningSchedule(
+                                #                         scheduler=SchedulerType.COSINE,
+                                #                         warmup_epochs=2,
+                                #                         warmup_start_factor=0.1,
+                                #                         cosine_min_lr_ratio=0.01,
+                                #                     ),
+                                #                     early_stopping=EarlyStopping(
+                                #                         val_fraction=0.1,
+                                #                         patience=3,
+                                #                         min_epochs=3,
+                                #                     ),
+                                #                     autocast=True,
+                                #                 ),
+                                #             ),
+                                #             (
+                                #                 'quantile',
+                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
+                                #             )
+                                #         ],
+                                #     ),
+                                #     Pipeline(
+                                #         steps=[
+                                #             (
+                                #                 'embedder',
+                                #                 GenerativeAdversarialNetworkEmbedder(
+                                #                     batch_size=256,
+                                #                     epochs=20,
+                                #                     latent_dim=10,
+                                #                     generator_layer_units=[16, 24, 32],
+                                #                     discriminator_layer_units=[32, 24, 16],
+                                #                     learning_rate=1e-4,
+                                #                     device='cuda',
+                                #                     compiler=CompilerBackend.JIT,
+                                #                     learning_schedule=LearningSchedule(
+                                #                         scheduler=SchedulerType.COSINE,
+                                #                         warmup_epochs=1,
+                                #                         warmup_start_factor=0.1,
+                                #                         cosine_min_lr_ratio=0.01,
+                                #                     ),
+                                #                     autocast=False,
+                                #                 ),
+                                #             ),
+                                #             (
+                                #                 'quantile',
+                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
+                                #             )
+                                #         ],
+                                #     ),
+                                #     Pipeline(
+                                #         steps=[
+                                #             (
+                                #                 'embedder',
+                                #                 UMAP(n_components=3, n_neighbors=15, random_state=RANDOM_SEED),
+                                #             ),
+                                #             (
+                                #                 'quantile',
+                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
+                                #             ),
+                                #         ],
+                                #     ),
+                                #     Pipeline(
+                                #         steps=[
+                                #             (
+                                #                 'embedder',
+                                #                 UMAP(n_components=3, n_neighbors=30, random_state=RANDOM_SEED),
+                                #             ),
+                                #             (
+                                #                 'quantile',
+                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
+                                #             ),
+                                #         ],
+                                #     ),
+                                #     Pipeline(
+                                #         steps=[
+                                #             (
+                                #                 'embedder',
+                                #                 UMAP(n_components=3, n_neighbors=45, random_state=RANDOM_SEED),
+                                #             ),
+                                #             (
+                                #                 'quantile',
+                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
+                                #             ),
+                                #         ],
+                                #     ),
+                                # ],
                             ),
                         ),
                         (
                             'ensembler',
-                            Ensembler(
+                            CombinatorialEnsembler(
                                 ensemble_metric_function=metric,
                                 ensemble_metric_greater_is_better=greater_is_better,
                                 ensemble_type=EnsembleType.SUM_AND_RANK,
                                 mix_combinatorial_cap=300,
+                                cv=ShuffleSplit(n_splits=1, test_size=0.2, random_state=RANDOM_SEED),
                                 estimators=[
                                     # EstimatorConfig(
                                     #     name='mp',
@@ -405,23 +515,56 @@ if __name__ == '__main__':
                                         ),
                                     ),
                                     # EstimatorConfig(
-                                    #     name='2rf',
-                                    #     estimator=WandbGridSearchCV(
-                                    #         model_name='2rf',
+                                    #     name='rf3',
+                                    #     estimator=OptunaSearchCV(
                                     #         estimator=Pipeline(
                                     #             steps=[
                                     #                 ('features', NumeraiFeaturesSelector()),
                                     #                 (
                                     #                     'target',
                                     #                     NumeraiTargetSelector(
-                                    #                         estimator=Pairwise(
-                                    #                             estimator=RandomForestRegressor(
-                                    #                                 n_estimators=1000,
-                                    #                                 min_samples_leaf=300,
-                                    #                                 max_depth=16,
-                                    #                             ),
-                                    #                             n_shuffles_fit=2,  # Was: 10 (OOM; also 4)
-                                    #                             n_shuffles_predict=10,  # Was: 100 (OOM; also 20)
+                                    #                         estimator=RandomForestRegressor(
+                                    #                             # Notes:
+                                    #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
+                                    #                             # * https://github.com/zygmuntz/numer.ai
+                                    #                             n_estimators=1000,
+                                    #                             min_samples_leaf=300,
+                                    #                             random_state=1337,
+                                    #                             max_depth=16,
+                                    #                         ),
+                                    #                     ),
+                                    #                 ),
+                                    #             ],
+                                    #         ),
+                                    #         cv=splitter,
+                                    #         scoring=scorer,
+                                    #         param_distributions={
+                                    #             'target__target': CategoricalDistribution(['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60']),
+                                    #             'target__estimator__n_estimators': CategoricalDistribution([100, 500, 1000]),
+                                    #             'target__estimator__min_samples_leaf': CategoricalDistribution([200, 250, 300]),
+                                    #             'target__estimator__max_features': CategoricalDistribution([1.0, 2]),
+                                    #         },
+                                    #         max_iter=80,
+                                    #         verbose=10,
+                                    #     ),
+                                    # ),
+                                    # EstimatorConfig(
+                                    #     name='rf2',
+                                    #     estimator=GASearchCV(
+                                    #         estimator=Pipeline(
+                                    #             steps=[
+                                    #                 ('features', NumeraiFeaturesSelector()),
+                                    #                 (
+                                    #                     'target',
+                                    #                     NumeraiTargetSelector(
+                                    #                         estimator=RandomForestRegressor(
+                                    #                             # Notes:
+                                    #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
+                                    #                             # * https://github.com/zygmuntz/numer.ai
+                                    #                             n_estimators=1000,
+                                    #                             min_samples_leaf=300,
+                                    #                             random_state=1337,
+                                    #                             max_depth=16,
                                     #                         ),
                                     #                     ),
                                     #                 ),
@@ -430,36 +573,66 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             'target__target': ['target_ralph_20', 'target_caroline_20', 'target_tyler_20', 'target_cyrusd_60', 'target_sam_60', 'target_victor_20', 'target_cyrusd_20', 'target_victor_60', 'target_tyler_60', 'target_echo_20', 'target_xerxes_60', 'target_charlie_60', 'target_charlie_20', 'target_rowan_20', 'target_caroline_60', 'target_agnes_20', 'target_xerxes_20', 'target_delta_20', 'target_ender_20', 'target_waldo_60', 'target_sam_20', 'target_bravo_20', 'target_claudia_60', 'target_ralph_60', 'target_delta_60', 'target_bravo_60', 'target_teager2b_20', 'target_alpha_20', 'target_jasper_20', 'target_waldo_20', 'target', 'target_echo_60', 'target_jasper_60', 'target_teager2b_60', 'target_claudia_20', 'target_alpha_60', 'target_agnes_60', 'target_ender_60', 'target_rowan_60'],
+                                    #             'target__target': Categorical(['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60']),
+                                    #             'target__estimator__n_estimators': Categorical([100, 500, 1000]),
+                                    #             'target__estimator__min_samples_leaf': Categorical([200, 250, 300]),
+                                    #             'target__estimator__max_features': Categorical([1.0, 2]),
+                                    #         },
+                                    #         verbose=1,
+                                    #         evolution_config=EvolutionConfig(
+                                    #             population_size=16,
+                                    #             generations=12,
+                                    #             crossover_probability=ExponentialAdapter(0.85, 0.45, 0.08),
+                                    #             mutation_probability=InverseAdapter(0.18, 0.55, 0.12),
+                                    #         ),
+                                    #         population_config=PopulationConfig(
+                                    #             initializer='smart',
+                                    #         ),
+                                    #         runtime_config=RuntimeConfig(n_jobs=1, parallel_backend='auto', use_cache=True, verbose=True),
+                                    #         optimization_config=OptimizationConfig(
+                                    #             local_search=True,
+                                    #             local_search_top_k=2,
+                                    #             local_search_steps=2,
+                                    #             diversity_control=True,
+                                    #             random_immigrants_fraction=0.15,
+                                    #             fitness_sharing=True,
+                                    #         ),
+                                    #     ),
+                                    # ),
+                                    # EstimatorConfig(
+                                    #     name='rf1',
+                                    #     estimator=RandomizedSearchCV(
+                                    #         estimator=Pipeline(
+                                    #             steps=[
+                                    #                 ('features', NumeraiFeaturesSelector()),
+                                    #                 (
+                                    #                     'target',
+                                    #                     NumeraiTargetSelector(
+                                    #                         estimator=RandomForestRegressor(
+                                    #                             # Notes:
+                                    #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
+                                    #                             # * https://github.com/zygmuntz/numer.ai
+                                    #                             n_estimators=1000,
+                                    #                             min_samples_leaf=300,
+                                    #                             random_state=1337,
+                                    #                             max_depth=16,
+                                    #                         ),
+                                    #                     ),
+                                    #                 ),
+                                    #             ],
+                                    #         ),
+                                    #         cv=splitter,
+                                    #         scoring=scorer,
+                                    #         param_distributions={
+                                    #             'target__target': ['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
                                     #             'target__estimator__n_estimators': [100, 500, 1000],
                                     #             'target__estimator__min_samples_leaf': [200, 250, 300],
                                     #             'target__estimator__max_features': [1.0, 2],
                                     #         },
+                                    #         n_iter=80,
+                                    #         verbose=10,
                                     #     ),
                                     # ),
-                                    EstimatorConfig(
-                                        name='2rf',
-                                        estimator=Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_ralph_20',
-                                                        estimator=Pairwise(
-                                                            estimator=RandomForestRegressor(
-                                                                n_estimators=1000,
-                                                                min_samples_leaf=300,
-                                                                max_depth=16,
-                                                            ),
-                                                            n_shuffles_fit=2,
-                                                            n_shuffles_predict=10,
-                                                        ),
-                                                    ),
-                                                ),
-                                            ],
-                                        ),
-                                    ),
                                     # EstimatorConfig(
                                     #     name='rf',
                                     #     estimator=WandbGridSearchCV(
@@ -684,93 +857,6 @@ if __name__ == '__main__':
                                                                 patience=5,
                                                                 min_epochs=3,
                                                             ),
-                                                        ),
-                                                    ),
-                                                ),
-                                            ],
-                                        ),
-                                    ),
-                                    # EstimatorConfig(
-                                    #     name='2nn',
-                                    #     estimator=WandbGridSearchCV(
-                                    #         model_name='2nn',
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=Pairwise(
-                                    #                             estimator=FeedforwardNeuralNetworkRegressor(
-                                    #                                 layer_units=[32, 16],
-                                    #                                 learning_rate=1e-4,
-                                    #                                 regularization_scale=1e-3,
-                                    #                                 # Pairwise n_shuffles_fit=4 effectively quadruples data
-                                    #                                 # per fit; keep epochs lower than a plain FNN but enough
-                                    #                                 # for ONE_CYCLE warmup + decay to play out.
-                                    #                                 epochs=8,
-                                    #                                 batch_size=2048,
-                                    #                                 device='cuda',
-                                    #                                 compiler=CompilerBackend.JIT,
-                                    #                                 autocast=True,
-                                    #                                 learning_schedule=LearningSchedule(
-                                    #                                     scheduler=SchedulerType.ONE_CYCLE,
-                                    #                                     one_cycle_pct_start=0.2,
-                                    #                                 ),
-                                    #                                 early_stopping=EarlyStopping(
-                                    #                                     val_fraction=0.1,
-                                    #                                     patience=3,
-                                    #                                     min_epochs=4,
-                                    #                                 ),
-                                    #                             ),
-                                    #                             n_shuffles_fit=4,
-                                    #                             n_shuffles_predict=10,
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_grid={
-                                    #             'target__target': ['target_caroline_60', 'target_xerxes_20', 'target_tyler_20', 'target_victor_60', 'target_victor_20', 'target_caroline_20', 'target_waldo_60', 'target_teager2b_60', 'target_rowan_60', 'target_ender_20', 'target_ralph_60', 'target_agnes_20', 'target_ralph_20', 'target_cyrusd_20', 'target_tyler_60', 'target_sam_60', 'target_ender_60', 'target_charlie_20', 'target_delta_20', 'target_jasper_20', 'target_echo_20', 'target_claudia_20', 'target_charlie_60', 'target_rowan_20', 'target_echo_60', 'target_sam_20', 'target_teager2b_20', 'target_bravo_60', 'target', 'target_waldo_20', 'target_xerxes_60', 'target_claudia_60', 'target_cyrusd_60', 'target_delta_60', 'target_bravo_20', 'target_alpha_60', 'target_alpha_20', 'target_jasper_60', 'target_agnes_60'],
-                                    #         },
-                                    #     ),
-                                    # ),
-                                    EstimatorConfig(
-                                        name='2nn',
-                                        estimator=Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_caroline_60',
-                                                        estimator=Pairwise(
-                                                            estimator=FeedforwardNeuralNetworkRegressor(
-                                                                layer_units=[32, 16],
-                                                                learning_rate=1e-4,
-                                                                regularization_scale=1e-3,
-                                                                # Pairwise n_shuffles_fit=4 effectively quadruples data
-                                                                # per fit; keep epochs lower than a plain FNN but enough
-                                                                # for ONE_CYCLE warmup + decay to play out.
-                                                                epochs=8,
-                                                                batch_size=2048,
-                                                                device='cuda',
-                                                                compiler=CompilerBackend.JIT,
-                                                                autocast=True,
-                                                                learning_schedule=LearningSchedule(
-                                                                    scheduler=SchedulerType.ONE_CYCLE,
-                                                                    one_cycle_pct_start=0.2,
-                                                                ),
-                                                                early_stopping=EarlyStopping(
-                                                                    val_fraction=0.1,
-                                                                    patience=3,
-                                                                    min_epochs=4,
-                                                                ),
-                                                            ),
-                                                            n_shuffles_fit=4,
-                                                            n_shuffles_predict=10,
                                                         ),
                                                     ),
                                                 ),
