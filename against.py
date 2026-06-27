@@ -41,7 +41,7 @@ from shrubbery.metrics import (
     PerEraMaxDrawdown,
     PerEraSharpe,
 )
-from shrubbery.neutralization import NumeraiNeutralization
+from shrubbery.neutralization import NumeraiToolsNeutralization
 from shrubbery.pairwise import Pairwise
 from shrubbery.universe.factorization_machines import FMRegressor
 from shrubbery.universe.fnn import FeedforwardNeuralNetworkRegressor
@@ -53,7 +53,7 @@ from shrubbery.validation import NumeraiTimeSeriesSplitter
 
 if __name__ == '__main__':
     arguments = main_arguments()
-    metric = PerEraMaxDrawdown()
+    metric = PerEraSharpe()
     greater_is_better = True
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
     splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
@@ -67,10 +67,8 @@ if __name__ == '__main__':
         estimator=FitDownsamplerByEra(
             era_stride=arguments.training_era_stride,
             era_offset=0,
-            estimator=NumeraiNeutralization(
-                neutralization_cap=None,
+            estimator=NumeraiToolsNeutralization(
                 neutralization_proportion=0.5,
-                neutralization_normalize=True,
                 estimator=Pipeline(
                     steps=[
                         (
