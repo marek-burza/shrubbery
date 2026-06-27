@@ -4,7 +4,7 @@ This file provides guidance to user and coding agent when working with code in t
 
 ## Project Overview
 
-This repository contains model configuration scripts for the Numerai tournament - a hedge fund that crowdsources stock market predictions from data scientists using anonymized financial data (the user can then stake on the predictions similarly to how it is done for [CrunchDAO](https://crunchdao.com/)). Each Python file in the root directory defines a distinct model variant that is submitted to the tournament weekly.
+This repository contains model configuration scripts for the [Numerai](https://numer.ai/) tournament - a hedge fund that crowdsources stock market predictions from data scientists using anonymized financial data (the user can then stake on the predictions similarly to how it is done for [CrunchDAO](https://crunchdao.com/)). Each Python file in the root directory defines a distinct model variant that is submitted to the tournament weekly.
 
 The models are built on the [shrubbery](https://github.com/altermarkive/shrubbery), which provides the ML pipeline infrastructure: data ingestion, training, ensemble combination, neutralization, and tournament submission. See shrubbery's own README.md for its internals.
 
