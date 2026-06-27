@@ -6,7 +6,33 @@ This file provides guidance to user and coding agent when working with code in t
 
 This repository contains model configuration scripts for the [Numerai](https://numer.ai/) tournament - a hedge fund that crowdsources stock market predictions from data scientists using anonymized financial data (the user can then stake on the predictions similarly to how it is done for [CrunchDAO](https://crunchdao.com/)). Each Python file in the root directory defines a distinct model variant that is submitted to the tournament weekly.
 
-The models are built on the [shrubbery](https://github.com/altermarkive/shrubbery), which provides the ML pipeline infrastructure: data ingestion, training, ensemble combination, neutralization, and tournament submission. See shrubbery's own README.md for its internals.
+The models are built on the [`shrubbery`](https://github.com/altermarkive/shrubbery), which provides the ML pipeline infrastructure: data ingestion, training, ensemble combination, neutralization, and tournament submission. See `shrubbery`'s own README.md for its internals.
+
+## Running Models
+
+Models are executed by the user in a Docker container via shrubbery's `run.py`:
+
+```bash
+# Run model inference
+run.py -- again.py
+
+# Run model training
+run.py -- again.py --retrain
+```
+
+Models are executed by the coding agent already inside the Docker container directly via `uv`:
+
+```bash
+# Run model inference
+uv run python again.py
+
+# Run model training
+uv run python again.py --retrain
+```
+
+All models also run automatically via cron (see `tournament.cron`) Tuesday-Saturday at 15:30 UTC. The cron job runs every `*.py` file in the repo.
+
+There is no test suite or linting configured in this repository. Linting lives only in `shrubbery`.
 
 ## A/B Experiments Planned for Manual Run by the User
 
