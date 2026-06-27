@@ -100,6 +100,8 @@ This project is experimental and evolves frequently - model variants get added/r
 
 ## A/B Experiments Planned for Manual Run by the User
 
+This section is not standard project documentation - it is a living collection of user's ideas, experiments to try by the user (not the coding agent), and research links covering: model architectures, AutoML tools, metrics priorities, feature selection strategies, ensembling approaches, hyperparameter ranges, and neutralization techniques.
+
 Basics:
 
 - Sharpe > Drawdown > MMC, revisit
