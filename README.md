@@ -67,6 +67,14 @@ The model files (`again.py`, `against.py`, etc.) share the same base training ha
 - **Inside ensemble**: Each base learner may apply different parameters (or parameter grid/distributions) and the set of base learners and ensemble meta model may differ as well
 - **Outside pipeline**: `NumeraiNeutralization` wraps the entire Pipeline, neutralizing final ensemble output, but its parameters may differ
 
+### Key Shared Configuration
+
+- **Feature set**: `'small'` (larger alternatives like `'fncv3_features'` are commented out for now)
+- **Targets**: CV search across available targets `['target', 'target_...', ...]` alongside base learner model parameters
+- **CV**: 3-fold `NumeraiTimeSeriesSplitter` with 12-era embargo
+- **Scoring**: `PerEraSharpe` (per-era correlation Sharpe ratio)
+- **Ensemble metric**: `PerEraSharpe`
+
 ## A/B Experiments Planned for Manual Run by the User
 
 Basics:
