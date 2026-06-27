@@ -34,6 +34,15 @@ All models also run automatically via cron (see `tournament.cron`) Tuesday-Satur
 
 There is no test suite or linting configured in this repository. Linting lives only in `shrubbery`.
 
+## Architecture
+
+### Two-Stage Pipeline
+
+Every model script follows the same pattern - a `NumeraiRunner` wrapping a `scikit-learn` `Pipeline` model with two stages:
+
+1. **Embedding stage** (`GenericEmbedder`): Augments features by concatenating outputs from one or more embedding techniques (GAN, Autoencoder, UMAP, etc.)
+2. **Ensemble stage** (`CombinatorialEnsembler`): Trains base learners independently, then combines them via `SUM_AND_RANK` (sum predictions, then percentile-rank) or `PRODUCT_AND_ROOT`.
+
 ## A/B Experiments Planned for Manual Run by the User
 
 Basics:
