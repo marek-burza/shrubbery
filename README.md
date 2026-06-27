@@ -59,6 +59,14 @@ The `Pipeline` model is wrapped in `NumeraiNeutralization` (direct feature expos
 | `wd` | Wide & Deep - PyTorch |
 | `fm` | Factorization Machines |
 
+### Model Variants - What Differs Between Files
+
+The model files (`again.py`, `against.py`, etc.) share the same base training harness but vary in three dimensions:
+
+- **Inside embedding**: The set of embedding models or their parameters may differ
+- **Inside ensemble**: Each base learner may apply different parameters (or parameter grid/distributions) and the set of base learners and ensemble meta model may differ as well
+- **Outside pipeline**: `NumeraiNeutralization` wraps the entire Pipeline, neutralizing final ensemble output, but its parameters may differ
+
 ## A/B Experiments Planned for Manual Run by the User
 
 Basics:
