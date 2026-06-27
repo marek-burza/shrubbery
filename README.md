@@ -49,8 +49,8 @@ The `Pipeline` model is wrapped in `NumeraiNeutralization` (direct feature expos
 
 | Name | Model |
 |------|-------|
-| `lgb` | LightGBM |
-| `xgb` | XGBoost |
+| `lb` | LightGBM |
+| `xb` | XGBoost |
 | `rf` | Random Forest (cuML) |
 | `sv` | SVR (cuML) |
 | `tp` | TPOT - Genetic AutoML |
