@@ -83,6 +83,17 @@ The model files (`again.py`, `against.py`, etc.) share the same base training ha
 4. Ensemble combination → neutralization
 5. Submit predictions to Numerai API + upload diagnostics to W&B
 
+### Workspace
+
+The `workspace/` directory (git-ignored) contains:
+- `data/` - cached Numerai parquet files
+- `models/` - serialized trained models
+- `predictions/` - generated prediction files
+
+### Docker Environment
+
+Uses `.env` with: `NUMERAI_PUBLIC_ID`, `NUMERAI_SECRET_KEY`, `WANDB_API_KEY`, `WANDB_ENTITY`, `WANDB_PROJECT`
+
 ## A/B Experiments Planned for Manual Run by the User
 
 Basics:
