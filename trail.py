@@ -7,7 +7,7 @@ from lightgbm import LGBMRegressor
 from optuna.distributions import CategoricalDistribution
 from optuna_integration.sklearn import OptunaSearchCV
 from psutil import cpu_count
-from sklearn.model_selection import RandomizedSearchCV, ShuffleSplit
+from sklearn.model_selection import RandomizedSearchCV
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import QuantileTransformer
@@ -244,7 +244,7 @@ if __name__ == '__main__':
                                 ensemble_metric_greater_is_better=greater_is_better,
                                 ensemble_type=EnsembleType.SUM_AND_RANK,
                                 mix_combinatorial_cap=300,
-                                cv=ShuffleSplit(n_splits=1, test_size=0.2, random_state=RANDOM_SEED),
+                                cv=NumeraiTimeSeriesSplitter(cv=5, embargo=12),
                                 estimators=[
                                     # EstimatorConfig(
                                     #     name='mp',
