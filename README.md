@@ -1,4 +1,4 @@
-# Shrubbery
+# Numerai Models
 
 This file provides guidance to user and coding agent when working with code in this repository.
 
@@ -93,6 +93,10 @@ The `workspace/` directory (git-ignored) contains:
 ### Docker Environment
 
 Uses `.env` with: `NUMERAI_PUBLIC_ID`, `NUMERAI_SECRET_KEY`, `WANDB_API_KEY`, `WANDB_ENTITY`, `WANDB_PROJECT`
+
+## Maintaining This File
+
+This project is experimental and evolves frequently - model variants get added/removed, embedder strategies change, shared configuration drifts. When making changes that affect the architecture, model variant table, or shared defaults described above, update this file to match. If the user's priorities shift (e.g. new scoring metrics, different feature sets, changed base learners), reflect those changes here so future sessions start with accurate context.
 
 ## A/B Experiments Planned for Manual Run by the User
 
