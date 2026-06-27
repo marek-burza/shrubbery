@@ -75,6 +75,14 @@ The model files (`again.py`, `against.py`, etc.) share the same base training ha
 - **Scoring**: `PerEraSharpe` (per-era correlation Sharpe ratio)
 - **Ensemble metric**: `PerEraSharpe`
 
+### Training Harness Data Flow
+
+1. Numerai API → download parquet → decode `int8` features (÷4.0 → float)
+2. Embedding augmentation
+3. Per-learner: CV parameter search → train with best parameters → predict
+4. Ensemble combination → neutralization
+5. Submit predictions to Numerai API + upload diagnostics to W&B
+
 ## A/B Experiments Planned for Manual Run by the User
 
 Basics:
