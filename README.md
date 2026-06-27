@@ -45,6 +45,20 @@ Every model script follows the same pattern - a `NumeraiRunner` wrapping a `scik
 
 The `Pipeline` model is wrapped in `NumeraiNeutralization` (direct feature exposure neutralization wrapper).
 
+### Example Base Learners (inside the ensemble)
+
+| Name | Model |
+|------|-------|
+| `lgb` | LightGBM |
+| `xgb` | XGBoost |
+| `rf` | Random Forest (cuML) |
+| `sv` | SVR (cuML) |
+| `tp` | TPOT - Genetic AutoML |
+| `rn` | ResNet - PyTorch, residual blocks |
+| `nn` | FNN - PyTorch feedforward |
+| `wd` | Wide & Deep - PyTorch |
+| `fm` | Factorization Machines |
+
 ## A/B Experiments Planned for Manual Run by the User
 
 Basics:
