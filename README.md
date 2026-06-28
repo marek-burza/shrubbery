@@ -110,8 +110,7 @@ Basics:
 
 Hyperparameter tuning:
 
-- [Kaggle post: Numerai LightGBM Hyperparameter Search with Optuna](https://www.kaggle.com/code/svendaj/numerai-lightgbm-hyperparameter-search-with-optuna/#Best-results)
-- Try these with LightGBM (unless there is newer numerai massive hyperparam search):
+- Try these with LightGBM:
   - num_leaves: [30, 40, 50, 2**10]
   - max_depth: [4, 5, 6, 10]
   - learning_rate: [0.05, 0.01, 0.001, 0.005]
