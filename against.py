@@ -58,7 +58,7 @@ if __name__ == '__main__':
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
     splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
-        notes='Drawdown',
+        notes='NTN',
         numerai_model_id=Path(__file__).stem,
         version='latest',
         feature_set_name='small',  # fncv3_features
