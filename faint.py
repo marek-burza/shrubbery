@@ -53,12 +53,12 @@ from shrubbery.validation import NumeraiTimeSeriesSplitter
 
 if __name__ == '__main__':
     arguments = main_arguments()
-    metric = PerEraMaxAPY()
+    metric = PerEraSharpe()
     greater_is_better = True
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
     splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
-        notes='APY',
+        notes='EmbScale',
         numerai_model_id=Path(__file__).stem,
         version='latest',
         feature_set_name='small',  # fncv3_features
@@ -84,149 +84,149 @@ if __name__ == '__main__':
                                 # 5. Tried Isomap and KernelPCA but because they resulted in OOM I needed to downsample too much
                                 # 6. SOM was fequently a disadvantage as an additional embedder
                                 # 7. TruncatedSVD was not adding anything in terms of performance
-                                estimators=[
-                                    AutoencoderEmbedder(
-                                        batch_size=1024,
-                                        epochs=30,
-                                        layer_units=[32, 24, 16],
-                                        denoise=True,
-                                        learning_rate=1e-4,
-                                        batch_norm_eps=1e-3,
-                                        device='cuda',
-                                        compiler=CompilerBackend.JIT,
-                                        learning_schedule=LearningSchedule(
-                                            scheduler=SchedulerType.COSINE,
-                                            warmup_epochs=2,
-                                            warmup_start_factor=0.1,
-                                            cosine_min_lr_ratio=0.01,
-                                        ),
-                                        early_stopping=EarlyStopping(
-                                            val_fraction=0.1,
-                                            patience=3,
-                                            min_epochs=3,
-                                        ),
-                                        autocast=True,
-                                    ),
-                                    GenerativeAdversarialNetworkEmbedder(
-                                        batch_size=256,
-                                        epochs=20,
-                                        latent_dim=10,
-                                        generator_layer_units=[16, 24, 32],
-                                        discriminator_layer_units=[32, 24, 16],
-                                        learning_rate=1e-4,
-                                        device='cuda',
-                                        compiler=CompilerBackend.JIT,
-                                        learning_schedule=LearningSchedule(
-                                            scheduler=SchedulerType.COSINE,
-                                            warmup_epochs=1,
-                                            warmup_start_factor=0.1,
-                                            cosine_min_lr_ratio=0.01,
-                                        ),
-                                        autocast=False,
-                                    ),
-                                    UMAP(n_components=3, n_neighbors=15, random_state=1337),
-                                    UMAP(n_components=3, n_neighbors=30, random_state=1337),
-                                    UMAP(n_components=3, n_neighbors=45, random_state=1337),
-                                ],
                                 # estimators=[
-                                #     Pipeline(
-                                #         steps=[
-                                #             (
-                                #                 'embedder',
-                                #                 AutoencoderEmbedder(
-                                #                     batch_size=1024,
-                                #                     epochs=30,
-                                #                     layer_units=[32, 24, 16],
-                                #                     denoise=True,
-                                #                     learning_rate=1e-4,
-                                #                     batch_norm_eps=1e-3,
-                                #                     device='cuda',
-                                #                     compiler=CompilerBackend.JIT,
-                                #                     learning_schedule=LearningSchedule(
-                                #                         scheduler=SchedulerType.COSINE,
-                                #                         warmup_epochs=2,
-                                #                         warmup_start_factor=0.1,
-                                #                         cosine_min_lr_ratio=0.01,
-                                #                     ),
-                                #                     early_stopping=EarlyStopping(
-                                #                         val_fraction=0.1,
-                                #                         patience=3,
-                                #                         min_epochs=3,
-                                #                     ),
-                                #                     autocast=True,
-                                #                 ),
-                                #             ),
-                                #             (
-                                #                 'quantile',
-                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
-                                #             )
-                                #         ],
+                                #     AutoencoderEmbedder(
+                                #         batch_size=1024,
+                                #         epochs=30,
+                                #         layer_units=[32, 24, 16],
+                                #         denoise=True,
+                                #         learning_rate=1e-4,
+                                #         batch_norm_eps=1e-3,
+                                #         device='cuda',
+                                #         compiler=CompilerBackend.JIT,
+                                #         learning_schedule=LearningSchedule(
+                                #             scheduler=SchedulerType.COSINE,
+                                #             warmup_epochs=2,
+                                #             warmup_start_factor=0.1,
+                                #             cosine_min_lr_ratio=0.01,
+                                #         ),
+                                #         early_stopping=EarlyStopping(
+                                #             val_fraction=0.1,
+                                #             patience=3,
+                                #             min_epochs=3,
+                                #         ),
+                                #         autocast=True,
                                 #     ),
-                                #     Pipeline(
-                                #         steps=[
-                                #             (
-                                #                 'embedder',
-                                #                 GenerativeAdversarialNetworkEmbedder(
-                                #                     batch_size=256,
-                                #                     epochs=20,
-                                #                     latent_dim=10,
-                                #                     generator_layer_units=[16, 24, 32],
-                                #                     discriminator_layer_units=[32, 24, 16],
-                                #                     learning_rate=1e-4,
-                                #                     device='cuda',
-                                #                     compiler=CompilerBackend.JIT,
-                                #                     learning_schedule=LearningSchedule(
-                                #                         scheduler=SchedulerType.COSINE,
-                                #                         warmup_epochs=1,
-                                #                         warmup_start_factor=0.1,
-                                #                         cosine_min_lr_ratio=0.01,
-                                #                     ),
-                                #                     autocast=False,
-                                #                 ),
-                                #             ),
-                                #             (
-                                #                 'quantile',
-                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
-                                #             )
-                                #         ],
+                                #     GenerativeAdversarialNetworkEmbedder(
+                                #         batch_size=256,
+                                #         epochs=20,
+                                #         latent_dim=10,
+                                #         generator_layer_units=[16, 24, 32],
+                                #         discriminator_layer_units=[32, 24, 16],
+                                #         learning_rate=1e-4,
+                                #         device='cuda',
+                                #         compiler=CompilerBackend.JIT,
+                                #         learning_schedule=LearningSchedule(
+                                #             scheduler=SchedulerType.COSINE,
+                                #             warmup_epochs=1,
+                                #             warmup_start_factor=0.1,
+                                #             cosine_min_lr_ratio=0.01,
+                                #         ),
+                                #         autocast=False,
                                 #     ),
-                                #     Pipeline(
-                                #         steps=[
-                                #             (
-                                #                 'embedder',
-                                #                 UMAP(n_components=3, n_neighbors=15, random_state=RANDOM_SEED),
-                                #             ),
-                                #             (
-                                #                 'quantile',
-                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
-                                #             ),
-                                #         ],
-                                #     ),
-                                #     Pipeline(
-                                #         steps=[
-                                #             (
-                                #                 'embedder',
-                                #                 UMAP(n_components=3, n_neighbors=30, random_state=RANDOM_SEED),
-                                #             ),
-                                #             (
-                                #                 'quantile',
-                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
-                                #             ),
-                                #         ],
-                                #     ),
-                                #     Pipeline(
-                                #         steps=[
-                                #             (
-                                #                 'embedder',
-                                #                 UMAP(n_components=3, n_neighbors=45, random_state=RANDOM_SEED),
-                                #             ),
-                                #             (
-                                #                 'quantile',
-                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
-                                #             ),
-                                #         ],
-                                #     ),
+                                #     UMAP(n_components=3, n_neighbors=15, random_state=1337),
+                                #     UMAP(n_components=3, n_neighbors=30, random_state=1337),
+                                #     UMAP(n_components=3, n_neighbors=45, random_state=1337),
                                 # ],
+                                estimators=[
+                                    Pipeline(
+                                        steps=[
+                                            (
+                                                'embedder',
+                                                AutoencoderEmbedder(
+                                                    batch_size=1024,
+                                                    epochs=30,
+                                                    layer_units=[32, 24, 16],
+                                                    denoise=True,
+                                                    learning_rate=1e-4,
+                                                    batch_norm_eps=1e-3,
+                                                    device='cuda',
+                                                    compiler=CompilerBackend.JIT,
+                                                    learning_schedule=LearningSchedule(
+                                                        scheduler=SchedulerType.COSINE,
+                                                        warmup_epochs=2,
+                                                        warmup_start_factor=0.1,
+                                                        cosine_min_lr_ratio=0.01,
+                                                    ),
+                                                    early_stopping=EarlyStopping(
+                                                        val_fraction=0.1,
+                                                        patience=3,
+                                                        min_epochs=3,
+                                                    ),
+                                                    autocast=True,
+                                                ),
+                                            ),
+                                            (
+                                                'quantile',
+                                                QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
+                                            )
+                                        ],
+                                    ),
+                                    Pipeline(
+                                        steps=[
+                                            (
+                                                'embedder',
+                                                GenerativeAdversarialNetworkEmbedder(
+                                                    batch_size=256,
+                                                    epochs=20,
+                                                    latent_dim=10,
+                                                    generator_layer_units=[16, 24, 32],
+                                                    discriminator_layer_units=[32, 24, 16],
+                                                    learning_rate=1e-4,
+                                                    device='cuda',
+                                                    compiler=CompilerBackend.JIT,
+                                                    learning_schedule=LearningSchedule(
+                                                        scheduler=SchedulerType.COSINE,
+                                                        warmup_epochs=1,
+                                                        warmup_start_factor=0.1,
+                                                        cosine_min_lr_ratio=0.01,
+                                                    ),
+                                                    autocast=False,
+                                                ),
+                                            ),
+                                            (
+                                                'quantile',
+                                                QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
+                                            )
+                                        ],
+                                    ),
+                                    Pipeline(
+                                        steps=[
+                                            (
+                                                'embedder',
+                                                UMAP(n_components=3, n_neighbors=15, random_state=RANDOM_SEED),
+                                            ),
+                                            (
+                                                'quantile',
+                                                QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
+                                            ),
+                                        ],
+                                    ),
+                                    Pipeline(
+                                        steps=[
+                                            (
+                                                'embedder',
+                                                UMAP(n_components=3, n_neighbors=30, random_state=RANDOM_SEED),
+                                            ),
+                                            (
+                                                'quantile',
+                                                QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
+                                            ),
+                                        ],
+                                    ),
+                                    Pipeline(
+                                        steps=[
+                                            (
+                                                'embedder',
+                                                UMAP(n_components=3, n_neighbors=45, random_state=RANDOM_SEED),
+                                            ),
+                                            (
+                                                'quantile',
+                                                QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
+                                            ),
+                                        ],
+                                    ),
+                                ],
                             ),
                         ),
                         (
