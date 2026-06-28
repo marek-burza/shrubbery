@@ -57,10 +57,8 @@ if __name__ == '__main__':
         variables={
             'sharpe': PerEraSharpe(),
             'fnc': FeatureNeutralCorrelation(),
-            'feat_exp': MaxFeatureExposure(),
-            'drawdown': PerEraMaxDrawdown(),
         },
-        formula='sharpe + 8 * fnc + 2 * drawdown - 1.5 * feat_exp',
+        formula='sharpe + 8 * fnc',
     )
     greater_is_better = True
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)

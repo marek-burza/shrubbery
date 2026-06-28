@@ -53,12 +53,12 @@ from shrubbery.validation import NumeraiTimeSeriesSplitter
 
 if __name__ == '__main__':
     arguments = main_arguments()
-    metric = MaxFeatureExposure()
-    greater_is_better = False
+    metric = PerEraSharpe()
+    greater_is_better = True
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
     splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
-        notes='Exposure',
+        notes='Abnormal',
         numerai_model_id=Path(__file__).stem,
         version='latest',
         feature_set_name='small',  # fncv3_features
@@ -70,7 +70,7 @@ if __name__ == '__main__':
             estimator=NumeraiNeutralization(
                 neutralization_cap=None,
                 neutralization_proportion=0.5,
-                neutralization_normalize=True,
+                neutralization_normalize=False,
                 estimator=Pipeline(
                     steps=[
                         (
