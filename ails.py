@@ -54,7 +54,7 @@ from shrubbery.validation import NumeraiTimeSeriesSplitter
 if __name__ == '__main__':
     arguments = main_arguments()
     metric = FeatureNeutralCorrelation()
-    greater_is_better = False
+    greater_is_better = True
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
     splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
