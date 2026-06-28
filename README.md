@@ -170,7 +170,7 @@ Later:
 Note for the **user only** on how to use Claude Code with both repos:
 
 ```bash
-claude --add-dir ~/workspace/shrubbery
+claude --add-dir ~/workspace/shrubbery --dangerously-skip-permissions
 ```
 
 ## Experiments Table
