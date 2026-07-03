@@ -1,4 +1,4 @@
-from pathlib import Path
+import os
 
 from catboost import CatBoostRegressor
 from cuml import UMAP
@@ -59,7 +59,7 @@ if __name__ == '__main__':
     splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
         notes='FNC',
-        numerai_model_id=Path(__file__).stem,
+        numerai_model_id=os.environ['NUMERAI_MODEL'],
         version='latest',
         feature_set_name='small',  # fncv3_features
         retrain=arguments.retrain,
