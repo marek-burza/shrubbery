@@ -16,7 +16,7 @@ To set up a new experiment:
 3. Read the in-scope files for full context:
 - `against.py` training script - the file you modify (model architecture, execution of training & evaluation loop).
 - `shrubbery` Python package - fixed core library (constants, data download, data preparation, ensembler, neutralization, cross-validation, evaluation) - do not modify.
-4. Understand the current pipeline state in `against.py`, consult its git history to see what was tried before, what was abandoned and why, and read also the git history of the `shrubbery` Python package (https://github.com/altermarkive/shrubbery)
+4. Understand the current pipeline state in `against.py`, consult its git history to see what was tried before, what was abandoned and why, and read also the git history of the `shrubbery` Python package (https://github.com/marek-burza/shrubbery)
 
 Once you are done with this, kick off the experimentation.
 
