@@ -26,10 +26,10 @@ from shrubbery.adapter import (
 from shrubbery.constants import COLUMN_INDEX_TARGET, RANDOM_SEED
 from shrubbery.data.columns import NumeraiFeaturesSelector, NumeraiTargetSelector
 from shrubbery.data.downsampling import FitDownsamplerByEra
-from shrubbery.embeddings.autoencoder import AutoencoderEmbedder
-from shrubbery.embeddings.gan import GenerativeAdversarialNetworkEmbedder
+from shrubbery.embeddings.autoencoder_old import AutoencoderEmbedder
+from shrubbery.embeddings.gan_old import GenerativeAdversarialNetworkEmbedder
 from shrubbery.embeddings.simple import GenericEmbedder
-from shrubbery.ensemble import CombinatorialEnsembler, EnsembleType, EstimatorConfig
+from shrubbery.ensemble import Ensembler, EnsembleType, EstimatorConfig
 from shrubbery.evaluation import NumeraiScorer
 from shrubbery.main import NumeraiRunner, WandbGridSearchCV, config_content, main_arguments
 from shrubbery.metrics import (
@@ -44,10 +44,10 @@ from shrubbery.metrics import (
 from shrubbery.neutralization import NumeraiNeutralization
 from shrubbery.pairwise import Pairwise
 from shrubbery.universe.factorization_machines import FMRegressor
-from shrubbery.universe.fnn import FeedforwardNeuralNetworkRegressor
-from shrubbery.universe.resnet import ResNetRegressor
+from shrubbery.universe.fnn_old import FeedforwardNeuralNetworkRegressor
+from shrubbery.universe.resnet_old import ResNetRegressor
 from shrubbery.universe.tpot import TPOTRegressorWrapper
-from shrubbery.universe.wide_and_deep import ModelType, WideAndDeepRegressor
+from shrubbery.universe.wide_and_deep_old import ModelType, WideAndDeepRegressor
 from shrubbery.validation import NumeraiTimeSeriesSplitter
 
 
@@ -58,7 +58,7 @@ if __name__ == '__main__':
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
     splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
-        notes='Abnormal',
+        notes='Baseline',
         numerai_model_id=os.environ['NUMERAI_MODEL'],
         version='latest',
         feature_set_name='small',  # fncv3_features
@@ -69,7 +69,7 @@ if __name__ == '__main__':
             era_offset=0,
             estimator=NumeraiNeutralization(
                 neutralization_cap=None,
-                neutralization_proportion=0.5,
+                neutralization_proportion=0.75,
                 neutralization_normalize=False,
                 estimator=Pipeline(
                     steps=[
@@ -93,19 +93,6 @@ if __name__ == '__main__':
                                         learning_rate=1e-4,
                                         batch_norm_eps=1e-3,
                                         device='cuda',
-                                        compiler=CompilerBackend.JIT,
-                                        learning_schedule=LearningSchedule(
-                                            scheduler=SchedulerType.COSINE,
-                                            warmup_epochs=2,
-                                            warmup_start_factor=0.1,
-                                            cosine_min_lr_ratio=0.01,
-                                        ),
-                                        early_stopping=EarlyStopping(
-                                            val_fraction=0.1,
-                                            patience=3,
-                                            min_epochs=3,
-                                        ),
-                                        autocast=True,
                                     ),
                                     GenerativeAdversarialNetworkEmbedder(
                                         batch_size=256,
@@ -115,14 +102,6 @@ if __name__ == '__main__':
                                         discriminator_layer_units=[32, 24, 16],
                                         learning_rate=1e-4,
                                         device='cuda',
-                                        compiler=CompilerBackend.JIT,
-                                        learning_schedule=LearningSchedule(
-                                            scheduler=SchedulerType.COSINE,
-                                            warmup_epochs=1,
-                                            warmup_start_factor=0.1,
-                                            cosine_min_lr_ratio=0.01,
-                                        ),
-                                        autocast=False,
                                     ),
                                     UMAP(n_components=3, n_neighbors=15, random_state=1337),
                                     UMAP(n_components=3, n_neighbors=30, random_state=1337),
@@ -231,12 +210,11 @@ if __name__ == '__main__':
                         ),
                         (
                             'ensembler',
-                            CombinatorialEnsembler(
+                            Ensembler(
                                 ensemble_metric_function=metric,
                                 ensemble_metric_greater_is_better=greater_is_better,
                                 ensemble_type=EnsembleType.SUM_AND_RANK,
                                 mix_combinatorial_cap=300,
-                                cv=NumeraiTimeSeriesSplitter(cv=5, embargo=12),
                                 estimators=[
                                     # EstimatorConfig(
                                     #     name='mp',
@@ -725,16 +703,6 @@ if __name__ == '__main__':
                                     #                             epochs=50,
                                     #                             batch_size=2048,
                                     #                             device='cuda',
-                                    #                             compiler=CompilerBackend.JIT,
-                                    #                             learning_schedule=LearningSchedule(
-                                    #                                 scheduler=SchedulerType.ONE_CYCLE,
-                                    #                                 one_cycle_pct_start=0.1,
-                                    #                             ),
-                                    #                             early_stopping=EarlyStopping(
-                                    #                                 val_fraction=0.1,
-                                    #                                 patience=5,
-                                    #                                 min_epochs=3,
-                                    #                             ),
                                     #                         ),
                                     #                     ),
                                     #                 ),
@@ -772,16 +740,6 @@ if __name__ == '__main__':
                                                             epochs=50,
                                                             batch_size=2048,
                                                             device='cuda',
-                                                            compiler=CompilerBackend.JIT,
-                                                            learning_schedule=LearningSchedule(
-                                                                scheduler=SchedulerType.ONE_CYCLE,
-                                                                one_cycle_pct_start=0.1,
-                                                            ),
-                                                            early_stopping=EarlyStopping(
-                                                                val_fraction=0.1,
-                                                                patience=5,
-                                                                min_epochs=3,
-                                                            ),
                                                         ),
                                                     ),
                                                 ),
@@ -805,17 +763,6 @@ if __name__ == '__main__':
                                     #                             epochs=24,  # 30
                                     #                             batch_size=2048,
                                     #                             device='cuda',
-                                    #                             compiler=CompilerBackend.JIT,
-                                    #                             autocast=True,
-                                    #                             learning_schedule=LearningSchedule(
-                                    #                                 scheduler=SchedulerType.ONE_CYCLE,
-                                    #                                 one_cycle_pct_start=0.1,
-                                    #                             ),
-                                    #                             early_stopping=EarlyStopping(
-                                    #                                 val_fraction=0.1,
-                                    #                                 patience=5,
-                                    #                                 min_epochs=3,
-                                    #                             ),
                                     #                         ),
                                     #                     ),
                                     #                 ),
@@ -845,17 +792,6 @@ if __name__ == '__main__':
                                                             epochs=24,
                                                             batch_size=2048,
                                                             device='cuda',
-                                                            compiler=CompilerBackend.JIT,
-                                                            autocast=True,
-                                                            learning_schedule=LearningSchedule(
-                                                                scheduler=SchedulerType.ONE_CYCLE,
-                                                                one_cycle_pct_start=0.1,
-                                                            ),
-                                                            early_stopping=EarlyStopping(
-                                                                val_fraction=0.1,
-                                                                patience=5,
-                                                                min_epochs=3,
-                                                            ),
                                                         ),
                                                     ),
                                                 ),
@@ -887,25 +823,11 @@ if __name__ == '__main__':
                                     #                             # optimizer_type='adagrad',
                                     #                             # optimizer_l1_regularization_strength=0.001,
                                     #                             # optimizer_l2_regularization_strength=0.001,
-                                    #                             # learning_rate=0.1,
                                     #                             optimizer_type='adam',
+                                    #                             optimizer_learning_rate=0.001,
                                     #                             optimizer_l1_regularization_strength=0.0,  # Not implemented
                                     #                             optimizer_l2_regularization_strength=0.0,  # Not implemented
-                                    #                             learning_rate=0.001,
                                     #                             device='cuda',
-                                    #                             compiler=CompilerBackend.JIT,
-                                    #                             autocast=True,
-                                    #                             learning_schedule=LearningSchedule(
-                                    #                                 scheduler=SchedulerType.COSINE,
-                                    #                                 warmup_epochs=1,
-                                    #                                 warmup_start_factor=0.1,
-                                    #                                 cosine_min_lr_ratio=0.01,
-                                    #                             ),
-                                    #                             early_stopping=EarlyStopping(
-                                    #                                 val_fraction=0.1,
-                                    #                                 patience=3,
-                                    #                                 min_epochs=5,
-                                    #                             ),
                                     #                         ),
                                     #                     ),
                                     #                 ),
@@ -940,23 +862,10 @@ if __name__ == '__main__':
                                                             dropout_rate=0.1,
                                                             units=[50, 50, 50, 50, 50, 50],
                                                             optimizer_type='adam',
+                                                            optimizer_learning_rate=0.001,
                                                             optimizer_l1_regularization_strength=0.0,
                                                             optimizer_l2_regularization_strength=0.0,
-                                                            learning_rate=0.001,
                                                             device='cuda',
-                                                            compiler=CompilerBackend.JIT,
-                                                            autocast=True,
-                                                            learning_schedule=LearningSchedule(
-                                                                scheduler=SchedulerType.COSINE,
-                                                                warmup_epochs=1,
-                                                                warmup_start_factor=0.1,
-                                                                cosine_min_lr_ratio=0.01,
-                                                            ),
-                                                            early_stopping=EarlyStopping(
-                                                                val_fraction=0.1,
-                                                                patience=3,
-                                                                min_epochs=5,
-                                                            ),
                                                         ),
                                                     ),
                                                 ),
