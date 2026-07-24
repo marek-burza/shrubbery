@@ -45,7 +45,6 @@ from shrubbery.neutralization import NumeraiNeutralization
 from shrubbery.pairwise import Pairwise
 from shrubbery.universe.fnn import FeedforwardNeuralNetworkRegressor
 from shrubbery.universe.resnet import ResNetRegressor
-from shrubbery.universe.tpot import TPOTRegressorWrapper
 from shrubbery.universe.wide_and_deep import ModelType, WideAndDeepRegressor
 from shrubbery.validation import NumeraiTimeSeriesSplitter
 
@@ -679,28 +678,6 @@ if __name__ == '__main__':
                                                     ),
                                                 ),
                                             ],
-                                        ),
-                                    ),
-                                    EstimatorConfig(
-                                        name='tp',
-                                        estimator=NumeraiTargetSelector(
-                                            estimator=FitDownsamplerByEra(
-                                                estimator=TPOTRegressorWrapper(
-                                                    generations=1,
-                                                    max_time_mins=None,
-                                                    max_eval_time_mins=15.0,
-                                                    population_size=100,
-                                                    scorers=scorer,
-                                                    cv=splitter,
-                                                    n_jobs=cpu_count(logical=False),
-                                                    memory='/tmp/tpot',
-                                                    verbose=3,
-                                                    random_state=1337,
-                                                ),
-                                                era_stride=12,
-                                                era_offset=0,
-                                            ),
-                                            target='target',
                                         ),
                                     ),
                                     # EstimatorConfig(
