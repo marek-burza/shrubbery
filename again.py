@@ -43,7 +43,6 @@ from shrubbery.metrics import (
 )
 from shrubbery.neutralization import NumeraiNeutralization
 from shrubbery.pairwise import Pairwise
-from shrubbery.universe.factorization_machines import FMRegressor
 from shrubbery.universe.fnn import FeedforwardNeuralNetworkRegressor
 from shrubbery.universe.resnet import ResNetRegressor
 from shrubbery.universe.tpot import TPOTRegressorWrapper
@@ -153,7 +152,6 @@ if __name__ == '__main__':
                                 #                         patience=3,
                                 #                         min_epochs=3,
                                 #                     ),
-                                #                     autocast=True,
                                 #                 ),
                                 #             ),
                                 #             (
@@ -181,7 +179,6 @@ if __name__ == '__main__':
                                 #                         warmup_start_factor=0.1,
                                 #                         cosine_min_lr_ratio=0.01,
                                 #                     ),
-                                #                     autocast=False,
                                 #                 ),
                                 #             ),
                                 #             (
@@ -957,70 +954,6 @@ if __name__ == '__main__':
                                                                 patience=3,
                                                                 min_epochs=5,
                                                             ),
-                                                        ),
-                                                    ),
-                                                ),
-                                            ],
-                                        ),
-                                    ),
-                                    # EstimatorConfig(
-                                    #     name='fm',
-                                    #     estimator=WandbGridSearchCV(
-                                    #         model_name='fm',
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=FMRegressor(
-                                    #                             rank=8,
-                                    #                             init_stdev=0.01,  # Small values around zero to avoid large initial weights
-                                    #                             random_seed=1337,
-                                    #                             alpha_0=0.02,
-                                    #                             beta_0=0.1,
-                                    #                             gamma_0=0.000001,
-                                    #                             mu_0=0.5,  # Mean of the target values
-                                    #                             reg_0=0.000001,  # Typically inferred from data; direct tuning is rare but if needed use value close to zero
-                                    #                             fit_w0=True,
-                                    #                             fit_linear=True,
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_grid={
-                                    #             'target__target': ['target_victor_20', 'target_tyler_20', 'target_caroline_20', 'target_sam_20', 'target_waldo_20', 'target_echo_20', 'target_ralph_20', 'target_cyrusd_20', 'target_tyler_60', 'target_victor_60', 'target_bravo_20', 'target_xerxes_20', 'target_charlie_20', 'target', 'target_ender_20', 'target_teager2b_20', 'target_sam_60', 'target_delta_20', 'target_caroline_60', 'target_alpha_20', 'target_waldo_60', 'target_ralph_60', 'target_agnes_20', 'target_rowan_20', 'target_echo_60', 'target_cyrusd_60', 'target_claudia_20', 'target_alpha_60', 'target_jasper_20', 'target_charlie_60', 'target_bravo_60', 'target_jasper_60', 'target_ender_60', 'target_xerxes_60', 'target_teager2b_60', 'target_rowan_60', 'target_delta_60', 'target_claudia_60', 'target_agnes_60'],
-                                    #             # 'target__estimator__rank': [8, 10, 15],
-                                    #             # 'target__estimator__alpha_0': [0.02, 1.0, 2.0, 5.0],
-                                    #             # 'target__estimator__beta_0': [0.01, 0.1, 1.0, 2.0, 5.0],
-                                    #             # 'target__estimator__gamma_0': [0.000001, 1.0],
-                                    #         },
-                                    #         verbose=10,
-                                    #     ),
-                                    # ),
-                                    EstimatorConfig(
-                                        name='fm',
-                                        estimator=Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_victor_20',
-                                                        estimator=FMRegressor(
-                                                            rank=8,
-                                                            init_stdev=0.01,
-                                                            random_seed=1337,
-                                                            alpha_0=0.02,
-                                                            beta_0=0.1,
-                                                            gamma_0=0.000001,
-                                                            mu_0=0.5,
-                                                            reg_0=0.000001,
-                                                            fit_w0=True,
-                                                            fit_linear=True,
                                                         ),
                                                     ),
                                                 ),
