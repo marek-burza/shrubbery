@@ -1,5 +1,6 @@
 import os
 
+import numpy as np
 from catboost import CatBoostRegressor
 from cuml import UMAP
 from cuml.ensemble import RandomForestRegressor
@@ -7,6 +8,8 @@ from lightgbm import LGBMRegressor
 from optuna.distributions import CategoricalDistribution
 from optuna_integration.sklearn import OptunaSearchCV
 from psutil import cpu_count
+from sklearn.ensemble import StackingRegressor
+from sklearn.linear_model import RidgeCV
 from sklearn.model_selection import RandomizedSearchCV
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import Pipeline
@@ -56,7 +59,7 @@ if __name__ == '__main__':
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
     splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
-        notes='FNC',
+        notes='Stacking1',
         numerai_model_id=os.environ['NUMERAI_MODEL'],
         version='latest',
         feature_set_name='small',  # fncv3_features
@@ -227,16 +230,14 @@ if __name__ == '__main__':
                         ),
                         (
                             'ensembler',
-                            CombinatorialEnsembler(
-                                ensemble_metric_function=metric,
-                                ensemble_metric_greater_is_better=greater_is_better,
-                                ensemble_type=EnsembleType.SUM_AND_RANK,
-                                mix_combinatorial_cap=300,
-                                cv=NumeraiTimeSeriesSplitter(cv=5, embargo=12),
+                            StackingRegressor(
+                                final_estimator=RidgeCV(alphas=np.logspace(-3, 3, 13)),
+                                cv=splitter,
+                                verbose=1,
                                 estimators=[
-                                    # EstimatorConfig(
-                                    #     name='mp',
-                                    #     estimator=WandbGridSearchCV(
+                                    # (
+                                    #     'mp',
+                                    #     WandbGridSearchCV(
                                     #         model_name='mp',
                                     #         estimator=Pipeline(
                                     #             steps=[
@@ -275,9 +276,9 @@ if __name__ == '__main__':
                                     #         verbose=10,
                                     #     ),
                                     # ),
-                                    EstimatorConfig(
-                                        name='mp',
-                                        estimator=Pipeline(
+                                    (
+                                        'mp',
+                                        Pipeline(
                                             steps=[
                                                 ('features', NumeraiFeaturesSelector()),
                                                 (
@@ -302,9 +303,9 @@ if __name__ == '__main__':
                                             ],
                                         ),
                                     ),
-                                    # EstimatorConfig(
-                                    #     name='cb',
-                                    #     estimator=WandbGridSearchCV(
+                                    # (
+                                    #     'cb',
+                                    #     WandbGridSearchCV(
                                     #         model_name='cb',
                                     #         estimator=Pipeline(
                                     #             steps=[
@@ -346,9 +347,9 @@ if __name__ == '__main__':
                                     #         verbose=10,
                                     #     ),
                                     # ),
-                                    EstimatorConfig(
-                                        name='cb',
-                                        estimator=Pipeline(
+                                    (
+                                        'cb',
+                                        Pipeline(
                                             steps=[
                                                 ('features', NumeraiFeaturesSelector()),
                                                 (
@@ -375,9 +376,9 @@ if __name__ == '__main__':
                                             ],
                                         ),
                                     ),
-                                    # EstimatorConfig(
-                                    #     name='lb',
-                                    #     estimator=WandbGridSearchCV(
+                                    # (
+                                    #     'lb',
+                                    #     WandbGridSearchCV(
                                     #         model_name='lb',
                                     #         estimator=Pipeline(
                                     #             steps=[
@@ -410,9 +411,9 @@ if __name__ == '__main__':
                                     #         verbose=10,
                                     #     ),
                                     # ),
-                                    EstimatorConfig(
-                                        name='lb',
-                                        estimator=Pipeline(
+                                    (
+                                        'lb',
+                                        Pipeline(
                                             steps=[
                                                 ('features', NumeraiFeaturesSelector()),
                                                 (
@@ -433,9 +434,9 @@ if __name__ == '__main__':
                                             ],
                                         ),
                                     ),
-                                    # EstimatorConfig(
-                                    #     name='xb',
-                                    #     estimator=WandbGridSearchCV(
+                                    # (
+                                    #     'xb',
+                                    #     WandbGridSearchCV(
                                     #         model_name='xb',
                                     #         estimator=Pipeline(
                                     #             steps=[
@@ -475,9 +476,9 @@ if __name__ == '__main__':
                                     #         verbose=10,
                                     #     ),
                                     # ),
-                                    EstimatorConfig(
-                                        name='xb',
-                                        estimator=Pipeline(
+                                    (
+                                        'xb',
+                                        Pipeline(
                                             steps=[
                                                 ('features', NumeraiFeaturesSelector()),
                                                 (
@@ -506,9 +507,9 @@ if __name__ == '__main__':
                                             ],
                                         ),
                                     ),
-                                    # EstimatorConfig(
-                                    #     name='rf3',
-                                    #     estimator=OptunaSearchCV(
+                                    # (
+                                    #     'rf3',
+                                    #     OptunaSearchCV(
                                     #         estimator=Pipeline(
                                     #             steps=[
                                     #                 ('features', NumeraiFeaturesSelector()),
@@ -540,9 +541,9 @@ if __name__ == '__main__':
                                     #         verbose=10,
                                     #     ),
                                     # ),
-                                    # EstimatorConfig(
-                                    #     name='rf2',
-                                    #     estimator=GASearchCV(
+                                    # (
+                                    #     'rf2',
+                                    #     GASearchCV(
                                     #         estimator=Pipeline(
                                     #             steps=[
                                     #                 ('features', NumeraiFeaturesSelector()),
@@ -591,9 +592,9 @@ if __name__ == '__main__':
                                     #         ),
                                     #     ),
                                     # ),
-                                    # EstimatorConfig(
-                                    #     name='rf1',
-                                    #     estimator=RandomizedSearchCV(
+                                    # (
+                                    #     'rf1',
+                                    #     RandomizedSearchCV(
                                     #         estimator=Pipeline(
                                     #             steps=[
                                     #                 ('features', NumeraiFeaturesSelector()),
@@ -625,9 +626,9 @@ if __name__ == '__main__':
                                     #         verbose=10,
                                     #     ),
                                     # ),
-                                    # EstimatorConfig(
-                                    #     name='rf',
-                                    #     estimator=WandbGridSearchCV(
+                                    # (
+                                    #     'rf',
+                                    #     WandbGridSearchCV(
                                     #         model_name='rf',
                                     #         estimator=Pipeline(
                                     #             steps=[
@@ -659,9 +660,9 @@ if __name__ == '__main__':
                                     #         verbose=10,
                                     #     ),
                                     # ),
-                                    EstimatorConfig(
-                                        name='rf',
-                                        estimator=Pipeline(
+                                    (
+                                        'rf',
+                                        Pipeline(
                                             steps=[
                                                 ('features', NumeraiFeaturesSelector()),
                                                 (
@@ -680,9 +681,9 @@ if __name__ == '__main__':
                                             ],
                                         ),
                                     ),
-                                    # EstimatorConfig(
-                                    #     name='rn',
-                                    #     estimator=WandbGridSearchCV(
+                                    # (
+                                    #     'rn',
+                                    #     WandbGridSearchCV(
                                     #         model_name='rn',
                                     #         estimator=Pipeline(
                                     #             steps=[
@@ -728,9 +729,9 @@ if __name__ == '__main__':
                                     #         verbose=10,
                                     #     ),
                                     # ),
-                                    EstimatorConfig(
-                                        name='rn',
-                                        estimator=Pipeline(
+                                    (
+                                        'rn',
+                                        Pipeline(
                                             steps=[
                                                 ('features', NumeraiFeaturesSelector()),
                                                 (
@@ -762,9 +763,9 @@ if __name__ == '__main__':
                                             ],
                                         ),
                                     ),
-                                    # EstimatorConfig(
-                                    #     name='nn',
-                                    #     estimator=WandbGridSearchCV(
+                                    # (
+                                    #     'nn',
+                                    #     WandbGridSearchCV(
                                     #         model_name='nn',
                                     #         estimator=Pipeline(
                                     #             steps=[
@@ -803,9 +804,9 @@ if __name__ == '__main__':
                                     #         verbose=10,
                                     #     ),
                                     # ),
-                                    EstimatorConfig(
-                                        name='nn',
-                                        estimator=Pipeline(
+                                    (
+                                        'nn',
+                                        Pipeline(
                                             steps=[
                                                 ('features', NumeraiFeaturesSelector()),
                                                 (
@@ -836,9 +837,9 @@ if __name__ == '__main__':
                                             ],
                                         ),
                                     ),
-                                    # EstimatorConfig(
-                                    #     name='wd',
-                                    #     estimator=WandbGridSearchCV(
+                                    # (
+                                    #     'wd',
+                                    #     WandbGridSearchCV(
                                     #         model_name='wd',
                                     #         estimator=Pipeline(
                                     #             steps=[
@@ -893,9 +894,9 @@ if __name__ == '__main__':
                                     #         verbose=10,
                                     #     ),
                                     # ),
-                                    EstimatorConfig(
-                                        name='wd',
-                                        estimator=Pipeline(
+                                    (
+                                        'wd',
+                                        Pipeline(
                                             steps=[
                                                 ('features', NumeraiFeaturesSelector()),
                                                 (
