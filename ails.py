@@ -8,9 +8,10 @@ from lightgbm import LGBMRegressor
 from optuna.distributions import CategoricalDistribution
 from optuna_integration.sklearn import OptunaSearchCV
 from psutil import cpu_count
+from sklearn.base import RegressorMixin
 from sklearn.ensemble import StackingRegressor
 from sklearn.linear_model import RidgeCV
-from sklearn.model_selection import RandomizedSearchCV
+from sklearn.model_selection import GridSearchCV, KFold, RandomizedSearchCV
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import QuantileTransformer
@@ -34,7 +35,7 @@ from shrubbery.embeddings.gan import GenerativeAdversarialNetworkEmbedder
 from shrubbery.embeddings.simple import GenericEmbedder
 from shrubbery.ensemble import CombinatorialEnsembler, EnsembleType, EstimatorConfig
 from shrubbery.evaluation import NumeraiScorer
-from shrubbery.main import NumeraiRunner, WandbGridSearchCV, config_content, main_arguments
+from shrubbery.main import NumeraiRunner, config_content, main_arguments
 from shrubbery.metrics import (
     CompositeMetric,
     FeatureNeutralCorrelation,
@@ -52,12 +53,31 @@ from shrubbery.universe.wide_and_deep import ModelType, WideAndDeepRegressor
 from shrubbery.validation import NumeraiTimeSeriesSplitter
 
 
+class RegressorPipeline(RegressorMixin, Pipeline):
+    """`Pipeline` that reports itself as a regressor.
+
+    `StackingRegressor._validate_estimators` calls `is_regressor` on every base estimator.
+    `Pipeline.__sklearn_tags__` copies `estimator_type` from its last step, but swallows the
+    lookup failure and leaves the type unset when that step predates sklearn's `__sklearn_tags__`
+    protocol, which is the case for the cuML, CatBoost and torch-backed learners below. Mixing in
+    `RegressorMixin` sets the tag explicitly instead of relying on that inference.
+    """
+
+
 if __name__ == '__main__':
     arguments = main_arguments()
     metric = FeatureNeutralCorrelation()
     greater_is_better = True
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
-    splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
+    # `StackingRegressor` builds its meta-features with `cross_val_predict`, which rejects any
+    # splitter whose folds are not a partition of the rows, so the embargoed expanding window of
+    # `NumeraiTimeSeriesSplitter` cannot be used here. Plain `KFold` without shuffling partitions
+    # the rows into contiguous blocks, which is era-blocked in practice because the data arrives
+    # era-ordered. There is no embargo left, so `FitDownsamplerByEra` below thins the eras instead:
+    # at a stride of TARGET_ERA_SPAN no two retained eras share a target window, which is what makes
+    # a plain `KFold` defensible. Below that stride, rows either side of a fold boundary still do.
+    TARGET_ERA_SPAN = 4  # the main target spans 20 days, i.e. 4 weekly eras; use 12 for a _60 target
+    splitter = KFold(n_splits=3, shuffle=False)
     NumeraiRunner(
         notes='Stacking1',
         numerai_model_id=os.environ['NUMERAI_MODEL'],
@@ -66,7 +86,7 @@ if __name__ == '__main__':
         retrain=arguments.retrain,
         deterministic=False,
         estimator=FitDownsamplerByEra(
-            era_stride=arguments.training_era_stride,
+            era_stride=max(arguments.training_era_stride, TARGET_ERA_SPAN),
             era_offset=0,
             estimator=NumeraiNeutralization(
                 neutralization_cap=None,
@@ -230,62 +250,65 @@ if __name__ == '__main__':
                         ),
                         (
                             'ensembler',
-                            StackingRegressor(
-                                final_estimator=RidgeCV(alphas=np.logspace(-3, 3, 13)),
-                                cv=splitter,
-                                verbose=1,
-                                estimators=[
-                                    # (
-                                    #     'mp',
-                                    #     WandbGridSearchCV(
-                                    #         model_name='mp',
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=MLPRegressor(
-                                    #                             hidden_layer_sizes=(256, 128),
-                                    #                             activation='tanh',
-                                    #                             alpha=1e-5,
-                                    #                             learning_rate_init=1e-4,
-                                    #                             learning_rate='constant',
-                                    #                             solver='adam',
-                                    #                             max_iter=600,
-                                    #                             early_stopping=True,
-                                    #                             validation_fraction=0.15,
-                                    #                             n_iter_no_change=25,
-                                    #                             batch_size=128,
-                                    #                             random_state=1337,
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_grid={
-                                    #             'target__target': ['target_victor_20', 'target', 'target_ender_20', 'target_charlie_20', 'target_claudia_20', 'target_waldo_20', 'target_tyler_20', 'target_ralph_20', 'target_sam_20', 'target_xerxes_20', 'target_echo_20', 'target_caroline_20', 'target_rowan_20', 'target_cyrusd_20', 'target_delta_20', 'target_teager2b_20', 'target_jasper_20', 'target_alpha_20', 'target_bravo_20', 'target_agnes_20', 'target_ender_60', 'target_teager2b_60', 'target_waldo_60', 'target_xerxes_60', 'target_claudia_60', 'target_charlie_60', 'target_tyler_60', 'target_ralph_60', 'target_alpha_60', 'target_jasper_60', 'target_rowan_60', 'target_echo_60', 'target_cyrusd_60', 'target_caroline_60', 'target_sam_60', 'target_bravo_60', 'target_victor_60', 'target_agnes_60', 'target_delta_60'],
-                                    #             'target__estimator__hidden_layer_sizes': [(64,), (128,), (128, 64), (256, 128)],
-                                    #             'target__estimator__activation': ['relu', 'tanh'],
-                                    #             'target__estimator__alpha': [1e-5, 1e-3, 1e-2],
-                                    #             'target__estimator__learning_rate_init': [1e-4, 1e-3],
-                                    #             'target__estimator__learning_rate': ['constant', 'adaptive'],
-                                    #         },
-                                    #         verbose=10,
-                                    #     ),
-                                    # ),
-                                    (
-                                        'mp',
-                                        Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_victor_20',
-                                                        estimator=MLPRegressor(
+                            NumeraiTargetSelector(
+                                # `StackingRegressor` rejects the 2D target matrix that shrubbery
+                                # passes around, so collapse it to the base target (the default) once
+                                # for the whole ensemble rather than per base learner. This cannot sit
+                                # above the `Pipeline` because `GenericEmbedder` indexes `y` as
+                                # `y[:, target_column_index]` and so still needs the 2D matrix.
+                                estimator=StackingRegressor(
+                                    final_estimator=RidgeCV(alphas=np.logspace(-3, 3, 13)),
+                                    cv=splitter,
+                                    verbose=1,
+                                    estimators=[
+                                        # (
+                                        #     'mp',
+                                        #     GridSearchCV(
+                                        #         estimator=Pipeline(
+                                        #             steps=[
+                                        #                 ('features', NumeraiFeaturesSelector()),
+                                        #                 (
+                                        #                     'target',
+                                        #                     NumeraiTargetSelector(
+                                        #                         estimator=MLPRegressor(
+                                        #                             hidden_layer_sizes=(256, 128),
+                                        #                             activation='tanh',
+                                        #                             alpha=1e-5,
+                                        #                             learning_rate_init=1e-4,
+                                        #                             learning_rate='constant',
+                                        #                             solver='adam',
+                                        #                             max_iter=600,
+                                        #                             early_stopping=True,
+                                        #                             validation_fraction=0.15,
+                                        #                             n_iter_no_change=25,
+                                        #                             batch_size=128,
+                                        #                             random_state=1337,
+                                        #                         ),
+                                        #                     ),
+                                        #                 ),
+                                        #             ],
+                                        #         ),
+                                        #         cv=splitter,
+                                        #         scoring=scorer,
+                                        #         param_grid={
+                                        #             'target__target': ['target_victor_20', 'target', 'target_ender_20', 'target_charlie_20', 'target_claudia_20', 'target_waldo_20', 'target_tyler_20', 'target_ralph_20', 'target_sam_20', 'target_xerxes_20', 'target_echo_20', 'target_caroline_20', 'target_rowan_20', 'target_cyrusd_20', 'target_delta_20', 'target_teager2b_20', 'target_jasper_20', 'target_alpha_20', 'target_bravo_20', 'target_agnes_20', 'target_ender_60', 'target_teager2b_60', 'target_waldo_60', 'target_xerxes_60', 'target_claudia_60', 'target_charlie_60', 'target_tyler_60', 'target_ralph_60', 'target_alpha_60', 'target_jasper_60', 'target_rowan_60', 'target_echo_60', 'target_cyrusd_60', 'target_caroline_60', 'target_sam_60', 'target_bravo_60', 'target_victor_60', 'target_agnes_60', 'target_delta_60'],
+                                        #             'target__estimator__hidden_layer_sizes': [(64,), (128,), (128, 64), (256, 128)],
+                                        #             'target__estimator__activation': ['relu', 'tanh'],
+                                        #             'target__estimator__alpha': [1e-5, 1e-3, 1e-2],
+                                        #             'target__estimator__learning_rate_init': [1e-4, 1e-3],
+                                        #             'target__estimator__learning_rate': ['constant', 'adaptive'],
+                                        #         },
+                                        #         verbose=10,
+                                        #     ),
+                                        # ),
+                                        (
+                                            'mp',
+                                            RegressorPipeline(
+                                                steps=[
+                                                    ('features', NumeraiFeaturesSelector()),
+                                                    (
+                                                        'estimator',
+                                                        MLPRegressor(
                                                             hidden_layer_sizes=(256, 128),
                                                             activation='tanh',
                                                             alpha=1e-5,
@@ -299,64 +322,60 @@ if __name__ == '__main__':
                                                             random_state=1337,
                                                         ),
                                                     ),
-                                                ),
-                                            ],
+                                                ],
+                                            ),
                                         ),
-                                    ),
-                                    # (
-                                    #     'cb',
-                                    #     WandbGridSearchCV(
-                                    #         model_name='cb',
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=CatBoostRegressor(
-                                    #                             depth=6,
-                                    #                             learning_rate=0.03,
-                                    #                             l2_leaf_reg=10,
-                                    #                             bagging_temperature=1,
-                                    #                             rsm=0.7,
-                                    #                             border_count=128,
-                                    #                             loss_function='Huber:delta=1.0',
-                                    #                             eval_metric='RMSE',
-                                    #                             iterations=1200,  # large sample size benefits from long boosting; 1500 if learning rate is small
-                                    #                             random_strength=5,  # useful when many latent dimensions compete: helps reduce greedy split overfitting, especially useful when UMAP dimensions dominate splits
-                                    #                             bootstrap_type='Bayesian',
-                                    #                             verbose=0,
-                                    #                             thread_count=-1,
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_grid={
-                                    #             'target__target': ['target_sam_20', 'target_victor_20', 'target_caroline_20', 'target_cyrusd_20', 'target_xerxes_20', 'target_echo_20', 'target_tyler_20', 'target_ralph_20', 'target_waldo_20', 'target_victor_60', 'target', 'target_ender_20', 'target_charlie_20', 'target_teager2b_20', 'target_bravo_20', 'target_alpha_20', 'target_caroline_60', 'target_delta_20', 'target_sam_60', 'target_waldo_60', 'target_ender_60', 'target_claudia_20', 'target_rowan_20', 'target_cyrusd_60', 'target_tyler_60', 'target_ralph_60', 'target_teager2b_60', 'target_agnes_20', 'target_jasper_60', 'target_xerxes_60', 'target_jasper_20', 'target_charlie_60', 'target_claudia_60', 'target_rowan_60', 'target_echo_60', 'target_alpha_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
-                                    #             'target__estimator__depth': [4, 6],  # embeddings can make deeper trees unstable; start shallow
-                                    #             'target__estimator__learning_rate': [0.02, 0.03],  # 0.03 often strongest default; 0.01 if using many iterations; avoid large >0.1 for noisy targets
-                                    #             'target__estimator__l2_leaf_reg': [10, 30],  # embeddings often need stronger regularization; higher values reduce overfitting; 3 baseline; 10–20 often surprisingly strong for Numerai
-                                    #             'target__estimator__bagging_temperature': [1, 3],  # very important when target is noisy; 0 = deterministic baseline, 1–3 = stochastic improves regularization (for Numerai this often improves validation stability)
-                                    #             'target__estimator__rsm': [0.5, 0.7],  # feature subsampling often improves orthogonality
-                                    #             'target__estimator__border_count': [64, 128],  # this controls quantization granularity; worth including once because embeddings react to quantization
-                                    #             'target__estimator__loss_function': ['RMSE', 'Huber:delta=1.0'],  # RMSE gives stronger fit; Huber often gives smoother residual signal
-                                    #         },
-                                    #         verbose=10,
-                                    #     ),
-                                    # ),
-                                    (
-                                        'cb',
-                                        Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_sam_20',
-                                                        estimator=CatBoostRegressor(
+                                        # (
+                                        #     'cb',
+                                        #     GridSearchCV(
+                                        #         estimator=Pipeline(
+                                        #             steps=[
+                                        #                 ('features', NumeraiFeaturesSelector()),
+                                        #                 (
+                                        #                     'target',
+                                        #                     NumeraiTargetSelector(
+                                        #                         estimator=CatBoostRegressor(
+                                        #                             depth=6,
+                                        #                             learning_rate=0.03,
+                                        #                             l2_leaf_reg=10,
+                                        #                             bagging_temperature=1,
+                                        #                             rsm=0.7,
+                                        #                             border_count=128,
+                                        #                             loss_function='Huber:delta=1.0',
+                                        #                             eval_metric='RMSE',
+                                        #                             iterations=1200,  # large sample size benefits from long boosting; 1500 if learning rate is small
+                                        #                             random_strength=5,  # useful when many latent dimensions compete: helps reduce greedy split overfitting, especially useful when UMAP dimensions dominate splits
+                                        #                             bootstrap_type='Bayesian',
+                                        #                             verbose=0,
+                                        #                             thread_count=-1,
+                                        #                         ),
+                                        #                     ),
+                                        #                 ),
+                                        #             ],
+                                        #         ),
+                                        #         cv=splitter,
+                                        #         scoring=scorer,
+                                        #         param_grid={
+                                        #             'target__target': ['target_sam_20', 'target_victor_20', 'target_caroline_20', 'target_cyrusd_20', 'target_xerxes_20', 'target_echo_20', 'target_tyler_20', 'target_ralph_20', 'target_waldo_20', 'target_victor_60', 'target', 'target_ender_20', 'target_charlie_20', 'target_teager2b_20', 'target_bravo_20', 'target_alpha_20', 'target_caroline_60', 'target_delta_20', 'target_sam_60', 'target_waldo_60', 'target_ender_60', 'target_claudia_20', 'target_rowan_20', 'target_cyrusd_60', 'target_tyler_60', 'target_ralph_60', 'target_teager2b_60', 'target_agnes_20', 'target_jasper_60', 'target_xerxes_60', 'target_jasper_20', 'target_charlie_60', 'target_claudia_60', 'target_rowan_60', 'target_echo_60', 'target_alpha_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
+                                        #             'target__estimator__depth': [4, 6],  # embeddings can make deeper trees unstable; start shallow
+                                        #             'target__estimator__learning_rate': [0.02, 0.03],  # 0.03 often strongest default; 0.01 if using many iterations; avoid large >0.1 for noisy targets
+                                        #             'target__estimator__l2_leaf_reg': [10, 30],  # embeddings often need stronger regularization; higher values reduce overfitting; 3 baseline; 10–20 often surprisingly strong for Numerai
+                                        #             'target__estimator__bagging_temperature': [1, 3],  # very important when target is noisy; 0 = deterministic baseline, 1–3 = stochastic improves regularization (for Numerai this often improves validation stability)
+                                        #             'target__estimator__rsm': [0.5, 0.7],  # feature subsampling often improves orthogonality
+                                        #             'target__estimator__border_count': [64, 128],  # this controls quantization granularity; worth including once because embeddings react to quantization
+                                        #             'target__estimator__loss_function': ['RMSE', 'Huber:delta=1.0'],  # RMSE gives stronger fit; Huber often gives smoother residual signal
+                                        #         },
+                                        #         verbose=10,
+                                        #     ),
+                                        # ),
+                                        (
+                                            'cb',
+                                            RegressorPipeline(
+                                                steps=[
+                                                    ('features', NumeraiFeaturesSelector()),
+                                                    (
+                                                        'estimator',
+                                                        CatBoostRegressor(
                                                             depth=6,
                                                             learning_rate=0.03,
                                                             l2_leaf_reg=10,
@@ -372,55 +391,51 @@ if __name__ == '__main__':
                                                             thread_count=-1,
                                                         ),
                                                     ),
-                                                ),
-                                            ],
+                                                ],
+                                            ),
                                         ),
-                                    ),
-                                    # (
-                                    #     'lb',
-                                    #     WandbGridSearchCV(
-                                    #         model_name='lb',
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=LGBMRegressor(
-                                    #                             # Parameters we shall use to train all of lightgbm models.
-                                    #                             # Ideal params would be more like 20000, 0.001, 6, 2**6-1, 0.1,
-                                    #                             # but this is slow enough as it is.
-                                    #                             # Better yet: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
-                                    #                             device='gpu',  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
-                                    #                             verbose=-1,
-                                    #                             n_estimators=30000,
-                                    #                             learning_rate=0.001,
-                                    #                             max_depth=10,  # 5, 6, 7, 10
-                                    #                             num_leaves=1023,  # 2**max_depth - 1
-                                    #                             colsample_bytree=0.1,
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_grid={
-                                    #             'target__target': ['target_tyler_20', 'target_teager2b_20', 'target_cyrusd_20', 'target_ender_20', 'target_ralph_20', 'target', 'target_caroline_20', 'target_echo_20', 'target_waldo_20', 'target_victor_20', 'target_sam_20', 'target_rowan_20', 'target_xerxes_20', 'target_charlie_20', 'target_alpha_20', 'target_claudia_20', 'target_bravo_20', 'target_jasper_20', 'target_delta_20', 'target_ender_60', 'target_claudia_60', 'target_agnes_20', 'target_teager2b_60', 'target_jasper_60', 'target_rowan_60', 'target_caroline_60', 'target_charlie_60', 'target_sam_60', 'target_cyrusd_60', 'target_ralph_60', 'target_xerxes_60', 'target_waldo_60', 'target_victor_60', 'target_alpha_60', 'target_tyler_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
-                                    #         },
-                                    #         verbose=10,
-                                    #     ),
-                                    # ),
-                                    (
-                                        'lb',
-                                        Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_teager2b_20',
-                                                        estimator=LGBMRegressor(
+                                        # (
+                                        #     'lb',
+                                        #     GridSearchCV(
+                                        #         estimator=Pipeline(
+                                        #             steps=[
+                                        #                 ('features', NumeraiFeaturesSelector()),
+                                        #                 (
+                                        #                     'target',
+                                        #                     NumeraiTargetSelector(
+                                        #                         estimator=LGBMRegressor(
+                                        #                             # Parameters we shall use to train all of lightgbm models.
+                                        #                             # Ideal params would be more like 20000, 0.001, 6, 2**6-1, 0.1,
+                                        #                             # but this is slow enough as it is.
+                                        #                             # Better yet: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
+                                        #                             device='gpu',  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
+                                        #                             verbose=-1,
+                                        #                             n_estimators=30000,
+                                        #                             learning_rate=0.001,
+                                        #                             max_depth=10,  # 5, 6, 7, 10
+                                        #                             num_leaves=1023,  # 2**max_depth - 1
+                                        #                             colsample_bytree=0.1,
+                                        #                         ),
+                                        #                     ),
+                                        #                 ),
+                                        #             ],
+                                        #         ),
+                                        #         cv=splitter,
+                                        #         scoring=scorer,
+                                        #         param_grid={
+                                        #             'target__target': ['target_tyler_20', 'target_teager2b_20', 'target_cyrusd_20', 'target_ender_20', 'target_ralph_20', 'target', 'target_caroline_20', 'target_echo_20', 'target_waldo_20', 'target_victor_20', 'target_sam_20', 'target_rowan_20', 'target_xerxes_20', 'target_charlie_20', 'target_alpha_20', 'target_claudia_20', 'target_bravo_20', 'target_jasper_20', 'target_delta_20', 'target_ender_60', 'target_claudia_60', 'target_agnes_20', 'target_teager2b_60', 'target_jasper_60', 'target_rowan_60', 'target_caroline_60', 'target_charlie_60', 'target_sam_60', 'target_cyrusd_60', 'target_ralph_60', 'target_xerxes_60', 'target_waldo_60', 'target_victor_60', 'target_alpha_60', 'target_tyler_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
+                                        #         },
+                                        #         verbose=10,
+                                        #     ),
+                                        # ),
+                                        (
+                                            'lb',
+                                            RegressorPipeline(
+                                                steps=[
+                                                    ('features', NumeraiFeaturesSelector()),
+                                                    (
+                                                        'estimator',
+                                                        LGBMRegressor(
                                                             device='gpu',  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
                                                             verbose=-1,
                                                             n_estimators=30000,
@@ -430,62 +445,58 @@ if __name__ == '__main__':
                                                             colsample_bytree=0.1,
                                                         ),
                                                     ),
-                                                ),
-                                            ],
+                                                ],
+                                            ),
                                         ),
-                                    ),
-                                    # (
-                                    #     'xb',
-                                    #     WandbGridSearchCV(
-                                    #         model_name='xb',
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=XGBRegressor(
-                                    #                             # Parameters inspired by: https://github.com/Jeremy123W/Numerai
-                                    #                             # Later adjusted: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
-                                    #                             device='cuda',
-                                    #                             tree_method='approx',
-                                    #                             n_estimators=30000,
-                                    #                             objective='reg:logistic',
-                                    #                             booster='gbtree',
-                                    #                             eval_metric='logloss',
-                                    #                             learning_rate=0.001,
-                                    #                             max_depth=10,
-                                    #                             max_leaves=1023,
-                                    #                             subsample=1,
-                                    #                             colsample_bytree=0.1,
-                                    #                             min_child_weight=1,
-                                    #                             # early_stopping_rounds=20,
-                                    #                             verbosity=1,
-                                    #                             n_jobs=-1,
-                                    #                             random_state=1337,
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_grid={
-                                    #             'target__target': ['target_tyler_20', 'target_teager2b_20', 'target_cyrusd_20', 'target_ender_20', 'target_ralph_20', 'target', 'target_caroline_20', 'target_echo_20', 'target_waldo_20', 'target_victor_20', 'target_sam_20', 'target_rowan_20', 'target_xerxes_20', 'target_charlie_20', 'target_alpha_20', 'target_claudia_20', 'target_bravo_20', 'target_jasper_20', 'target_delta_20', 'target_ender_60', 'target_claudia_60', 'target_agnes_20', 'target_teager2b_60', 'target_jasper_60', 'target_rowan_60', 'target_caroline_60', 'target_charlie_60', 'target_sam_60', 'target_cyrusd_60', 'target_ralph_60', 'target_xerxes_60', 'target_waldo_60', 'target_victor_60', 'target_alpha_60', 'target_tyler_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
-                                    #         },
-                                    #         verbose=10,
-                                    #     ),
-                                    # ),
-                                    (
-                                        'xb',
-                                        Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_teager2b_20',
-                                                        estimator=XGBRegressor(
+                                        # (
+                                        #     'xb',
+                                        #     GridSearchCV(
+                                        #         estimator=Pipeline(
+                                        #             steps=[
+                                        #                 ('features', NumeraiFeaturesSelector()),
+                                        #                 (
+                                        #                     'target',
+                                        #                     NumeraiTargetSelector(
+                                        #                         estimator=XGBRegressor(
+                                        #                             # Parameters inspired by: https://github.com/Jeremy123W/Numerai
+                                        #                             # Later adjusted: https://forum.numer.ai/t/super-massive-lgbm-grid-search/6463
+                                        #                             device='cuda',
+                                        #                             tree_method='approx',
+                                        #                             n_estimators=30000,
+                                        #                             objective='reg:logistic',
+                                        #                             booster='gbtree',
+                                        #                             eval_metric='logloss',
+                                        #                             learning_rate=0.001,
+                                        #                             max_depth=10,
+                                        #                             max_leaves=1023,
+                                        #                             subsample=1,
+                                        #                             colsample_bytree=0.1,
+                                        #                             min_child_weight=1,
+                                        #                             # early_stopping_rounds=20,
+                                        #                             verbosity=1,
+                                        #                             n_jobs=-1,
+                                        #                             random_state=1337,
+                                        #                         ),
+                                        #                     ),
+                                        #                 ),
+                                        #             ],
+                                        #         ),
+                                        #         cv=splitter,
+                                        #         scoring=scorer,
+                                        #         param_grid={
+                                        #             'target__target': ['target_tyler_20', 'target_teager2b_20', 'target_cyrusd_20', 'target_ender_20', 'target_ralph_20', 'target', 'target_caroline_20', 'target_echo_20', 'target_waldo_20', 'target_victor_20', 'target_sam_20', 'target_rowan_20', 'target_xerxes_20', 'target_charlie_20', 'target_alpha_20', 'target_claudia_20', 'target_bravo_20', 'target_jasper_20', 'target_delta_20', 'target_ender_60', 'target_claudia_60', 'target_agnes_20', 'target_teager2b_60', 'target_jasper_60', 'target_rowan_60', 'target_caroline_60', 'target_charlie_60', 'target_sam_60', 'target_cyrusd_60', 'target_ralph_60', 'target_xerxes_60', 'target_waldo_60', 'target_victor_60', 'target_alpha_60', 'target_tyler_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
+                                        #         },
+                                        #         verbose=10,
+                                        #     ),
+                                        # ),
+                                        (
+                                            'xb',
+                                            RegressorPipeline(
+                                                steps=[
+                                                    ('features', NumeraiFeaturesSelector()),
+                                                    (
+                                                        'estimator',
+                                                        XGBRegressor(
                                                             device='cuda',
                                                             tree_method='approx',
                                                             n_estimators=30000,
@@ -503,173 +514,169 @@ if __name__ == '__main__':
                                                             random_state=1337,
                                                         ),
                                                     ),
-                                                ),
-                                            ],
+                                                ],
+                                            ),
                                         ),
-                                    ),
-                                    # (
-                                    #     'rf3',
-                                    #     OptunaSearchCV(
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=RandomForestRegressor(
-                                    #                             # Notes:
-                                    #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
-                                    #                             # * https://github.com/zygmuntz/numer.ai
-                                    #                             n_estimators=1000,
-                                    #                             min_samples_leaf=300,
-                                    #                             random_state=1337,
-                                    #                             max_depth=16,
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_distributions={
-                                    #             'target__target': CategoricalDistribution(['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60']),
-                                    #             'target__estimator__n_estimators': CategoricalDistribution([100, 500, 1000]),
-                                    #             'target__estimator__min_samples_leaf': CategoricalDistribution([200, 250, 300]),
-                                    #             'target__estimator__max_features': CategoricalDistribution([1.0, 2]),
-                                    #         },
-                                    #         max_iter=80,
-                                    #         verbose=10,
-                                    #     ),
-                                    # ),
-                                    # (
-                                    #     'rf2',
-                                    #     GASearchCV(
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=RandomForestRegressor(
-                                    #                             # Notes:
-                                    #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
-                                    #                             # * https://github.com/zygmuntz/numer.ai
-                                    #                             n_estimators=1000,
-                                    #                             min_samples_leaf=300,
-                                    #                             random_state=1337,
-                                    #                             max_depth=16,
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_grid={
-                                    #             'target__target': Categorical(['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60']),
-                                    #             'target__estimator__n_estimators': Categorical([100, 500, 1000]),
-                                    #             'target__estimator__min_samples_leaf': Categorical([200, 250, 300]),
-                                    #             'target__estimator__max_features': Categorical([1.0, 2]),
-                                    #         },
-                                    #         verbose=1,
-                                    #         evolution_config=EvolutionConfig(
-                                    #             population_size=16,
-                                    #             generations=12,
-                                    #             crossover_probability=ExponentialAdapter(0.85, 0.45, 0.08),
-                                    #             mutation_probability=InverseAdapter(0.18, 0.55, 0.12),
-                                    #         ),
-                                    #         population_config=PopulationConfig(
-                                    #             initializer='smart',
-                                    #         ),
-                                    #         runtime_config=RuntimeConfig(n_jobs=1, parallel_backend='auto', use_cache=True, verbose=True),
-                                    #         optimization_config=OptimizationConfig(
-                                    #             local_search=True,
-                                    #             local_search_top_k=2,
-                                    #             local_search_steps=2,
-                                    #             diversity_control=True,
-                                    #             random_immigrants_fraction=0.15,
-                                    #             fitness_sharing=True,
-                                    #         ),
-                                    #     ),
-                                    # ),
-                                    # (
-                                    #     'rf1',
-                                    #     RandomizedSearchCV(
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=RandomForestRegressor(
-                                    #                             # Notes:
-                                    #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
-                                    #                             # * https://github.com/zygmuntz/numer.ai
-                                    #                             n_estimators=1000,
-                                    #                             min_samples_leaf=300,
-                                    #                             random_state=1337,
-                                    #                             max_depth=16,
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_distributions={
-                                    #             'target__target': ['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
-                                    #             'target__estimator__n_estimators': [100, 500, 1000],
-                                    #             'target__estimator__min_samples_leaf': [200, 250, 300],
-                                    #             'target__estimator__max_features': [1.0, 2],
-                                    #         },
-                                    #         n_iter=80,
-                                    #         verbose=10,
-                                    #     ),
-                                    # ),
-                                    # (
-                                    #     'rf',
-                                    #     WandbGridSearchCV(
-                                    #         model_name='rf',
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=RandomForestRegressor(
-                                    #                             # Notes:
-                                    #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
-                                    #                             # * https://github.com/zygmuntz/numer.ai
-                                    #                             n_estimators=1000,
-                                    #                             min_samples_leaf=300,
-                                    #                             random_state=1337,
-                                    #                             max_depth=16,
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_grid={
-                                    #             'target__target': ['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
-                                    #             'target__estimator__n_estimators': [100, 500, 1000],
-                                    #             'target__estimator__min_samples_leaf': [200, 250, 300],
-                                    #             'target__estimator__max_features': [1.0, 2],
-                                    #         },
-                                    #         verbose=10,
-                                    #     ),
-                                    # ),
-                                    (
-                                        'rf',
-                                        Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_teager2b_20',
-                                                        estimator=RandomForestRegressor(
+                                        # (
+                                        #     'rf3',
+                                        #     OptunaSearchCV(
+                                        #         estimator=Pipeline(
+                                        #             steps=[
+                                        #                 ('features', NumeraiFeaturesSelector()),
+                                        #                 (
+                                        #                     'target',
+                                        #                     NumeraiTargetSelector(
+                                        #                         estimator=RandomForestRegressor(
+                                        #                             # Notes:
+                                        #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
+                                        #                             # * https://github.com/zygmuntz/numer.ai
+                                        #                             n_estimators=1000,
+                                        #                             min_samples_leaf=300,
+                                        #                             random_state=1337,
+                                        #                             max_depth=16,
+                                        #                         ),
+                                        #                     ),
+                                        #                 ),
+                                        #             ],
+                                        #         ),
+                                        #         cv=splitter,
+                                        #         scoring=scorer,
+                                        #         param_distributions={
+                                        #             'target__target': CategoricalDistribution(['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60']),
+                                        #             'target__estimator__n_estimators': CategoricalDistribution([100, 500, 1000]),
+                                        #             'target__estimator__min_samples_leaf': CategoricalDistribution([200, 250, 300]),
+                                        #             'target__estimator__max_features': CategoricalDistribution([1.0, 2]),
+                                        #         },
+                                        #         max_iter=80,
+                                        #         verbose=10,
+                                        #     ),
+                                        # ),
+                                        # (
+                                        #     'rf2',
+                                        #     GASearchCV(
+                                        #         estimator=Pipeline(
+                                        #             steps=[
+                                        #                 ('features', NumeraiFeaturesSelector()),
+                                        #                 (
+                                        #                     'target',
+                                        #                     NumeraiTargetSelector(
+                                        #                         estimator=RandomForestRegressor(
+                                        #                             # Notes:
+                                        #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
+                                        #                             # * https://github.com/zygmuntz/numer.ai
+                                        #                             n_estimators=1000,
+                                        #                             min_samples_leaf=300,
+                                        #                             random_state=1337,
+                                        #                             max_depth=16,
+                                        #                         ),
+                                        #                     ),
+                                        #                 ),
+                                        #             ],
+                                        #         ),
+                                        #         cv=splitter,
+                                        #         scoring=scorer,
+                                        #         param_grid={
+                                        #             'target__target': Categorical(['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60']),
+                                        #             'target__estimator__n_estimators': Categorical([100, 500, 1000]),
+                                        #             'target__estimator__min_samples_leaf': Categorical([200, 250, 300]),
+                                        #             'target__estimator__max_features': Categorical([1.0, 2]),
+                                        #         },
+                                        #         verbose=1,
+                                        #         evolution_config=EvolutionConfig(
+                                        #             population_size=16,
+                                        #             generations=12,
+                                        #             crossover_probability=ExponentialAdapter(0.85, 0.45, 0.08),
+                                        #             mutation_probability=InverseAdapter(0.18, 0.55, 0.12),
+                                        #         ),
+                                        #         population_config=PopulationConfig(
+                                        #             initializer='smart',
+                                        #         ),
+                                        #         runtime_config=RuntimeConfig(n_jobs=1, parallel_backend='auto', use_cache=True, verbose=True),
+                                        #         optimization_config=OptimizationConfig(
+                                        #             local_search=True,
+                                        #             local_search_top_k=2,
+                                        #             local_search_steps=2,
+                                        #             diversity_control=True,
+                                        #             random_immigrants_fraction=0.15,
+                                        #             fitness_sharing=True,
+                                        #         ),
+                                        #     ),
+                                        # ),
+                                        # (
+                                        #     'rf1',
+                                        #     RandomizedSearchCV(
+                                        #         estimator=Pipeline(
+                                        #             steps=[
+                                        #                 ('features', NumeraiFeaturesSelector()),
+                                        #                 (
+                                        #                     'target',
+                                        #                     NumeraiTargetSelector(
+                                        #                         estimator=RandomForestRegressor(
+                                        #                             # Notes:
+                                        #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
+                                        #                             # * https://github.com/zygmuntz/numer.ai
+                                        #                             n_estimators=1000,
+                                        #                             min_samples_leaf=300,
+                                        #                             random_state=1337,
+                                        #                             max_depth=16,
+                                        #                         ),
+                                        #                     ),
+                                        #                 ),
+                                        #             ],
+                                        #         ),
+                                        #         cv=splitter,
+                                        #         scoring=scorer,
+                                        #         param_distributions={
+                                        #             'target__target': ['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
+                                        #             'target__estimator__n_estimators': [100, 500, 1000],
+                                        #             'target__estimator__min_samples_leaf': [200, 250, 300],
+                                        #             'target__estimator__max_features': [1.0, 2],
+                                        #         },
+                                        #         n_iter=80,
+                                        #         verbose=10,
+                                        #     ),
+                                        # ),
+                                        # (
+                                        #     'rf',
+                                        #     GridSearchCV(
+                                        #         estimator=Pipeline(
+                                        #             steps=[
+                                        #                 ('features', NumeraiFeaturesSelector()),
+                                        #                 (
+                                        #                     'target',
+                                        #                     NumeraiTargetSelector(
+                                        #                         estimator=RandomForestRegressor(
+                                        #                             # Notes:
+                                        #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
+                                        #                             # * https://github.com/zygmuntz/numer.ai
+                                        #                             n_estimators=1000,
+                                        #                             min_samples_leaf=300,
+                                        #                             random_state=1337,
+                                        #                             max_depth=16,
+                                        #                         ),
+                                        #                     ),
+                                        #                 ),
+                                        #             ],
+                                        #         ),
+                                        #         cv=splitter,
+                                        #         scoring=scorer,
+                                        #         param_grid={
+                                        #             'target__target': ['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
+                                        #             'target__estimator__n_estimators': [100, 500, 1000],
+                                        #             'target__estimator__min_samples_leaf': [200, 250, 300],
+                                        #             'target__estimator__max_features': [1.0, 2],
+                                        #         },
+                                        #         verbose=10,
+                                        #     ),
+                                        # ),
+                                        (
+                                            'rf',
+                                            RegressorPipeline(
+                                                steps=[
+                                                    ('features', NumeraiFeaturesSelector()),
+                                                    (
+                                                        'estimator',
+                                                        RandomForestRegressor(
                                                             n_estimators=1000,
                                                             min_samples_leaf=300,
                                                             max_features=2,
@@ -677,68 +684,64 @@ if __name__ == '__main__':
                                                             max_depth=16,
                                                         ),
                                                     ),
-                                                ),
-                                            ],
+                                                ],
+                                            ),
                                         ),
-                                    ),
-                                    # (
-                                    #     'rn',
-                                    #     WandbGridSearchCV(
-                                    #         model_name='rn',
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=ResNetRegressor(
-                                    #                             hidden_dim=128,
-                                    #                             num_blocks=3,
-                                    #                             dropout_rate=0.2,
-                                    #                             learning_rate=0.001,
-                                    #                             weight_decay=1e-4,
-                                    #                             epochs=50,
-                                    #                             batch_size=2048,
-                                    #                             device='cuda',
-                                    #                             compiler=CompilerBackend.JIT,
-                                    #                             learning_schedule=LearningSchedule(
-                                    #                                 scheduler=SchedulerType.ONE_CYCLE,
-                                    #                                 one_cycle_pct_start=0.1,
-                                    #                             ),
-                                    #                             early_stopping=EarlyStopping(
-                                    #                                 val_fraction=0.1,
-                                    #                                 patience=5,
-                                    #                                 min_epochs=3,
-                                    #                             ),
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_grid={
-                                    #             'target__target': ['target_caroline_20', 'target_ralph_20', 'target_xerxes_20', 'target_victor_20', 'target_rowan_20', 'target', 'target_cyrusd_20', 'target_teager2b_60', 'target_ender_20', 'target_cyrusd_60', 'target_waldo_20', 'target_charlie_20', 'target_claudia_20', 'target_teager2b_20', 'target_sam_20', 'target_caroline_60', 'target_echo_20', 'target_ralph_60', 'target_claudia_60', 'target_tyler_20', 'target_bravo_20', 'target_sam_60', 'target_delta_20', 'target_alpha_20', 'target_xerxes_60', 'target_delta_60', 'target_agnes_20', 'target_victor_60', 'target_tyler_60', 'target_jasper_20', 'target_ender_60', 'target_charlie_60', 'target_rowan_60', 'target_waldo_60', 'target_jasper_60', 'target_echo_60', 'target_alpha_60', 'target_bravo_60', 'target_agnes_60'],
-                                    #             # 'target__estimator__hidden_dim': [64, 128, 256, 512],
-                                    #             # 'target__estimator__num_blocks': [2, 3, 4, 6],
-                                    #             # 'target__estimator__dropout_rate': [0.1, 0.2],
-                                    #             # 'target__estimator__learning_rate': [0.001, 3e-4],
-                                    #             # 'target__estimator__epochs': [20, 50, 100],
-                                    #             # 'target__estimator__batch_size': [64, 128, 256, 1024, 2048],
-                                    #         },
-                                    #         verbose=10,
-                                    #     ),
-                                    # ),
-                                    (
-                                        'rn',
-                                        Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_caroline_20',
-                                                        estimator=ResNetRegressor(
+                                        # (
+                                        #     'rn',
+                                        #     GridSearchCV(
+                                        #         estimator=Pipeline(
+                                        #             steps=[
+                                        #                 ('features', NumeraiFeaturesSelector()),
+                                        #                 (
+                                        #                     'target',
+                                        #                     NumeraiTargetSelector(
+                                        #                         estimator=ResNetRegressor(
+                                        #                             hidden_dim=128,
+                                        #                             num_blocks=3,
+                                        #                             dropout_rate=0.2,
+                                        #                             learning_rate=0.001,
+                                        #                             weight_decay=1e-4,
+                                        #                             epochs=50,
+                                        #                             batch_size=2048,
+                                        #                             device='cuda',
+                                        #                             compiler=CompilerBackend.JIT,
+                                        #                             learning_schedule=LearningSchedule(
+                                        #                                 scheduler=SchedulerType.ONE_CYCLE,
+                                        #                                 one_cycle_pct_start=0.1,
+                                        #                             ),
+                                        #                             early_stopping=EarlyStopping(
+                                        #                                 val_fraction=0.1,
+                                        #                                 patience=5,
+                                        #                                 min_epochs=3,
+                                        #                             ),
+                                        #                         ),
+                                        #                     ),
+                                        #                 ),
+                                        #             ],
+                                        #         ),
+                                        #         cv=splitter,
+                                        #         scoring=scorer,
+                                        #         param_grid={
+                                        #             'target__target': ['target_caroline_20', 'target_ralph_20', 'target_xerxes_20', 'target_victor_20', 'target_rowan_20', 'target', 'target_cyrusd_20', 'target_teager2b_60', 'target_ender_20', 'target_cyrusd_60', 'target_waldo_20', 'target_charlie_20', 'target_claudia_20', 'target_teager2b_20', 'target_sam_20', 'target_caroline_60', 'target_echo_20', 'target_ralph_60', 'target_claudia_60', 'target_tyler_20', 'target_bravo_20', 'target_sam_60', 'target_delta_20', 'target_alpha_20', 'target_xerxes_60', 'target_delta_60', 'target_agnes_20', 'target_victor_60', 'target_tyler_60', 'target_jasper_20', 'target_ender_60', 'target_charlie_60', 'target_rowan_60', 'target_waldo_60', 'target_jasper_60', 'target_echo_60', 'target_alpha_60', 'target_bravo_60', 'target_agnes_60'],
+                                        #             # 'target__estimator__hidden_dim': [64, 128, 256, 512],
+                                        #             # 'target__estimator__num_blocks': [2, 3, 4, 6],
+                                        #             # 'target__estimator__dropout_rate': [0.1, 0.2],
+                                        #             # 'target__estimator__learning_rate': [0.001, 3e-4],
+                                        #             # 'target__estimator__epochs': [20, 50, 100],
+                                        #             # 'target__estimator__batch_size': [64, 128, 256, 1024, 2048],
+                                        #         },
+                                        #         verbose=10,
+                                        #     ),
+                                        # ),
+                                        (
+                                            'rn',
+                                            RegressorPipeline(
+                                                steps=[
+                                                    ('features', NumeraiFeaturesSelector()),
+                                                    (
+                                                        'estimator',
+                                                        ResNetRegressor(
                                                             hidden_dim=128,
                                                             num_blocks=3,
                                                             dropout_rate=0.2,
@@ -759,61 +762,57 @@ if __name__ == '__main__':
                                                             ),
                                                         ),
                                                     ),
-                                                ),
-                                            ],
+                                                ],
+                                            ),
                                         ),
-                                    ),
-                                    # (
-                                    #     'nn',
-                                    #     WandbGridSearchCV(
-                                    #         model_name='nn',
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=FeedforwardNeuralNetworkRegressor(
-                                    #                             layer_units=[32, 16],
-                                    #                             learning_rate=1e-4,
-                                    #                             regularization_scale=1e-3,
-                                    #                             epochs=24,  # 30
-                                    #                             batch_size=2048,
-                                    #                             device='cuda',
-                                    #                             compiler=CompilerBackend.JIT,
-                                    #                             autocast=True,
-                                    #                             learning_schedule=LearningSchedule(
-                                    #                                 scheduler=SchedulerType.ONE_CYCLE,
-                                    #                                 one_cycle_pct_start=0.1,
-                                    #                             ),
-                                    #                             early_stopping=EarlyStopping(
-                                    #                                 val_fraction=0.1,
-                                    #                                 patience=5,
-                                    #                                 min_epochs=3,
-                                    #                             ),
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_grid={
-                                    #             'target__target': ['target_caroline_60', 'target_xerxes_20', 'target_tyler_20', 'target_victor_60', 'target_victor_20', 'target_caroline_20', 'target_waldo_60', 'target_teager2b_60', 'target_rowan_60', 'target_ender_20', 'target_ralph_60', 'target_agnes_20', 'target_ralph_20', 'target_cyrusd_20', 'target_tyler_60', 'target_sam_60', 'target_ender_60', 'target_charlie_20', 'target_delta_20', 'target_jasper_20', 'target_echo_20', 'target_claudia_20', 'target_charlie_60', 'target_rowan_20', 'target_echo_60', 'target_sam_20', 'target_teager2b_20', 'target_bravo_60', 'target', 'target_waldo_20', 'target_xerxes_60', 'target_claudia_60', 'target_cyrusd_60', 'target_delta_60', 'target_bravo_20', 'target_alpha_60', 'target_alpha_20', 'target_jasper_60', 'target_agnes_60'],
-                                    #         },
-                                    #         verbose=10,
-                                    #     ),
-                                    # ),
-                                    (
-                                        'nn',
-                                        Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_caroline_60',
-                                                        estimator=FeedforwardNeuralNetworkRegressor(
+                                        # (
+                                        #     'nn',
+                                        #     GridSearchCV(
+                                        #         estimator=Pipeline(
+                                        #             steps=[
+                                        #                 ('features', NumeraiFeaturesSelector()),
+                                        #                 (
+                                        #                     'target',
+                                        #                     NumeraiTargetSelector(
+                                        #                         estimator=FeedforwardNeuralNetworkRegressor(
+                                        #                             layer_units=[32, 16],
+                                        #                             learning_rate=1e-4,
+                                        #                             regularization_scale=1e-3,
+                                        #                             epochs=24,  # 30
+                                        #                             batch_size=2048,
+                                        #                             device='cuda',
+                                        #                             compiler=CompilerBackend.JIT,
+                                        #                             autocast=True,
+                                        #                             learning_schedule=LearningSchedule(
+                                        #                                 scheduler=SchedulerType.ONE_CYCLE,
+                                        #                                 one_cycle_pct_start=0.1,
+                                        #                             ),
+                                        #                             early_stopping=EarlyStopping(
+                                        #                                 val_fraction=0.1,
+                                        #                                 patience=5,
+                                        #                                 min_epochs=3,
+                                        #                             ),
+                                        #                         ),
+                                        #                     ),
+                                        #                 ),
+                                        #             ],
+                                        #         ),
+                                        #         cv=splitter,
+                                        #         scoring=scorer,
+                                        #         param_grid={
+                                        #             'target__target': ['target_caroline_60', 'target_xerxes_20', 'target_tyler_20', 'target_victor_60', 'target_victor_20', 'target_caroline_20', 'target_waldo_60', 'target_teager2b_60', 'target_rowan_60', 'target_ender_20', 'target_ralph_60', 'target_agnes_20', 'target_ralph_20', 'target_cyrusd_20', 'target_tyler_60', 'target_sam_60', 'target_ender_60', 'target_charlie_20', 'target_delta_20', 'target_jasper_20', 'target_echo_20', 'target_claudia_20', 'target_charlie_60', 'target_rowan_20', 'target_echo_60', 'target_sam_20', 'target_teager2b_20', 'target_bravo_60', 'target', 'target_waldo_20', 'target_xerxes_60', 'target_claudia_60', 'target_cyrusd_60', 'target_delta_60', 'target_bravo_20', 'target_alpha_60', 'target_alpha_20', 'target_jasper_60', 'target_agnes_60'],
+                                        #         },
+                                        #         verbose=10,
+                                        #     ),
+                                        # ),
+                                        (
+                                            'nn',
+                                            RegressorPipeline(
+                                                steps=[
+                                                    ('features', NumeraiFeaturesSelector()),
+                                                    (
+                                                        'estimator',
+                                                        FeedforwardNeuralNetworkRegressor(
                                                             layer_units=[32, 16],
                                                             learning_rate=1e-4,
                                                             regularization_scale=1e-3,
@@ -833,77 +832,73 @@ if __name__ == '__main__':
                                                             ),
                                                         ),
                                                     ),
-                                                ),
-                                            ],
+                                                ],
+                                            ),
                                         ),
-                                    ),
-                                    # (
-                                    #     'wd',
-                                    #     WandbGridSearchCV(
-                                    #         model_name='wd',
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=WideAndDeepRegressor(
-                                    #                             model_type=ModelType.WIDE_AND_DEEP,
-                                    #                             batch_size=256,  # 32
-                                    #                             # 6 hidden layers of 50 units + a wide path needs more than
-                                    #                             # the previous 2 epochs to converge. Small batch (256) gives
-                                    #                             # many gradient updates per epoch, so 15 leaves room for the
-                                    #                             # cosine decay window without overtraining on the noisy
-                                    #                             # 60-day target.
-                                    #                             epochs=15,
-                                    #                             dropout_rate=0.1,
-                                    #                             units=[50, 50, 50, 50, 50, 50],
-                                    #                             # optimizer_type='sgd',
-                                    #                             # optimizer_type='adagrad',
-                                    #                             # optimizer_l1_regularization_strength=0.001,
-                                    #                             # optimizer_l2_regularization_strength=0.001,
-                                    #                             # learning_rate=0.1,
-                                    #                             optimizer_type='adam',
-                                    #                             optimizer_l1_regularization_strength=0.0,  # Not implemented
-                                    #                             optimizer_l2_regularization_strength=0.0,  # Not implemented
-                                    #                             learning_rate=0.001,
-                                    #                             device='cuda',
-                                    #                             compiler=CompilerBackend.JIT,
-                                    #                             autocast=True,
-                                    #                             learning_schedule=LearningSchedule(
-                                    #                                 scheduler=SchedulerType.COSINE,
-                                    #                                 warmup_epochs=1,
-                                    #                                 warmup_start_factor=0.1,
-                                    #                                 cosine_min_lr_ratio=0.01,
-                                    #                             ),
-                                    #                             early_stopping=EarlyStopping(
-                                    #                                 val_fraction=0.1,
-                                    #                                 patience=3,
-                                    #                                 min_epochs=5,
-                                    #                             ),
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_grid={
-                                    #             'target__target': ['target_jasper_60', 'target_tyler_60', 'target_ralph_20', 'target_rowan_60', 'target_sam_20', 'target_waldo_60', 'target_jasper_20', 'target_waldo_20', 'target_victor_60', 'target_caroline_60', 'target_xerxes_20', 'target_victor_20', 'target_ender_60', 'target_alpha_20', 'target_caroline_20', 'target_echo_60', 'target_echo_20', 'target_charlie_20', 'target_ralph_60', 'target_cyrusd_60', 'target_rowan_20', 'target_teager2b_60', 'target_teager2b_20', 'target_delta_20', 'target_claudia_20', 'target_bravo_20', 'target_charlie_60', 'target_tyler_20', 'target', 'target_xerxes_60', 'target_alpha_60', 'target_claudia_60', 'target_sam_60', 'target_agnes_20', 'target_agnes_60', 'target_bravo_60', 'target_ender_20', 'target_cyrusd_20', 'target_delta_60'],
-                                    #         },
-                                    #         verbose=10,
-                                    #     ),
-                                    # ),
-                                    (
-                                        'wd',
-                                        Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_jasper_60',
-                                                        estimator=WideAndDeepRegressor(
+                                        # (
+                                        #     'wd',
+                                        #     GridSearchCV(
+                                        #         estimator=Pipeline(
+                                        #             steps=[
+                                        #                 ('features', NumeraiFeaturesSelector()),
+                                        #                 (
+                                        #                     'target',
+                                        #                     NumeraiTargetSelector(
+                                        #                         estimator=WideAndDeepRegressor(
+                                        #                             model_type=ModelType.WIDE_AND_DEEP,
+                                        #                             batch_size=256,  # 32
+                                        #                             # 6 hidden layers of 50 units + a wide path needs more than
+                                        #                             # the previous 2 epochs to converge. Small batch (256) gives
+                                        #                             # many gradient updates per epoch, so 15 leaves room for the
+                                        #                             # cosine decay window without overtraining on the noisy
+                                        #                             # 60-day target.
+                                        #                             epochs=15,
+                                        #                             dropout_rate=0.1,
+                                        #                             units=[50, 50, 50, 50, 50, 50],
+                                        #                             # optimizer_type='sgd',
+                                        #                             # optimizer_type='adagrad',
+                                        #                             # optimizer_l1_regularization_strength=0.001,
+                                        #                             # optimizer_l2_regularization_strength=0.001,
+                                        #                             # learning_rate=0.1,
+                                        #                             optimizer_type='adam',
+                                        #                             optimizer_l1_regularization_strength=0.0,  # Not implemented
+                                        #                             optimizer_l2_regularization_strength=0.0,  # Not implemented
+                                        #                             learning_rate=0.001,
+                                        #                             device='cuda',
+                                        #                             compiler=CompilerBackend.JIT,
+                                        #                             autocast=True,
+                                        #                             learning_schedule=LearningSchedule(
+                                        #                                 scheduler=SchedulerType.COSINE,
+                                        #                                 warmup_epochs=1,
+                                        #                                 warmup_start_factor=0.1,
+                                        #                                 cosine_min_lr_ratio=0.01,
+                                        #                             ),
+                                        #                             early_stopping=EarlyStopping(
+                                        #                                 val_fraction=0.1,
+                                        #                                 patience=3,
+                                        #                                 min_epochs=5,
+                                        #                             ),
+                                        #                         ),
+                                        #                     ),
+                                        #                 ),
+                                        #             ],
+                                        #         ),
+                                        #         cv=splitter,
+                                        #         scoring=scorer,
+                                        #         param_grid={
+                                        #             'target__target': ['target_jasper_60', 'target_tyler_60', 'target_ralph_20', 'target_rowan_60', 'target_sam_20', 'target_waldo_60', 'target_jasper_20', 'target_waldo_20', 'target_victor_60', 'target_caroline_60', 'target_xerxes_20', 'target_victor_20', 'target_ender_60', 'target_alpha_20', 'target_caroline_20', 'target_echo_60', 'target_echo_20', 'target_charlie_20', 'target_ralph_60', 'target_cyrusd_60', 'target_rowan_20', 'target_teager2b_60', 'target_teager2b_20', 'target_delta_20', 'target_claudia_20', 'target_bravo_20', 'target_charlie_60', 'target_tyler_20', 'target', 'target_xerxes_60', 'target_alpha_60', 'target_claudia_60', 'target_sam_60', 'target_agnes_20', 'target_agnes_60', 'target_bravo_60', 'target_ender_20', 'target_cyrusd_20', 'target_delta_60'],
+                                        #         },
+                                        #         verbose=10,
+                                        #     ),
+                                        # ),
+                                        (
+                                            'wd',
+                                            RegressorPipeline(
+                                                steps=[
+                                                    ('features', NumeraiFeaturesSelector()),
+                                                    (
+                                                        'estimator',
+                                                        WideAndDeepRegressor(
                                                             model_type=ModelType.WIDE_AND_DEEP,
                                                             batch_size=256,
                                                             # 6 hidden layers of 50 units + a wide path needs more than
@@ -934,11 +929,11 @@ if __name__ == '__main__':
                                                             ),
                                                         ),
                                                     ),
-                                                ),
-                                            ],
+                                                ],
+                                            ),
                                         ),
-                                    ),
-                                ],
+                                    ],
+                                ),
                             ),
                         ),
                     ],
