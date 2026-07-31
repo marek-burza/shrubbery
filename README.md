@@ -162,6 +162,13 @@ Later:
 - MCP?
 - Better NN architectures: TabM, TabNet, FT-Transformer (see `pytorch-tabular` for the latter two); Findings in [Why do tree-based models still outperform deep learning on tabular data? (Grinsztajn 2022)](https://arxiv.org/pdf/2207.08815) would suggest: 1. using FT-Transformer, 2. embeddings are more important to NN-based models, 3. putting feature selection in front of NNs could help (it is also what TabM does - it encourages selective feature use and ensembles subnetworks); Of these FT-Transformer is most suitable for distillation & transfer/continuous learning (though for the latter application TabNet might be more robust to regime shifts)
 
+## Log commands (only for the user, not coding agent)
+
+```shell
+cat $(find workspace/logs/ -name '*log' | sort | tail -1)
+ls -1 workspace/logs/ | sort | fzf --tac --preview 'head -n 30 workspace/logs/{}'
+```
+
 ## Claude Code with both repos
 
 Note for the **user only** on how to use Claude Code with both repos:
