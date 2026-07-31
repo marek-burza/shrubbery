@@ -109,7 +109,6 @@ if __name__ == '__main__':
                                             patience=3,
                                             min_epochs=3,
                                         ),
-                                        autocast=True,
                                     ),
                                     GenerativeAdversarialNetworkEmbedder(
                                         batch_size=256,
@@ -126,7 +125,6 @@ if __name__ == '__main__':
                                             warmup_start_factor=0.1,
                                             cosine_min_lr_ratio=0.01,
                                         ),
-                                        autocast=False,
                                     ),
                                     UMAP(n_components=3, n_neighbors=15, random_state=1337),
                                     UMAP(n_components=3, n_neighbors=30, random_state=1337),
@@ -779,7 +777,6 @@ if __name__ == '__main__':
                                     #                             batch_size=2048,
                                     #                             device='cuda',
                                     #                             compiler=CompilerBackend.JIT,
-                                    #                             autocast=True,
                                     #                             learning_schedule=LearningSchedule(
                                     #                                 scheduler=SchedulerType.ONE_CYCLE,
                                     #                                 one_cycle_pct_start=0.1,
@@ -819,8 +816,7 @@ if __name__ == '__main__':
                                                             batch_size=2048,
                                                             device='cuda',
                                                             compiler=CompilerBackend.JIT,
-                                                            autocast=True,
-                                                            learning_schedule=LearningSchedule(
+                                                                                learning_schedule=LearningSchedule(
                                                                 scheduler=SchedulerType.ONE_CYCLE,
                                                                 one_cycle_pct_start=0.1,
                                                             ),
@@ -866,7 +862,6 @@ if __name__ == '__main__':
                                     #                             learning_rate=0.001,
                                     #                             device='cuda',
                                     #                             compiler=CompilerBackend.JIT,
-                                    #                             autocast=True,
                                     #                             learning_schedule=LearningSchedule(
                                     #                                 scheduler=SchedulerType.COSINE,
                                     #                                 warmup_epochs=1,
@@ -917,8 +912,7 @@ if __name__ == '__main__':
                                                             learning_rate=0.001,
                                                             device='cuda',
                                                             compiler=CompilerBackend.JIT,
-                                                            autocast=True,
-                                                            learning_schedule=LearningSchedule(
+                                                                                learning_schedule=LearningSchedule(
                                                                 scheduler=SchedulerType.COSINE,
                                                                 warmup_epochs=1,
                                                                 warmup_start_factor=0.1,
