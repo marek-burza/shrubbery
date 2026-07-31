@@ -54,14 +54,7 @@ from shrubbery.validation import NumeraiTimeSeriesSplitter
 
 
 class RegressorPipeline(RegressorMixin, Pipeline):
-    """`Pipeline` that reports itself as a regressor.
-
-    `StackingRegressor._validate_estimators` calls `is_regressor` on every base estimator.
-    `Pipeline.__sklearn_tags__` copies `estimator_type` from its last step, but swallows the
-    lookup failure and leaves the type unset when that step predates sklearn's `__sklearn_tags__`
-    protocol, which is the case for the cuML, CatBoost and torch-backed learners below. Mixing in
-    `RegressorMixin` sets the tag explicitly instead of relying on that inference.
-    """
+    pass
 
 
 if __name__ == '__main__':
@@ -69,14 +62,11 @@ if __name__ == '__main__':
     metric = FeatureNeutralCorrelation()
     greater_is_better = True
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
-    # `StackingRegressor` builds its meta-features with `cross_val_predict`, which rejects any
-    # splitter whose folds are not a partition of the rows, so the embargoed expanding window of
-    # `NumeraiTimeSeriesSplitter` cannot be used here. Plain `KFold` without shuffling partitions
-    # the rows into contiguous blocks, which is era-blocked in practice because the data arrives
-    # era-ordered. There is no embargo left, so `FitDownsamplerByEra` below thins the eras instead:
-    # at a stride of TARGET_ERA_SPAN no two retained eras share a target window, which is what makes
-    # a plain `KFold` defensible. Below that stride, rows either side of a fold boundary still do.
-    TARGET_ERA_SPAN = 4  # the main target spans 20 days, i.e. 4 weekly eras; use 12 for a _60 target
+    # `StackingRegressor` uses `cross_val_predict`, which rejects `NumeraiTimeSeriesSplitter`,
+    # hence using `KFold` and enforcing `FitDownsamplerByEra` with `era_stride` set to 4 at minimum
+    # (because the default target spans 20 days).
+    # `StackingRegressor` rejects the 2D target matrix that hence using the default target.
+    TARGET_ERA_SPAN = 4
     splitter = KFold(n_splits=3, shuffle=False)
     NumeraiRunner(
         notes='Stacking2',
@@ -249,11 +239,6 @@ if __name__ == '__main__':
                         (
                             'ensembler',
                             NumeraiTargetSelector(
-                                # `StackingRegressor` rejects the 2D target matrix that shrubbery
-                                # passes around, so collapse it to the base target (the default) once
-                                # for the whole ensemble rather than per base learner. This cannot sit
-                                # above the `Pipeline` because `GenericEmbedder` indexes `y` as
-                                # `y[:, target_column_index]` and so still needs the 2D matrix.
                                 estimator=StackingRegressor(
                                     final_estimator=RidgeCV(alphas=np.logspace(-4, 4, 20)),
                                     cv=splitter,
