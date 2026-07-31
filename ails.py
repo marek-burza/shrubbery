@@ -257,6 +257,7 @@ if __name__ == '__main__':
                                 estimator=StackingRegressor(
                                     final_estimator=RidgeCV(alphas=np.logspace(-3, 3, 13)),
                                     cv=splitter,
+                                    passthrough=True,
                                     verbose=1,
                                     estimators=[
                                         # (

@@ -104,7 +104,7 @@ This section is not standard project documentation - it is a living collection o
 
 Basics:
 
-- Sharpe > Drawdown > MMC, revisit
+- Old experiments indicated Sharpe better than Drawdown better than MMC but revisit
 - Try neutralization from `numerai-tools`
 - Should the embedders be coupled with a scaler on the output to avoid scale imbalance? `QuantileTransformer(n_quantiles=min(1000, len(X_train)), output_distribution="uniform", random_state=0)`
 
@@ -126,10 +126,8 @@ Hyperparameter tuning:
 
 Ensemble:
 
-- [sklearn.ensemble.StackingRegressor](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingRegressor.html) with LassoCV(drop weak models)/RidgeCV(blend)/BayesianRidge(?!) and era-aware splitter
+- [sklearn.ensemble.StackingRegressor](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingRegressor.html) with LassoCV(drop weak models)/RidgeCV(blend)/BayesianRidge(?!)
 ```
-meta_model = RidgeCV(alphas=np.logspace(-3, 3, 13))
-meta_model = RidgeCV(alphas=np.logspace(-4, 4, 20))
 meta = xgb.XGBRegressor(
     max_depth=3,
     learning_rate=0.05,
@@ -145,8 +143,6 @@ meta = xgb.XGBRegressor(
     subsample=0.7,
     colsample_bytree=0.7
 )
-# and era aware CV passed to StackingRegressor
-# and passthrough=True for meta to have access to features too
 ```
 
 Feature Selection:
