@@ -165,8 +165,7 @@ Later:
 ## Log commands (only for the user, not coding agent)
 
 ```shell
-cat $(find workspace/logs/ -name '*log' | sort | tail -1)
-ls -1 workspace/logs/ | sort | fzf --tac --preview 'head -n 30 workspace/logs/{}'
+less $(find workspace/logs/ -name '*log' | sort | fzf --tac --preview 'head -n 3 {}; echo ...; tail -n 15 {}')
 ```
 
 ## Claude Code with both repos
