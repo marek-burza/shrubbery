@@ -114,19 +114,6 @@ Hyperparameter tuning:
 - [Optuna](https://github.com/optuna/optuna)
 - For MMC, use `RandomizedSearchCV` instead of `GridSearchCV`. About 50–80 trials is usually enough.
 
-Ensemble:
-
-- [sklearn.ensemble.StackingRegressor](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingRegressor.html) with LassoCV(drop weak models)/RidgeCV(blend)/BayesianRidge(?!)
-```
-meta = xgb.XGBRegressor(
-    max_depth=3,
-    learning_rate=0.05,
-    n_estimators=500,
-    subsample=0.7,
-    colsample_bytree=0.7
-)
-```
-
 Feature Selection:
 
 - [successor to "BorutaShap"?](https://github.com/ThomasBury/arfs)
