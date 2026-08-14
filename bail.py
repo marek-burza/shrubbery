@@ -29,7 +29,7 @@ from shrubbery.data.downsampling import FitDownsamplerByEra
 from shrubbery.embeddings.autoencoder_old import AutoencoderEmbedder
 from shrubbery.embeddings.gan_old import GenerativeAdversarialNetworkEmbedder
 from shrubbery.embeddings.simple import GenericEmbedder
-from shrubbery.ensemble import Ensembler, EnsembleType, EstimatorConfig
+from shrubbery.ensemble import CombinatorialEnsembler, EnsembleType, EstimatorConfig
 from shrubbery.evaluation import NumeraiScorer
 from shrubbery.main import NumeraiRunner, config_content, main_arguments
 from shrubbery.metrics import (
@@ -204,11 +204,11 @@ if __name__ == '__main__':
                         ),
                         (
                             'ensembler',
-                            Ensembler(
+                            CombinatorialEnsembler(
                                 ensemble_metric_function=metric,
                                 ensemble_metric_greater_is_better=greater_is_better,
-                                ensemble_type=EnsembleType.SUM_AND_RANK,
                                 mix_combinatorial_cap=300,
+                                cv=NumeraiTimeSeriesSplitter(cv=5, embargo=12),
                                 estimators=[
                                     # EstimatorConfig(
                                     #     name='mp',

@@ -232,7 +232,6 @@ if __name__ == '__main__':
                             CombinatorialEnsembler(
                                 ensemble_metric_function=metric,
                                 ensemble_metric_greater_is_better=greater_is_better,
-                                ensemble_type=EnsembleType.SUM_AND_RANK,
                                 mix_combinatorial_cap=300,
                                 cv=NumeraiTimeSeriesSplitter(cv=5, embargo=12),
                                 estimators=[
