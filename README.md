@@ -98,8 +98,6 @@ This project is experimental and evolves frequently - model variants get added/r
 
 This section is not standard project documentation - it is a living collection of user's ideas, experiments to try by the user (not the coding agent), and research links covering: model architectures, AutoML tools, metrics priorities, feature selection strategies, ensembling approaches, hyperparameter ranges, and neutralization techniques.
 
-- Try old adapter with new ensembler to further close the comparison to the new adapter
-
 Hyperparameter tuning:
 
 - Try these with LightGBM:
