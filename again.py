@@ -68,7 +68,6 @@ if __name__ == '__main__':
             estimator=NumeraiNeutralization(
                 neutralization_cap=None,
                 neutralization_proportion=0.8,
-                neutralization_normalize=True,
                 estimator=Pipeline(
                     steps=[
                         (
