@@ -80,7 +80,7 @@ if __name__ == '__main__':
             era_offset=0,
             estimator=NumeraiNeutralization(
                 neutralization_cap=None,
-                neutralization_proportion=0.5,
+                neutralization_proportion=0.8,
                 neutralization_normalize=True,
                 estimator=Pipeline(
                     steps=[

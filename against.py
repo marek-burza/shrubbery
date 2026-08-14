@@ -66,7 +66,7 @@ if __name__ == '__main__':
             era_stride=arguments.training_era_stride,
             era_offset=0,
             estimator=NumeraiToolsNeutralization(
-                neutralization_proportion=0.5,
+                neutralization_proportion=0.8,
                 estimator=Pipeline(
                     steps=[
                         (
