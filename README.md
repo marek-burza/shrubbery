@@ -85,7 +85,6 @@ The model files (`again.py`, `against.py`, etc.) share the same base training ha
 The `workspace/` directory (git-ignored) contains:
 - `data/` - cached Numerai parquet files
 - `models/` - serialized trained models
-- `predictions/` - generated prediction files
 
 ### Docker Environment
 
@@ -99,12 +98,6 @@ This project is experimental and evolves frequently - model variants get added/r
 
 This section is not standard project documentation - it is a living collection of user's ideas, experiments to try by the user (not the coding agent), and research links covering: model architectures, AutoML tools, metrics priorities, feature selection strategies, ensembling approaches, hyperparameter ranges, and neutralization techniques.
 
-Basics:
-
-- Old experiments indicated Sharpe better than Drawdown better than MMC but revisit
-- Try neutralization from `numerai-tools`
-- Should the embedders be coupled with a scaler on the output to avoid scale imbalance? `QuantileTransformer(n_quantiles=min(1000, len(X_train)), output_distribution="uniform", random_state=0)`
-- Try new adapter but w/o scheduler and eary stop as closer comparison to baseline
 - Try old adapter with new ensembler to further close the comparison to the new adapter
 
 Hyperparameter tuning:
