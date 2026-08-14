@@ -43,7 +43,7 @@ Every model script follows the same pattern - a `NumeraiRunner` wrapping a `scik
 1. **Embedding stage** (`GenericEmbedder`): Augments features by concatenating outputs from one or more embedding techniques (GAN, Autoencoder, UMAP, etc.)
 2. **Ensemble stage** (`CombinatorialEnsembler`): Trains base learners independently, then combines them via `SUM_AND_RANK` (sum predictions, then percentile-rank) or `PRODUCT_AND_ROOT`.
 
-The `Pipeline` model is wrapped in `NumeraiNeutralization` (direct feature exposure neutralization wrapper).
+The `Pipeline` model is wrapped in `NumeraiToolsNeutralization` (direct feature exposure neutralization wrapper).
 
 ### Example Base Learners (inside the ensemble)
 
@@ -52,12 +52,9 @@ The `Pipeline` model is wrapped in `NumeraiNeutralization` (direct feature expos
 | `lb` | LightGBM |
 | `xb` | XGBoost |
 | `rf` | Random Forest (cuML) |
-| `sv` | SVR (cuML) |
-| `tp` | TPOT - Genetic AutoML |
 | `rn` | ResNet - PyTorch, residual blocks |
 | `nn` | FNN - PyTorch feedforward |
 | `wd` | Wide & Deep - PyTorch |
-| `fm` | Factorization Machines |
 
 ### Model Variants - What Differs Between Files
 
@@ -65,7 +62,7 @@ The model files (`again.py`, `against.py`, etc.) share the same base training ha
 
 - **Inside embedding**: The set of embedding models or their parameters may differ
 - **Inside ensemble**: Each base learner may apply different parameters (or parameter grid/distributions) and the set of base learners and ensemble meta model may differ as well
-- **Outside pipeline**: `NumeraiNeutralization` wraps the entire Pipeline, neutralizing final ensemble output, but its parameters may differ
+- **Outside pipeline**: `NumeraiToolsNeutralization` wraps the entire Pipeline, neutralizing final ensemble output, but its parameters may differ
 
 ### Key Shared Configuration
 
@@ -130,14 +127,6 @@ Ensemble:
 
 - [sklearn.ensemble.StackingRegressor](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingRegressor.html) with LassoCV(drop weak models)/RidgeCV(blend)/BayesianRidge(?!)
 ```
-meta = xgb.XGBRegressor(
-    max_depth=3,
-    learning_rate=0.05,
-    n_estimators=300,
-    subsample=0.8,
-    colsample_bytree=0.8,
-    reg_lambda=1.0
-)
 meta = xgb.XGBRegressor(
     max_depth=3,
     learning_rate=0.05,

@@ -41,7 +41,7 @@ from shrubbery.metrics import (
     PerEraMaxDrawdown,
     PerEraSharpe,
 )
-from shrubbery.neutralization import NumeraiNeutralization
+from shrubbery.neutralization import NumeraiToolsNeutralization
 from shrubbery.pairwise import Pairwise
 from shrubbery.universe.fnn import FeedforwardNeuralNetworkRegressor
 from shrubbery.universe.resnet import ResNetRegressor
@@ -71,8 +71,7 @@ if __name__ == '__main__':
         estimator=FitDownsamplerByEra(
             era_stride=arguments.training_era_stride,
             era_offset=0,
-            estimator=NumeraiNeutralization(
-                neutralization_cap=None,
+            estimator=NumeraiToolsNeutralization(
                 neutralization_proportion=0.8,
                 estimator=Pipeline(
                     steps=[
