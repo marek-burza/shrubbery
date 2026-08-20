@@ -52,7 +52,7 @@ Simplicity criterion: All else being equal, simpler is better. A small improveme
 
 Baseline and noise floor: Before experimenting you must know how much of a metric difference is just noise.
 
-1. Ensure `deterministic=False` in `against.py`, then run the unmodified baseline 3 times (2 times minimum if time-pressed). Log each replicate as its own README row with Status `baseline`.
+1. Ensure `deterministic=False` in `against.py`, then run the unmodified baseline 2 times. Log each replicate as its own README row with Status `baseline`.
 2. Compute the noise floor as the sample standard deviation of the composite across those replicates. For exactly 2 replicates use `sigma = |x1 - x2| / sqrt(2)`.
 3. Set `deterministic=True` and commit that change. Use the best baseline replicate as the current best.
 4. State the noise floor once, directly above the experiments table in `README.md`, e.g. `sigma = 0.000150, keep threshold: delta > 0.000300`.
@@ -144,7 +144,7 @@ As an example use case, a user might leave you running while they sleep. If each
 When the user interrupts you or asks you to stop:
 
 1. Finish logging the in-flight result to the experiments table (including a crash row if it died).
-2. Push the branch so every commit referenced in the table is reachable.
+2. Ensure every commit referenced in the table is reachable.
 3. Propose eval-harness improvements. During the loop the harness stays frozen so the metric stays comparable; at wrap-up you may suggest changes to it, because the next session re-baselines anyway. List them as `Ideas`-column rows in the table; if a proposal is trivially small you may also apply it, in a separate, clearly-labelled commit that touches nothing else.
 
 ## Sources for Experiment Ideas
