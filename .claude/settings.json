@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '{\"systemMessage\": \"autoresearch wrap-up: log the in-flight result, commit, then list eval-harness improvement ideas.\"}'"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -145,5 +145,12 @@ claude --add-dir ~/workspace/shrubbery --dangerously-skip-permissions
 
 ## Experiments Table
 
-| Commit | Metric | Status | Description |
-| ------ | ------ | ------ | ----------- |
+Filled in by the `autoresearch` skill. `Metric = 0.75 * Corr + 2.25 * BMC`, where `Corr` is
+`validationCorrMean` and `BMC` is `validationBmcMean` from the Numerai diagnostics. A change is kept
+only when `delta = Metric - current best > 2 * sigma`, with `sigma` measured from repeated baseline
+runs at the start of each session and stated here:
+
+sigma = (not yet measured), keep threshold: delta > (not yet measured)
+
+| Commit | Corr | BMC | Metric | Status | Description | Ideas |
+| ------ | ---- | --- | ------ | ------ | ----------- | ----- |
