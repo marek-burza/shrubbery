@@ -271,33 +271,6 @@ if __name__ == '__main__':
                                         ),
                                     ),
                                     EstimatorConfig(
-                                        name='mp',
-                                        estimator=Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_victor_20',
-                                                        estimator=MLPRegressor(
-                                                            hidden_layer_sizes=(256, 128),
-                                                            activation='tanh',
-                                                            alpha=1e-5,
-                                                            learning_rate_init=1e-4,
-                                                            learning_rate='constant',
-                                                            solver='adam',
-                                                            max_iter=600,
-                                                            early_stopping=True,
-                                                            validation_fraction=0.15,
-                                                            n_iter_no_change=25,
-                                                            random_state=1337,
-                                                        ),
-                                                    ),
-                                                ),
-                                            ],
-                                        ),
-                                    ),
-                                    EstimatorConfig(
                                         name='cb',
                                         estimator=RandomizedSearchCV(
                                             estimator=Pipeline(
@@ -342,35 +315,6 @@ if __name__ == '__main__':
                                         ),
                                     ),
                                     EstimatorConfig(
-                                        name='cb',
-                                        estimator=Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_sam_20',
-                                                        estimator=CatBoostRegressor(
-                                                            depth=6,
-                                                            learning_rate=0.03,
-                                                            l2_leaf_reg=10,
-                                                            bagging_temperature=1,
-                                                            rsm=0.7,
-                                                            border_count=128,
-                                                            loss_function='Huber:delta=1.0',
-                                                            eval_metric='RMSE',
-                                                            iterations=1200,
-                                                            random_strength=5,
-                                                            bootstrap_type='Bayesian',
-                                                            verbose=0,
-                                                            thread_count=-1,
-                                                        ),
-                                                    ),
-                                                ),
-                                            ],
-                                        ),
-                                    ),
-                                    EstimatorConfig(
                                         name='lb',
                                         estimator=RandomizedSearchCV(
                                             estimator=Pipeline(
@@ -403,29 +347,6 @@ if __name__ == '__main__':
                                             },
                                             n_iter=80,
                                             verbose=10,
-                                        ),
-                                    ),
-                                    EstimatorConfig(
-                                        name='lb',
-                                        estimator=Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_teager2b_20',
-                                                        estimator=LGBMRegressor(
-                                                            device='gpu',  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
-                                                            verbose=-1,
-                                                            n_estimators=30000,
-                                                            learning_rate=0.001,
-                                                            max_depth=10,  # 5, 6, 7, 10
-                                                            num_leaves=1023,  # 2**max_depth - 1
-                                                            colsample_bytree=0.1,
-                                                        ),
-                                                    ),
-                                                ),
-                                            ],
                                         ),
                                     ),
                                     EstimatorConfig(
@@ -468,37 +389,6 @@ if __name__ == '__main__':
                                             },
                                             n_iter=80,
                                             verbose=10,
-                                        ),
-                                    ),
-                                    EstimatorConfig(
-                                        name='xb',
-                                        estimator=Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_teager2b_20',
-                                                        estimator=XGBRegressor(
-                                                            device='cuda',
-                                                            tree_method='approx',
-                                                            n_estimators=30000,
-                                                            objective='reg:logistic',
-                                                            booster='gbtree',
-                                                            eval_metric='logloss',
-                                                            learning_rate=0.001,
-                                                            max_depth=10,
-                                                            max_leaves=1023,
-                                                            subsample=1,
-                                                            colsample_bytree=0.1,
-                                                            min_child_weight=1,
-                                                            verbosity=1,
-                                                            n_jobs=-1,
-                                                            random_state=1337,
-                                                        ),
-                                                    ),
-                                                ),
-                                            ],
                                         ),
                                     ),
                                     # EstimatorConfig(
@@ -622,27 +512,6 @@ if __name__ == '__main__':
                                         ),
                                     ),
                                     EstimatorConfig(
-                                        name='rf',
-                                        estimator=Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_teager2b_20',
-                                                        estimator=RandomForestRegressor(
-                                                            n_estimators=1000,
-                                                            min_samples_leaf=300,
-                                                            max_features=2,
-                                                            random_state=1337,
-                                                            max_depth=16,
-                                                        ),
-                                                    ),
-                                                ),
-                                            ],
-                                        ),
-                                    ),
-                                    EstimatorConfig(
                                         name='rn',
                                         estimator=RandomizedSearchCV(
                                             estimator=Pipeline(
@@ -691,40 +560,6 @@ if __name__ == '__main__':
                                         ),
                                     ),
                                     EstimatorConfig(
-                                        name='rn',
-                                        estimator=Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_caroline_20',
-                                                        estimator=ResNetRegressor(
-                                                            hidden_dim=128,
-                                                            num_blocks=3,
-                                                            dropout_rate=0.2,
-                                                            learning_rate=0.001,
-                                                            weight_decay=1e-4,
-                                                            epochs=50,
-                                                            batch_size=2048,
-                                                            device='cuda',
-                                                            compiler=CompilerBackend.JIT,
-                                                            learning_schedule=LearningSchedule(
-                                                                scheduler=SchedulerType.ONE_CYCLE,
-                                                                one_cycle_pct_start=0.1,
-                                                            ),
-                                                            early_stopping=EarlyStopping(
-                                                                val_fraction=0.1,
-                                                                patience=5,
-                                                                min_epochs=3,
-                                                            ),
-                                                        ),
-                                                    ),
-                                                ),
-                                            ],
-                                        ),
-                                    ),
-                                    EstimatorConfig(
                                         name='nn',
                                         estimator=RandomizedSearchCV(
                                             estimator=Pipeline(
@@ -762,38 +597,6 @@ if __name__ == '__main__':
                                             },
                                             n_iter=80,
                                             verbose=10,
-                                        ),
-                                    ),
-                                    EstimatorConfig(
-                                        name='nn',
-                                        estimator=Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_caroline_60',
-                                                        estimator=FeedforwardNeuralNetworkRegressor(
-                                                            layer_units=[32, 16],
-                                                            learning_rate=1e-4,
-                                                            regularization_scale=1e-3,
-                                                            epochs=24,
-                                                            batch_size=2048,
-                                                            device='cuda',
-                                                            compiler=CompilerBackend.JIT,
-                                                            learning_schedule=LearningSchedule(
-                                                                scheduler=SchedulerType.ONE_CYCLE,
-                                                                one_cycle_pct_start=0.1,
-                                                            ),
-                                                            early_stopping=EarlyStopping(
-                                                                val_fraction=0.1,
-                                                                patience=5,
-                                                                min_epochs=3,
-                                                            ),
-                                                        ),
-                                                    ),
-                                                ),
-                                            ],
                                         ),
                                     ),
                                     EstimatorConfig(
@@ -850,49 +653,6 @@ if __name__ == '__main__':
                                             },
                                             n_iter=80,
                                             verbose=10,
-                                        ),
-                                    ),
-                                    EstimatorConfig(
-                                        name='wd',
-                                        estimator=Pipeline(
-                                            steps=[
-                                                ('features', NumeraiFeaturesSelector()),
-                                                (
-                                                    'target',
-                                                    NumeraiTargetSelector(
-                                                        target='target_jasper_60',
-                                                        estimator=WideAndDeepRegressor(
-                                                            model_type=ModelType.WIDE_AND_DEEP,
-                                                            batch_size=256,
-                                                            # 6 hidden layers of 50 units + a wide path needs more than
-                                                            # the previous 2 epochs to converge. Small batch (256) gives
-                                                            # many gradient updates per epoch, so 15 leaves room for the
-                                                            # cosine decay window without overtraining on the noisy
-                                                            # 60-day target.
-                                                            epochs=15,
-                                                            dropout_rate=0.1,
-                                                            units=[50, 50, 50, 50, 50, 50],
-                                                            optimizer_type='adam',
-                                                            optimizer_l1_regularization_strength=0.0,
-                                                            optimizer_l2_regularization_strength=0.0,
-                                                            learning_rate=0.001,
-                                                            device='cuda',
-                                                            compiler=CompilerBackend.JIT,
-                                                            learning_schedule=LearningSchedule(
-                                                                scheduler=SchedulerType.COSINE,
-                                                                warmup_epochs=1,
-                                                                warmup_start_factor=0.1,
-                                                                cosine_min_lr_ratio=0.01,
-                                                            ),
-                                                            early_stopping=EarlyStopping(
-                                                                val_fraction=0.1,
-                                                                patience=3,
-                                                                min_epochs=5,
-                                                            ),
-                                                        ),
-                                                    ),
-                                                ),
-                                            ],
                                         ),
                                     ),
                                 ],
