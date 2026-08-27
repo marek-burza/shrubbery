@@ -56,7 +56,7 @@ if __name__ == '__main__':
     scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
     splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
-        notes='Sharpe',
+        notes='RandomizedSearchCV',
         numerai_model_id=os.environ['NUMERAI_MODEL'],
         version='latest',
         feature_set_name='small',  # fncv3_features
@@ -426,57 +426,6 @@ if __name__ == '__main__':
                                     #         verbose=10,
                                     #     ),
                                     # ),
-                                    # EstimatorConfig(
-                                    #     name='rf2',
-                                    #     estimator=GASearchCV(
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=RandomForestRegressor(
-                                    #                             # Notes:
-                                    #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
-                                    #                             # * https://github.com/zygmuntz/numer.ai
-                                    #                             n_estimators=1000,
-                                    #                             min_samples_leaf=300,
-                                    #                             random_state=1337,
-                                    #                             max_depth=16,
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_grid={
-                                    #             'target__target': Categorical(['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60']),
-                                    #             'target__estimator__n_estimators': Categorical([100, 500, 1000]),
-                                    #             'target__estimator__min_samples_leaf': Categorical([200, 250, 300]),
-                                    #             'target__estimator__max_features': Categorical([1.0, 2]),
-                                    #         },
-                                    #         verbose=1,
-                                    #         evolution_config=EvolutionConfig(
-                                    #             population_size=16,
-                                    #             generations=12,
-                                    #             crossover_probability=ExponentialAdapter(0.85, 0.45, 0.08),
-                                    #             mutation_probability=InverseAdapter(0.18, 0.55, 0.12),
-                                    #         ),
-                                    #         population_config=PopulationConfig(
-                                    #             initializer='smart',
-                                    #         ),
-                                    #         runtime_config=RuntimeConfig(n_jobs=1, parallel_backend='auto', use_cache=True, verbose=True),
-                                    #         optimization_config=OptimizationConfig(
-                                    #             local_search=True,
-                                    #             local_search_top_k=2,
-                                    #             local_search_steps=2,
-                                    #             diversity_control=True,
-                                    #             random_immigrants_fraction=0.15,
-                                    #             fitness_sharing=True,
-                                    #         ),
-                                    #     ),
-                                    # ),
                                     EstimatorConfig(
                                         name='rf',
                                         estimator=RandomizedSearchCV(
@@ -548,12 +497,12 @@ if __name__ == '__main__':
                                             scoring=scorer,
                                             param_distributions={
                                                 'target__target': ['target_caroline_20', 'target_ralph_20', 'target_xerxes_20', 'target_victor_20', 'target_rowan_20', 'target', 'target_cyrusd_20', 'target_teager2b_60', 'target_ender_20', 'target_cyrusd_60', 'target_waldo_20', 'target_charlie_20', 'target_claudia_20', 'target_teager2b_20', 'target_sam_20', 'target_caroline_60', 'target_echo_20', 'target_ralph_60', 'target_claudia_60', 'target_tyler_20', 'target_bravo_20', 'target_sam_60', 'target_delta_20', 'target_alpha_20', 'target_xerxes_60', 'target_delta_60', 'target_agnes_20', 'target_victor_60', 'target_tyler_60', 'target_jasper_20', 'target_ender_60', 'target_charlie_60', 'target_rowan_60', 'target_waldo_60', 'target_jasper_60', 'target_echo_60', 'target_alpha_60', 'target_bravo_60', 'target_agnes_60'],
-                                                # 'target__estimator__hidden_dim': [64, 128, 256, 512],
-                                                # 'target__estimator__num_blocks': [2, 3, 4, 6],
-                                                # 'target__estimator__dropout_rate': [0.1, 0.2],
-                                                # 'target__estimator__learning_rate': [0.001, 3e-4],
-                                                # 'target__estimator__epochs': [20, 50, 100],
-                                                # 'target__estimator__batch_size': [64, 128, 256, 1024, 2048],
+                                                'target__estimator__hidden_dim': [64, 128, 256, 512],
+                                                'target__estimator__num_blocks': [2, 3, 4, 6],
+                                                'target__estimator__dropout_rate': [0.1, 0.2],
+                                                'target__estimator__learning_rate': [0.001, 3e-4],
+                                                'target__estimator__epochs': [20, 50, 100],
+                                                'target__estimator__batch_size': [64, 128, 256, 1024, 2048],
                                             },
                                             n_iter=80,
                                             verbose=10,
