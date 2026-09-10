@@ -98,22 +98,6 @@ This project is experimental and evolves frequently - model variants get added/r
 
 This section is not standard project documentation - it is a living collection of user's ideas, experiments to try by the user (not the coding agent), and research links covering: model architectures, AutoML tools, metrics priorities, feature selection strategies, ensembling approaches, hyperparameter ranges, and neutralization techniques.
 
-Hyperparameter tuning:
-
-- Try these with LightGBM:
-  - num_leaves: [30, 40, 50, 2**10]
-  - max_depth: [4, 5, 6, 10]
-  - learning_rate: [0.05, 0.01, 0.001, 0.005]
-  - bagging_freq: [7]
-  - bagging_fraction: [0.6, 0.7, 0.8]
-  - feature_fraction: [0.85, 0.75, 0.65]
-  - n_estimators: 30_000
-  - colsample_bytree: 0.1
-  - min_data_in_leaf: 10000
-- [GitHub: rodrigo-arenas/sklearn-genetic-opt](https://github.com/rodrigo-arenas/Sklearn-genetic-opt)
-- [Optuna](https://github.com/optuna/optuna)
-- For MMC, use `RandomizedSearchCV` instead of `GridSearchCV`. About 50–80 trials is usually enough.
-
 Feature Selection:
 
 - [successor to "BorutaShap"?](https://github.com/ThomasBury/arfs)

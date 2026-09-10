@@ -59,6 +59,135 @@ Baseline and noise floor: Before experimenting you must know how much of a metri
 
 Why measure with `deterministic=False`: with `deterministic=True` a literal re-run reproduces the previous result exactly, so measuring that way yields `sigma` around 0 - which is meaningless here, because any code edit reshuffles the RNG stream anyway. The relevant noise floor is seed-change-sized. So measure `sigma` with non-deterministic replicates, then run the loop deterministically.
 
+## Example Iteration: Wrapping One Learner in a Hyperparameter Search
+
+A perfectly good experiment for this loop is not "change a constant and re-run" but "let a search pick the constant". Wrap one (at most two) of the base learners inside `CombinatorialEnsembler.estimators` in `GASearchCV` or `OptunaSearchCV`, leave every other learner at its current plain `EstimatorConfig`, and let the search explore a small subset of that learner's parameters. The searched learner reports its best refit estimator into the ensemble exactly as a plain estimator would, so nothing downstream (ensembling, neutralization, diagnostics) changes.
+
+Reference implementations of the fully searched pipeline live in the repository root: `again_ga.py.new` (genetic) and `again_opt.py.new` (Optuna). They wrap all eight learners at once, which is far too slow for a single iteration: treat them as the syntax reference, and search subsets here.
+
+### The invariant skeleton
+
+Everything except the search wrapper is identical between the two, and identical across learners. The inner estimator is always the same `NumeraiFeaturesSelector` plus `NumeraiTargetSelector` pipeline the plain `EstimatorConfig` already uses, so converting a learner to a searched learner means indenting it one level and adding the wrapper.
+
+Genetic search:
+
+```python
+EstimatorConfig(
+    name='lb',
+    estimator=GASearchCV(
+        estimator=Pipeline(
+            steps=[
+                ('features', NumeraiFeaturesSelector()),
+                (
+                    'target',
+                    NumeraiTargetSelector(
+                        estimator=LGBMRegressor(...),  # the learner as it is configured today
+                    ),
+                ),
+            ],
+        ),
+        cv=splitter,
+        scoring=scorer,
+        param_grid={
+            'target__target': Categorical([...]),
+            'target__estimator__<parameter>': Categorical([...]),
+        },
+        verbose=1,
+        evolution_config=EvolutionConfig(
+            population_size=11,
+            generations=5,
+            crossover_probability=ExponentialAdapter(0.85, 0.45, 0.08),
+            mutation_probability=InverseAdapter(0.18, 0.55, 0.12),
+        ),
+        population_config=PopulationConfig(
+            initializer='smart',
+        ),
+        runtime_config=RuntimeConfig(n_jobs=1, parallel_backend='auto', use_cache=True, verbose=True),
+        optimization_config=OptimizationConfig(
+            local_search=True,
+            local_search_top_k=1,
+            local_search_steps=1,
+            diversity_control=True,
+            random_immigrants_fraction=0.15,
+            fitness_sharing=True,
+        ),
+    ),
+),
+```
+
+Optuna search (same `estimator`, `cv` and `scoring`; only the wrapper and its budget knobs differ):
+
+```python
+EstimatorConfig(
+    name='lb',
+    estimator=OptunaSearchCV(
+        estimator=Pipeline(...),  # identical to the block above
+        cv=splitter,
+        scoring=scorer,
+        param_distributions={
+            'target__target': CategoricalDistribution([...]),
+            'target__estimator__<parameter>': CategoricalDistribution([...]),
+        },
+        n_trials=71,
+        n_jobs=1,
+        verbose=10,
+    ),
+),
+```
+
+Imports (already present in the reference files, add whichever you use):
+
+```python
+from optuna.distributions import CategoricalDistribution
+from optuna_integration.sklearn import OptunaSearchCV
+from sklearn_genetic import GASearchCV
+from sklearn_genetic.config import EvolutionConfig, OptimizationConfig, PopulationConfig, RuntimeConfig
+from sklearn_genetic.schedules import ExponentialAdapter, InverseAdapter
+from sklearn_genetic.space import Categorical
+```
+
+`n_jobs=1` is deliberate in both: the learners are GPU-bound and the CV folds are large, so parallel folds contend for VRAM. Optuna additionally accepts `IntDistribution` and `FloatDistribution` (with `log=True`) when a knob is genuinely continuous; the genetic search has `Integer` and `Continuous` in `sklearn_genetic.space` for the same purpose. Categorical everywhere is the safe default and keeps the two wrappers directly comparable.
+
+### Sizing the budget
+
+With the 3-fold `splitter`, a grid over `C` combinations costs `3 * C + 1` fits. Both searches are budgeted at roughly half of that:
+
+- Optuna: `n_trials = ceil(C / 2)`, giving `3 * n_trials + 1` fits.
+- Genetic: the search evaluates `population_size * (generations + 1)` individuals plus one local-search step per generation, so `population_size = round(n_trials / (generations + 1))` matches the Optuna budget. With `generations=5` that is `n_trials / 6`.
+
+Write the resulting fit count into a comment next to the knob, as the reference files do, e.g. `population_size=11,  # 214 fits against the 433 a grid search over 144 combinations would make`.
+
+Keep `C` per iteration in the 8 to 24 range (two parameters at two or three values each, optionally times a short target list). That is what makes the difference between an experiment that fits the 2 hour budget and the reference files, which do not.
+
+### Choosing the subset
+
+Search in slices, most promising first, and carry each keep forward as the learner's new fixed default before searching the next slice:
+
+1. The target axis alone (`target__target`). Each learner has its own ranking of targets from earlier runs, recorded in the `# Full list FTR, ranked best first by earlier runs: [...]` comments that sit above every commented-out `param_grid` in the model files. The top three or four plus `'target'` is the standard shortlist.
+2. The single strongest capacity or regularization knob for that learner (see the menu below).
+3. A second knob, paired with whatever won in step 2 if the two plausibly interact (depth with leaf size, subsample with colsample).
+
+The per-learner menus, taken from the commented-out `param_grid` blocks in `against.py` and siblings, ordered most likely to help first:
+
+| Learner | Parameters worth searching (`target__estimator__` prefix omitted) |
+| ------- | ----------------------------------------------------------------- |
+| `lb` (LightGBM) | `min_child_samples` [20, 1000, 5000] (strongest single regularizer at Numerai row counts), `num_leaves` [31, 255, 1023], `colsample_bytree` [0.1, 0.3], `subsample` [0.7, 1.0] (only bites because `subsample_freq=7` is set on the constructor) |
+| `xb` (XGBoost) | `min_child_weight` [1, 100, 1000], `max_depth` [5, 8, 10] (the real capacity knob under the default depthwise growth), `colsample_bytree` [0.1, 0.3], `subsample` [0.7, 1.0] (constructor pins it at 1, so there is no row-level regularization today) |
+| `cb` (CatBoost) | `l2_leaf_reg` [10, 30], `depth` [4, 6], `bagging_temperature` [1, 3], `rsm` [0.5, 0.7], `loss_function` ['RMSE', 'Huber:delta=1.0'] |
+| `rf` (cuML Random Forest) | `min_samples_leaf` [200, 250, 300], `max_features` [1.0, 2], `n_estimators` [100, 500, 1000] |
+| `rn` (ResNet) | `hidden_dim` [64, 128, 256], `num_blocks` [2, 3, 4], `dropout_rate` [0.1, 0.2], `learning_rate` [1e-3, 3e-4] |
+| `nn` (FNN) | `layer_units` [(32, 16), (64, 32), (128, 64), (256, 128, 64)], `regularization_scale` [1e-4, 1e-3, 1e-2], `learning_rate` [1e-4, 1e-3], `epochs` [24, 50] |
+| `wd` (Wide & Deep) | `units` [(50,)*6, (128, 64, 32), (256, 128, 64)], `dropout_rate` [0.1, 0.2, 0.3], `learning_rate` [1e-3, 3e-4], `batch_size` [256, 1024] |
+| `mp` (sklearn MLP) | `hidden_layer_sizes` [(64,), (128, 64), (256, 128)], `activation` ['relu', 'tanh'], `alpha` [1e-5, 1e-3, 1e-2], `learning_rate_init` [1e-4, 1e-3] |
+
+Layer-shape values must be tuples, not lists, so they stay hashable for the search cache.
+
+### Logging a search iteration
+
+Two things make a search experiment reproducible in the table: which learner and which parameter slice was searched, and what the search picked. Put the winning values in the `Description` column (they are the actual change), and note in `Ideas` any parameter that landed on the edge of its list, since that is a signal to extend the list next time. A search that picks the values the learner already had is a legitimate `discard`: it says the current setting is at a local optimum for that slice.
+
+Capacity and regularization winners are exactly the stride-sensitive findings flagged above, so a search over `num_leaves`, `min_child_samples`, `max_depth` or layer sizes at `--training-era-stride 12` should be labelled as such in the table.
+
 ## Output Format
 
 Once the `against.py` script finishes it prints a summary like this:
