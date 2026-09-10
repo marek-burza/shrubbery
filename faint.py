@@ -147,7 +147,7 @@ if __name__ == '__main__':
                                                         patience=3,
                                                         min_epochs=3,
                                                     ),
-                                                            ),
+                                                ),
                                             ),
                                             (
                                                 'quantile',
@@ -174,7 +174,7 @@ if __name__ == '__main__':
                                                         warmup_start_factor=0.1,
                                                         cosine_min_lr_ratio=0.01,
                                                     ),
-                                                            ),
+                                                ),
                                             ),
                                             (
                                                 'quantile',
