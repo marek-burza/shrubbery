@@ -46,7 +46,6 @@ from shrubbery.metrics import (
     PerEraSharpe,
 )
 from shrubbery.neutralization import NumeraiToolsNeutralization
-from shrubbery.pairwise import Pairwise
 from shrubbery.universe.fnn import FeedforwardNeuralNetworkRegressor
 from shrubbery.universe.resnet import ResNetRegressor
 from shrubbery.universe.wide_and_deep import ModelType, WideAndDeepRegressor
