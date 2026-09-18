@@ -726,7 +726,7 @@ if __name__ == '__main__':
                                                             epochs=24,
                                                             batch_size=2048,
                                                             device='cuda',
-                                                                                learning_schedule=LearningSchedule(
+                                                            learning_schedule=LearningSchedule(
                                                                 scheduler=SchedulerType.ONE_CYCLE,
                                                                 one_cycle_pct_start=0.1,
                                                             ),
@@ -825,7 +825,7 @@ if __name__ == '__main__':
                                                             optimizer_l2_regularization_strength=0.0,
                                                             learning_rate=0.001,
                                                             device='cuda',
-                                                                                learning_schedule=LearningSchedule(
+                                                            learning_schedule=LearningSchedule(
                                                                 scheduler=SchedulerType.COSINE,
                                                                 warmup_epochs=1,
                                                                 warmup_start_factor=0.1,
