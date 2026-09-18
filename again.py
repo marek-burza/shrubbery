@@ -18,7 +18,6 @@ from sklearn_genetic.space import Categorical
 from xgboost import XGBRegressor
 
 from shrubbery.adapter import (
-    CompilerBackend,
     EarlyStopping,
     LearningSchedule,
     SchedulerType,
@@ -88,7 +87,6 @@ if __name__ == '__main__':
                                         learning_rate=1e-4,
                                         batch_norm_eps=1e-3,
                                         device='cuda',
-                                        compiler=CompilerBackend.JIT,
                                         learning_schedule=LearningSchedule(
                                             scheduler=SchedulerType.COSINE,
                                             warmup_epochs=2,
@@ -109,7 +107,6 @@ if __name__ == '__main__':
                                         discriminator_layer_units=[32, 24, 16],
                                         learning_rate=1e-4,
                                         device='cuda',
-                                        compiler=CompilerBackend.JIT,
                                         learning_schedule=LearningSchedule(
                                             scheduler=SchedulerType.COSINE,
                                             warmup_epochs=1,
@@ -134,7 +131,6 @@ if __name__ == '__main__':
                                 #                     learning_rate=1e-4,
                                 #                     batch_norm_eps=1e-3,
                                 #                     device='cuda',
-                                #                     compiler=CompilerBackend.JIT,
                                 #                     learning_schedule=LearningSchedule(
                                 #                         scheduler=SchedulerType.COSINE,
                                 #                         warmup_epochs=2,
@@ -166,7 +162,6 @@ if __name__ == '__main__':
                                 #                     discriminator_layer_units=[32, 24, 16],
                                 #                     learning_rate=1e-4,
                                 #                     device='cuda',
-                                #                     compiler=CompilerBackend.JIT,
                                 #                     learning_schedule=LearningSchedule(
                                 #                         scheduler=SchedulerType.COSINE,
                                 #                         warmup_epochs=1,
@@ -612,7 +607,6 @@ if __name__ == '__main__':
                                     #                             epochs=50,
                                     #                             batch_size=2048,
                                     #                             device='cuda',
-                                    #                             compiler=CompilerBackend.JIT,
                                     #                             learning_schedule=LearningSchedule(
                                     #                                 scheduler=SchedulerType.ONE_CYCLE,
                                     #                                 one_cycle_pct_start=0.1,
@@ -658,7 +652,6 @@ if __name__ == '__main__':
                                                             epochs=50,
                                                             batch_size=2048,
                                                             device='cuda',
-                                                            compiler=CompilerBackend.JIT,
                                                             learning_schedule=LearningSchedule(
                                                                 scheduler=SchedulerType.ONE_CYCLE,
                                                                 one_cycle_pct_start=0.1,
@@ -690,7 +683,6 @@ if __name__ == '__main__':
                                     #                             epochs=24,  # 30
                                     #                             batch_size=2048,
                                     #                             device='cuda',
-                                    #                             compiler=CompilerBackend.JIT,
                                     #                             learning_schedule=LearningSchedule(
                                     #                                 scheduler=SchedulerType.ONE_CYCLE,
                                     #                                 one_cycle_pct_start=0.1,
@@ -734,7 +726,6 @@ if __name__ == '__main__':
                                                             epochs=24,
                                                             batch_size=2048,
                                                             device='cuda',
-                                                            compiler=CompilerBackend.JIT,
                                                                                 learning_schedule=LearningSchedule(
                                                                 scheduler=SchedulerType.ONE_CYCLE,
                                                                 one_cycle_pct_start=0.1,
@@ -780,7 +771,6 @@ if __name__ == '__main__':
                                     #                             optimizer_l2_regularization_strength=0.0,  # Not implemented
                                     #                             learning_rate=0.001,
                                     #                             device='cuda',
-                                    #                             compiler=CompilerBackend.JIT,
                                     #                             learning_schedule=LearningSchedule(
                                     #                                 scheduler=SchedulerType.COSINE,
                                     #                                 warmup_epochs=1,
@@ -835,7 +825,6 @@ if __name__ == '__main__':
                                                             optimizer_l2_regularization_strength=0.0,
                                                             learning_rate=0.001,
                                                             device='cuda',
-                                                            compiler=CompilerBackend.JIT,
                                                                                 learning_schedule=LearningSchedule(
                                                                 scheduler=SchedulerType.COSINE,
                                                                 warmup_epochs=1,
