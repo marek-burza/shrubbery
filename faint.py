@@ -4,17 +4,10 @@ from catboost import CatBoostRegressor
 from cuml import UMAP
 from cuml.ensemble import RandomForestRegressor
 from lightgbm import LGBMRegressor
-from optuna.distributions import CategoricalDistribution
-from optuna_integration.sklearn import OptunaSearchCV
-from psutil import cpu_count
-from sklearn.model_selection import GridSearchCV, RandomizedSearchCV
+from sklearn.model_selection import GridSearchCV
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import QuantileTransformer
-from sklearn_genetic import GASearchCV
-from sklearn_genetic.config import EvolutionConfig, OptimizationConfig, PopulationConfig, RuntimeConfig
-from sklearn_genetic.schedules import ExponentialAdapter, InverseAdapter
-from sklearn_genetic.space import Categorical
 from xgboost import XGBRegressor
 
 from shrubbery.adapter import (
@@ -112,9 +105,9 @@ if __name__ == '__main__':
                                 #             cosine_min_lr_ratio=0.01,
                                 #         ),
                                 #     ),
-                                #     UMAP(n_components=3, n_neighbors=15, random_state=1337),
-                                #     UMAP(n_components=3, n_neighbors=30, random_state=1337),
-                                #     UMAP(n_components=3, n_neighbors=45, random_state=1337),
+                                #     UMAP(n_components=3, n_neighbors=15, random_state=RANDOM_SEED),
+                                #     UMAP(n_components=3, n_neighbors=30, random_state=RANDOM_SEED),
+                                #     UMAP(n_components=3, n_neighbors=45, random_state=RANDOM_SEED),
                                 # ],
                                 estimators=[
                                     Pipeline(
@@ -240,7 +233,7 @@ if __name__ == '__main__':
                                     #                             validation_fraction=0.15,
                                     #                             n_iter_no_change=25,
                                     #                             batch_size=128,
-                                    #                             random_state=1337,
+                                    #                             random_state=RANDOM_SEED,
                                     #                         ),
                                     #                     ),
                                     #                 ),
@@ -277,7 +270,7 @@ if __name__ == '__main__':
                                                             early_stopping=True,
                                                             validation_fraction=0.15,
                                                             n_iter_no_change=25,
-                                                            random_state=1337,
+                                                            random_state=RANDOM_SEED,
                                                         ),
                                                     ),
                                                 ),
@@ -440,7 +433,7 @@ if __name__ == '__main__':
                                     #                             # early_stopping_rounds=20,
                                     #                             verbosity=1,
                                     #                             n_jobs=-1,
-                                    #                             random_state=1337,
+                                    #                             random_state=RANDOM_SEED,
                                     #                         ),
                                     #                     ),
                                     #                 ),
@@ -481,46 +474,13 @@ if __name__ == '__main__':
                                                             min_child_weight=1,
                                                             verbosity=1,
                                                             n_jobs=-1,
-                                                            random_state=1337,
+                                                            random_state=RANDOM_SEED,
                                                         ),
                                                     ),
                                                 ),
                                             ],
                                         ),
                                     ),
-                                    # EstimatorConfig(
-                                    #     name='rf',
-                                    #     estimator=RandomizedSearchCV(
-                                    #         estimator=Pipeline(
-                                    #             steps=[
-                                    #                 ('features', NumeraiFeaturesSelector()),
-                                    #                 (
-                                    #                     'target',
-                                    #                     NumeraiTargetSelector(
-                                    #                         estimator=RandomForestRegressor(
-                                    #                             # Notes:
-                                    #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
-                                    #                             # * https://github.com/zygmuntz/numer.ai
-                                    #                             n_estimators=1000,
-                                    #                             min_samples_leaf=300,
-                                    #                             random_state=1337,
-                                    #                             max_depth=16,
-                                    #                         ),
-                                    #                     ),
-                                    #                 ),
-                                    #             ],
-                                    #         ),
-                                    #         cv=splitter,
-                                    #         scoring=scorer,
-                                    #         param_distributions={
-                                    #             'target__estimator__n_estimators': [100, 500, 1000],
-                                    #             'target__estimator__min_samples_leaf': [200, 250, 300],
-                                    #             'target__estimator__max_features': [1.0, 2],
-                                    #         },
-                                    #         n_iter=80,
-                                    #         verbose=10,
-                                    #     ),
-                                    # ),
                                     # EstimatorConfig(
                                     #     name='rf',
                                     #     estimator=GridSearchCV(
@@ -536,7 +496,7 @@ if __name__ == '__main__':
                                     #                             # * https://github.com/zygmuntz/numer.ai
                                     #                             n_estimators=1000,
                                     #                             min_samples_leaf=300,
-                                    #                             random_state=1337,
+                                    #                             random_state=RANDOM_SEED,
                                     #                             max_depth=16,
                                     #                         ),
                                     #                     ),
@@ -566,7 +526,7 @@ if __name__ == '__main__':
                                                             n_estimators=1000,
                                                             min_samples_leaf=300,
                                                             max_features=2,
-                                                            random_state=1337,
+                                                            random_state=RANDOM_SEED,
                                                             max_depth=16,
                                                         ),
                                                     ),
