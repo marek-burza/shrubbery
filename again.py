@@ -1,8 +1,7 @@
 import os
 
 from catboost import CatBoostRegressor
-from cuml import UMAP
-from cuml.ensemble import RandomForestRegressor
+from sklearn.ensemble import RandomForestRegressor
 from lightgbm import LGBMRegressor
 from sklearn.model_selection import GridSearchCV
 from sklearn.neural_network import MLPRegressor
@@ -21,16 +20,12 @@ from shrubbery.data.downsampling import FitDownsamplerByEra
 from shrubbery.embeddings.autoencoder import AutoencoderEmbedder
 from shrubbery.embeddings.gan import GenerativeAdversarialNetworkEmbedder
 from shrubbery.embeddings.simple import GenericEmbedder
-from shrubbery.ensemble import CombinatorialEnsembler, EnsembleType, EstimatorConfig
+from shrubbery.ensemble import CombinatorialEnsembler, EstimatorConfig
 from shrubbery.evaluation import NumeraiScorer
-from shrubbery.main import NumeraiRunner, config_content, main_arguments
+from shrubbery.main import NumeraiRunner, main_arguments
 from shrubbery.metrics import (
     CompositeMetric,
     FeatureNeutralCorrelation,
-    MaxFeatureExposure,
-    MSE,
-    PerEraMaxAPY,
-    PerEraMaxDrawdown,
     PerEraSharpe,
 )
 from shrubbery.neutralization import NumeraiToolsNeutralization
@@ -43,8 +38,7 @@ from shrubbery.validation import NumeraiTimeSeriesSplitter
 if __name__ == '__main__':
     arguments = main_arguments()
     metric = PerEraSharpe()
-    greater_is_better = True
-    scorer = NumeraiScorer(metric=metric, greater_is_better=greater_is_better)
+    scorer = NumeraiScorer(metric=metric)
     splitter = NumeraiTimeSeriesSplitter(cv=3, embargo=12)
     NumeraiRunner(
         notes='Sharpe',
@@ -71,6 +65,7 @@ if __name__ == '__main__':
                                 # 5. Tried Isomap and KernelPCA but because they resulted in OOM I needed to downsample too much
                                 # 6. SOM was fequently a disadvantage as an additional embedder
                                 # 7. TruncatedSVD was not adding anything in terms of performance
+                                # 8. Abandoned UMAP since it was offering only marginal improvement on top of GAN & autoencoder
                                 estimators=[
                                     AutoencoderEmbedder(
                                         batch_size=1024,
@@ -105,9 +100,6 @@ if __name__ == '__main__':
                                             cosine_min_lr_ratio=0.01,
                                         ),
                                     ),
-                                    UMAP(n_components=3, n_neighbors=15, random_state=RANDOM_SEED),
-                                    UMAP(n_components=3, n_neighbors=30, random_state=RANDOM_SEED),
-                                    UMAP(n_components=3, n_neighbors=45, random_state=RANDOM_SEED),
                                 ],
                                 # estimators=[
                                 #     Pipeline(
@@ -165,42 +157,6 @@ if __name__ == '__main__':
                                 #             )
                                 #         ],
                                 #     ),
-                                #     Pipeline(
-                                #         steps=[
-                                #             (
-                                #                 'embedder',
-                                #                 UMAP(n_components=3, n_neighbors=15, random_state=RANDOM_SEED),
-                                #             ),
-                                #             (
-                                #                 'quantile',
-                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
-                                #             ),
-                                #         ],
-                                #     ),
-                                #     Pipeline(
-                                #         steps=[
-                                #             (
-                                #                 'embedder',
-                                #                 UMAP(n_components=3, n_neighbors=30, random_state=RANDOM_SEED),
-                                #             ),
-                                #             (
-                                #                 'quantile',
-                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
-                                #             ),
-                                #         ],
-                                #     ),
-                                #     Pipeline(
-                                #         steps=[
-                                #             (
-                                #                 'embedder',
-                                #                 UMAP(n_components=3, n_neighbors=45, random_state=RANDOM_SEED),
-                                #             ),
-                                #             (
-                                #                 'quantile',
-                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
-                                #             ),
-                                #         ],
-                                #     ),
                                 # ],
                             ),
                         ),
@@ -208,7 +164,6 @@ if __name__ == '__main__':
                             'ensembler',
                             CombinatorialEnsembler(
                                 ensemble_metric_function=metric,
-                                ensemble_metric_greater_is_better=greater_is_better,
                                 mix_combinatorial_cap=300,
                                 cv=NumeraiTimeSeriesSplitter(cv=5, embargo=12),
                                 estimators=[
@@ -498,6 +453,7 @@ if __name__ == '__main__':
                                     #                             min_samples_leaf=300,
                                     #                             random_state=RANDOM_SEED,
                                     #                             max_depth=16,
+                                    #                             n_jobs=-1,
                                     #                         ),
                                     #                     ),
                                     #                 ),
@@ -528,6 +484,7 @@ if __name__ == '__main__':
                                                             max_features=2,
                                                             random_state=RANDOM_SEED,
                                                             max_depth=16,
+                                                            n_jobs=-1,
                                                         ),
                                                     ),
                                                 ),
@@ -782,4 +739,4 @@ if __name__ == '__main__':
                 ),
             ),
         ),
-    ).run(config_content(__file__), 'run_config.py')
+    ).run()
