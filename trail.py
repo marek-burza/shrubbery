@@ -255,8 +255,6 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             # Full list FTR, ranked best first by earlier runs: ['target_victor_20', 'target', 'target_ender_20', 'target_charlie_20', 'target_claudia_20', 'target_waldo_20', 'target_tyler_20', 'target_ralph_20', 'target_sam_20', 'target_xerxes_20', 'target_echo_20', 'target_caroline_20', 'target_rowan_20', 'target_cyrusd_20', 'target_delta_20', 'target_teager2b_20', 'target_jasper_20', 'target_alpha_20', 'target_bravo_20', 'target_agnes_20', 'target_ender_60', 'target_teager2b_60', 'target_waldo_60', 'target_xerxes_60', 'target_claudia_60', 'target_charlie_60', 'target_tyler_60', 'target_ralph_60', 'target_alpha_60', 'target_jasper_60', 'target_rowan_60', 'target_echo_60', 'target_cyrusd_60', 'target_caroline_60', 'target_sam_60', 'target_bravo_60', 'target_victor_60', 'target_agnes_60', 'target_delta_60']
-                                    #             'target__target': ['target_victor_20', 'target', 'target_ender_20', 'target_charlie_20'],  # top four of the ranked list above, which already includes 'target'
                                     #             'target__estimator__hidden_layer_sizes': [(64,), (128, 64), (256, 128)],
                                     #             'target__estimator__activation': ['relu', 'tanh'],
                                     #             'target__estimator__alpha': [1e-5, 1e-3, 1e-2],
@@ -273,7 +271,7 @@ if __name__ == '__main__':
                                                 (
                                                     'target',
                                                     NumeraiTargetSelector(
-                                                        target='target_victor_20',
+                                                        target=COLUMN_INDEX_TARGET,
                                                         estimator=MLPRegressor(
                                                             hidden_layer_sizes=(256, 128),
                                                             activation='tanh',
@@ -323,8 +321,6 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             # Full list FTR, ranked best first by earlier runs: ['target_sam_20', 'target_victor_20', 'target_caroline_20', 'target_cyrusd_20', 'target_xerxes_20', 'target_echo_20', 'target_tyler_20', 'target_ralph_20', 'target_waldo_20', 'target_victor_60', 'target', 'target_ender_20', 'target_charlie_20', 'target_teager2b_20', 'target_bravo_20', 'target_alpha_20', 'target_caroline_60', 'target_delta_20', 'target_sam_60', 'target_waldo_60', 'target_ender_60', 'target_claudia_20', 'target_rowan_20', 'target_cyrusd_60', 'target_tyler_60', 'target_ralph_60', 'target_teager2b_60', 'target_agnes_20', 'target_jasper_60', 'target_xerxes_60', 'target_jasper_20', 'target_charlie_60', 'target_claudia_60', 'target_rowan_60', 'target_echo_60', 'target_alpha_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60']
-                                    #             'target__target': ['target_sam_20', 'target_victor_20', 'target_caroline_20', 'target'],  # top three of the ranked list above plus 'target', the default Numerai operates on
                                     #             'target__estimator__depth': [4, 6],  # embeddings can make deeper trees unstable; start shallow
                                     #             'target__estimator__l2_leaf_reg': [10, 30],  # embeddings often need stronger regularization; higher values reduce overfitting; 3 baseline; 10–20 often surprisingly strong for Numerai
                                     #             'target__estimator__bagging_temperature': [1, 3],  # very important when target is noisy; 0 = deterministic baseline, 1–3 = stochastic improves regularization (for Numerai this often improves validation stability)
@@ -342,7 +338,7 @@ if __name__ == '__main__':
                                                 (
                                                     'target',
                                                     NumeraiTargetSelector(
-                                                        target='target_sam_20',
+                                                        target=COLUMN_INDEX_TARGET,
                                                         estimator=CatBoostRegressor(
                                                             depth=6,
                                                             learning_rate=0.03,
@@ -392,8 +388,6 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             # Full list FTR, ranked best first by earlier runs: ['target_tyler_20', 'target_teager2b_20', 'target_cyrusd_20', 'target_ender_20', 'target_ralph_20', 'target', 'target_caroline_20', 'target_echo_20', 'target_waldo_20', 'target_victor_20', 'target_sam_20', 'target_rowan_20', 'target_xerxes_20', 'target_charlie_20', 'target_alpha_20', 'target_claudia_20', 'target_bravo_20', 'target_jasper_20', 'target_delta_20', 'target_ender_60', 'target_claudia_60', 'target_agnes_20', 'target_teager2b_60', 'target_jasper_60', 'target_rowan_60', 'target_caroline_60', 'target_charlie_60', 'target_sam_60', 'target_cyrusd_60', 'target_ralph_60', 'target_xerxes_60', 'target_waldo_60', 'target_victor_60', 'target_alpha_60', 'target_tyler_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60']
-                                    #             'target__target': ['target_tyler_20', 'target_teager2b_20', 'target_cyrusd_20', 'target'],  # top three of the ranked list above plus 'target', the default Numerai operates on
                                     #             'target__estimator__num_leaves': [31, 255, 1023],  # capacity knob under max_depth=10; smaller trees often generalize better on noisy targets
                                     #             'target__estimator__min_child_samples': [20, 1000, 5000],  # min_data_in_leaf: the strongest single regularizer at Numerai row counts
                                     #             'target__estimator__colsample_bytree': [0.1, 0.3],  # 0.1 leaves roughly 10 features per tree once the embeddings are concatenated
@@ -410,7 +404,7 @@ if __name__ == '__main__':
                                                 (
                                                     'target',
                                                     NumeraiTargetSelector(
-                                                        target='target_teager2b_20',
+                                                        target=COLUMN_INDEX_TARGET,
                                                         estimator=LGBMRegressor(
                                                             device='gpu',  # Putting cuda does not change the time but results in: XGBoostError - CUDA-capable device(s) is/are busy or unavailable
                                                             verbose=-1,
@@ -461,8 +455,6 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             # Full list FTR, ranked best first by earlier runs: ['target_tyler_20', 'target_teager2b_20', 'target_cyrusd_20', 'target_ender_20', 'target_ralph_20', 'target', 'target_caroline_20', 'target_echo_20', 'target_waldo_20', 'target_victor_20', 'target_sam_20', 'target_rowan_20', 'target_xerxes_20', 'target_charlie_20', 'target_alpha_20', 'target_claudia_20', 'target_bravo_20', 'target_jasper_20', 'target_delta_20', 'target_ender_60', 'target_claudia_60', 'target_agnes_20', 'target_teager2b_60', 'target_jasper_60', 'target_rowan_60', 'target_caroline_60', 'target_charlie_60', 'target_sam_60', 'target_cyrusd_60', 'target_ralph_60', 'target_xerxes_60', 'target_waldo_60', 'target_victor_60', 'target_alpha_60', 'target_tyler_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60']
-                                    #             'target__target': ['target_tyler_20', 'target_teager2b_20', 'target_cyrusd_20', 'target'],  # top three of the ranked list above plus 'target', the default Numerai operates on
                                     #             'target__estimator__max_depth': [5, 8, 10],  # the actual capacity knob under the default grow_policy='depthwise'
                                     #             'target__estimator__min_child_weight': [1, 100, 1000],  # the XGBoost analogue of min_data_in_leaf
                                     #             'target__estimator__colsample_bytree': [0.1, 0.3],  # same sparsity question as LightGBM
@@ -479,7 +471,7 @@ if __name__ == '__main__':
                                                 (
                                                     'target',
                                                     NumeraiTargetSelector(
-                                                        target='target_teager2b_20',
+                                                        target=COLUMN_INDEX_TARGET,
                                                         estimator=XGBRegressor(
                                                             device='cuda',
                                                             tree_method='approx',
@@ -527,7 +519,6 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_distributions={
-                                    #             'target__target': ['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60'],
                                     #             'target__estimator__n_estimators': [100, 500, 1000],
                                     #             'target__estimator__min_samples_leaf': [200, 250, 300],
                                     #             'target__estimator__max_features': [1.0, 2],
@@ -561,8 +552,6 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             # Full list FTR, ranked best first by earlier runs: ['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20', 'target_alpha_20', 'target_tyler_20', 'target_rowan_20', 'target_claudia_20', 'target_jasper_20', 'target_caroline_20', 'target_ralph_20', 'target_ender_60', 'target_charlie_20', 'target_bravo_20', 'target_cyrusd_20', 'target_victor_20', 'target_echo_20', 'target_sam_20', 'target_xerxes_20', 'target_teager2b_60', 'target_jasper_60', 'target_claudia_60', 'target_rowan_60', 'target_delta_20', 'target_waldo_60', 'target_charlie_60', 'target_cyrusd_60', 'target_ralph_60', 'target_victor_60', 'target_caroline_60', 'target_alpha_60', 'target_xerxes_60', 'target_tyler_60', 'target_agnes_20', 'target_sam_60', 'target_echo_60', 'target_bravo_60', 'target_delta_60', 'target_agnes_60']
-                                    #             'target__target': ['target_teager2b_20', 'target', 'target_ender_20', 'target_waldo_20'],  # top four of the ranked list above, which already includes 'target'
                                     #             'target__estimator__n_estimators': [100, 500, 1000],
                                     #             'target__estimator__min_samples_leaf': [200, 250, 300],
                                     #             'target__estimator__max_features': [1.0, 2],
@@ -578,7 +567,7 @@ if __name__ == '__main__':
                                                 (
                                                     'target',
                                                     NumeraiTargetSelector(
-                                                        target='target_teager2b_20',
+                                                        target=COLUMN_INDEX_TARGET,
                                                         estimator=RandomForestRegressor(
                                                             n_estimators=1000,
                                                             min_samples_leaf=300,
@@ -625,8 +614,6 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             # Full list FTR, ranked best first by earlier runs: ['target_caroline_20', 'target_ralph_20', 'target_xerxes_20', 'target_victor_20', 'target_rowan_20', 'target', 'target_cyrusd_20', 'target_teager2b_60', 'target_ender_20', 'target_cyrusd_60', 'target_waldo_20', 'target_charlie_20', 'target_claudia_20', 'target_teager2b_20', 'target_sam_20', 'target_caroline_60', 'target_echo_20', 'target_ralph_60', 'target_claudia_60', 'target_tyler_20', 'target_bravo_20', 'target_sam_60', 'target_delta_20', 'target_alpha_20', 'target_xerxes_60', 'target_delta_60', 'target_agnes_20', 'target_victor_60', 'target_tyler_60', 'target_jasper_20', 'target_ender_60', 'target_charlie_60', 'target_rowan_60', 'target_waldo_60', 'target_jasper_60', 'target_echo_60', 'target_alpha_60', 'target_bravo_60', 'target_agnes_60']
-                                    #             'target__target': ['target_caroline_20', 'target_ralph_20', 'target_xerxes_20', 'target'],  # top three of the ranked list above plus 'target', the default Numerai operates on
                                     #             'target__estimator__hidden_dim': [64, 128, 256],
                                     #             'target__estimator__num_blocks': [2, 3, 4],
                                     #             'target__estimator__dropout_rate': [0.1, 0.2],
@@ -643,7 +630,7 @@ if __name__ == '__main__':
                                                 (
                                                     'target',
                                                     NumeraiTargetSelector(
-                                                        target='target_caroline_20',
+                                                        target=COLUMN_INDEX_TARGET,
                                                         estimator=ResNetRegressor(
                                                             hidden_dim=128,
                                                             num_blocks=3,
@@ -699,8 +686,6 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             # Full list FTR, ranked best first by earlier runs: ['target_caroline_60', 'target_xerxes_20', 'target_tyler_20', 'target_victor_60', 'target_victor_20', 'target_caroline_20', 'target_waldo_60', 'target_teager2b_60', 'target_rowan_60', 'target_ender_20', 'target_ralph_60', 'target_agnes_20', 'target_ralph_20', 'target_cyrusd_20', 'target_tyler_60', 'target_sam_60', 'target_ender_60', 'target_charlie_20', 'target_delta_20', 'target_jasper_20', 'target_echo_20', 'target_claudia_20', 'target_charlie_60', 'target_rowan_20', 'target_echo_60', 'target_sam_20', 'target_teager2b_20', 'target_bravo_60', 'target', 'target_waldo_20', 'target_xerxes_60', 'target_claudia_60', 'target_cyrusd_60', 'target_delta_60', 'target_bravo_20', 'target_alpha_60', 'target_alpha_20', 'target_jasper_60', 'target_agnes_60']
-                                    #             'target__target': ['target_caroline_60', 'target_xerxes_20', 'target_tyler_20', 'target'],  # top three of the ranked list above plus 'target', the default Numerai operates on
                                     #             'target__estimator__layer_units': [(32, 16), (64, 32), (128, 64), (256, 128, 64)],  # [32, 16] is narrow next to the concatenated embeddings; tuples keep the value hashable for the search cache
                                     #             'target__estimator__regularization_scale': [1e-4, 1e-3, 1e-2],  # the explicit L2 in mse_with_weight_regularization matters more here than the learning rate
                                     #             'target__estimator__learning_rate': [1e-4, 1e-3],
@@ -717,7 +702,7 @@ if __name__ == '__main__':
                                                 (
                                                     'target',
                                                     NumeraiTargetSelector(
-                                                        target='target_caroline_60',
+                                                        target=COLUMN_INDEX_TARGET,
                                                         estimator=FeedforwardNeuralNetworkRegressor(
                                                             layer_units=[32, 16],
                                                             learning_rate=1e-4,
@@ -788,8 +773,6 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             # Full list FTR, ranked best first by earlier runs: ['target_jasper_60', 'target_tyler_60', 'target_ralph_20', 'target_rowan_60', 'target_sam_20', 'target_waldo_60', 'target_jasper_20', 'target_waldo_20', 'target_victor_60', 'target_caroline_60', 'target_xerxes_20', 'target_victor_20', 'target_ender_60', 'target_alpha_20', 'target_caroline_20', 'target_echo_60', 'target_echo_20', 'target_charlie_20', 'target_ralph_60', 'target_cyrusd_60', 'target_rowan_20', 'target_teager2b_60', 'target_teager2b_20', 'target_delta_20', 'target_claudia_20', 'target_bravo_20', 'target_charlie_60', 'target_tyler_20', 'target', 'target_xerxes_60', 'target_alpha_60', 'target_claudia_60', 'target_sam_60', 'target_agnes_20', 'target_agnes_60', 'target_bravo_60', 'target_ender_20', 'target_cyrusd_20', 'target_delta_60']
-                                    #             'target__target': ['target_jasper_60', 'target_tyler_60', 'target_ralph_20', 'target'],  # top three of the ranked list above plus 'target', the default Numerai operates on
                                     #             'target__estimator__units': [(50, 50, 50, 50, 50, 50), (128, 64, 32), (256, 128, 64)],  # depth 6 versus shallower and wider; tuples keep the value hashable for the search cache
                                     #             'target__estimator__dropout_rate': [0.1, 0.2, 0.3],  # the only regularization on the deep path, since both L1/L2 strengths are unimplemented
                                     #             'target__estimator__learning_rate': [1e-3, 3e-4],
@@ -806,7 +789,7 @@ if __name__ == '__main__':
                                                 (
                                                     'target',
                                                     NumeraiTargetSelector(
-                                                        target='target_jasper_60',
+                                                        target=COLUMN_INDEX_TARGET,
                                                         estimator=WideAndDeepRegressor(
                                                             model_type=ModelType.WIDE_AND_DEEP,
                                                             batch_size=256,
