@@ -86,7 +86,6 @@ if __name__ == '__main__':
                                 #         denoise=True,
                                 #         learning_rate=1e-4,
                                 #         batch_norm_eps=1e-3,
-                                #         device='cuda',
                                 #         learning_schedule=LearningSchedule(
                                 #             scheduler=SchedulerType.COSINE,
                                 #             warmup_epochs=2,
@@ -106,7 +105,6 @@ if __name__ == '__main__':
                                 #         generator_layer_units=[16, 24, 32],
                                 #         discriminator_layer_units=[32, 24, 16],
                                 #         learning_rate=1e-4,
-                                #         device='cuda',
                                 #         learning_schedule=LearningSchedule(
                                 #             scheduler=SchedulerType.COSINE,
                                 #             warmup_epochs=1,
@@ -130,7 +128,6 @@ if __name__ == '__main__':
                                                     denoise=True,
                                                     learning_rate=1e-4,
                                                     batch_norm_eps=1e-3,
-                                                    device='cuda',
                                                     learning_schedule=LearningSchedule(
                                                         scheduler=SchedulerType.COSINE,
                                                         warmup_epochs=2,
@@ -161,7 +158,6 @@ if __name__ == '__main__':
                                                     generator_layer_units=[16, 24, 32],
                                                     discriminator_layer_units=[32, 24, 16],
                                                     learning_rate=1e-4,
-                                                    device='cuda',
                                                     learning_schedule=LearningSchedule(
                                                         scheduler=SchedulerType.COSINE,
                                                         warmup_epochs=1,
@@ -606,7 +602,6 @@ if __name__ == '__main__':
                                     #                             weight_decay=1e-4,
                                     #                             epochs=50,
                                     #                             batch_size=2048,
-                                    #                             device='cuda',
                                     #                             learning_schedule=LearningSchedule(
                                     #                                 scheduler=SchedulerType.ONE_CYCLE,
                                     #                                 one_cycle_pct_start=0.1,
@@ -651,7 +646,6 @@ if __name__ == '__main__':
                                                             weight_decay=1e-4,
                                                             epochs=50,
                                                             batch_size=2048,
-                                                            device='cuda',
                                                             learning_schedule=LearningSchedule(
                                                                 scheduler=SchedulerType.ONE_CYCLE,
                                                                 one_cycle_pct_start=0.1,
@@ -682,7 +676,6 @@ if __name__ == '__main__':
                                     #                             regularization_scale=1e-3,
                                     #                             epochs=24,  # 30
                                     #                             batch_size=2048,
-                                    #                             device='cuda',
                                     #                             learning_schedule=LearningSchedule(
                                     #                                 scheduler=SchedulerType.ONE_CYCLE,
                                     #                                 one_cycle_pct_start=0.1,
@@ -725,7 +718,6 @@ if __name__ == '__main__':
                                                             regularization_scale=1e-3,
                                                             epochs=24,
                                                             batch_size=2048,
-                                                            device='cuda',
                                                             learning_schedule=LearningSchedule(
                                                                 scheduler=SchedulerType.ONE_CYCLE,
                                                                 one_cycle_pct_start=0.1,
@@ -770,7 +762,6 @@ if __name__ == '__main__':
                                     #                             optimizer_l1_regularization_strength=0.0,  # Not implemented
                                     #                             optimizer_l2_regularization_strength=0.0,  # Not implemented
                                     #                             learning_rate=0.001,
-                                    #                             device='cuda',
                                     #                             learning_schedule=LearningSchedule(
                                     #                                 scheduler=SchedulerType.COSINE,
                                     #                                 warmup_epochs=1,
@@ -824,7 +815,6 @@ if __name__ == '__main__':
                                                             optimizer_l1_regularization_strength=0.0,
                                                             optimizer_l2_regularization_strength=0.0,
                                                             learning_rate=0.001,
-                                                            device='cuda',
                                                             learning_schedule=LearningSchedule(
                                                                 scheduler=SchedulerType.COSINE,
                                                                 warmup_epochs=1,
