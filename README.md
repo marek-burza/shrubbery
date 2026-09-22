@@ -124,8 +124,10 @@ less $(find workspace/logs/ -name '*log' | sort | fzf --tac --preview 'head -n 3
 Note for the **user only** on how to use Claude Code with both repos:
 
 ```bash
-claude --add-dir ~/workspace/shrubbery --dangerously-skip-permissions
+claude --add-dir ~/workspace/shrubbery --dangerously-skip-permissions --remote-control
 ```
+
+Caution: Run this only heavily sandboxed!
 
 ## Experiments Table
 
