@@ -86,20 +86,6 @@ if __name__ == '__main__':
                                             min_epochs=3,
                                         ),
                                     ),
-                                    GenerativeAdversarialNetworkEmbedder(
-                                        batch_size=256,
-                                        epochs=20,
-                                        latent_dim=10,
-                                        generator_layer_units=[16, 24, 32],
-                                        discriminator_layer_units=[32, 24, 16],
-                                        learning_rate=1e-4,
-                                        learning_schedule=LearningSchedule(
-                                            scheduler=SchedulerType.COSINE,
-                                            warmup_epochs=1,
-                                            warmup_start_factor=0.1,
-                                            cosine_min_lr_ratio=0.01,
-                                        ),
-                                    ),
                                 ],
                                 # estimators=[
                                 #     Pipeline(
@@ -123,31 +109,6 @@ if __name__ == '__main__':
                                 #                         val_fraction=0.1,
                                 #                         patience=3,
                                 #                         min_epochs=3,
-                                #                     ),
-                                #                 ),
-                                #             ),
-                                #             (
-                                #                 'quantile',
-                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
-                                #             )
-                                #         ],
-                                #     ),
-                                #     Pipeline(
-                                #         steps=[
-                                #             (
-                                #                 'embedder',
-                                #                 GenerativeAdversarialNetworkEmbedder(
-                                #                     batch_size=256,
-                                #                     epochs=20,
-                                #                     latent_dim=10,
-                                #                     generator_layer_units=[16, 24, 32],
-                                #                     discriminator_layer_units=[32, 24, 16],
-                                #                     learning_rate=1e-4,
-                                #                     learning_schedule=LearningSchedule(
-                                #                         scheduler=SchedulerType.COSINE,
-                                #                         warmup_epochs=1,
-                                #                         warmup_start_factor=0.1,
-                                #                         cosine_min_lr_ratio=0.01,
                                 #                     ),
                                 #                 ),
                                 #             ),
