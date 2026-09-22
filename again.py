@@ -58,58 +58,37 @@ if __name__ == '__main__':
                             GenericEmbedder(
                                 target_column_index=COLUMN_INDEX_TARGET,
                                 estimators=[
-                                    AutoencoderEmbedder(
-                                        batch_size=1024,
-                                        epochs=30,
-                                        layer_units=[32, 24, 16],
-                                        denoise=True,
-                                        learning_rate=1e-4,
-                                        batch_norm_eps=1e-3,
-                                        learning_schedule=LearningSchedule(
-                                            scheduler=SchedulerType.COSINE,
-                                            warmup_epochs=2,
-                                            warmup_start_factor=0.1,
-                                            cosine_min_lr_ratio=0.01,
-                                        ),
-                                        early_stopping=EarlyStopping(
-                                            val_fraction=0.1,
-                                            patience=3,
-                                            min_epochs=3,
-                                        ),
+                                    Pipeline(
+                                        steps=[
+                                            (
+                                                'embedder',
+                                                AutoencoderEmbedder(
+                                                    batch_size=1024,
+                                                    epochs=30,
+                                                    layer_units=[32, 24, 16],
+                                                    denoise=True,
+                                                    learning_rate=1e-4,
+                                                    batch_norm_eps=1e-3,
+                                                    learning_schedule=LearningSchedule(
+                                                        scheduler=SchedulerType.COSINE,
+                                                        warmup_epochs=2,
+                                                        warmup_start_factor=0.1,
+                                                        cosine_min_lr_ratio=0.01,
+                                                    ),
+                                                    early_stopping=EarlyStopping(
+                                                        val_fraction=0.1,
+                                                        patience=3,
+                                                        min_epochs=3,
+                                                    ),
+                                                ),
+                                            ),
+                                            (
+                                                'quantile',
+                                                QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
+                                            )
+                                        ],
                                     ),
                                 ],
-                                # estimators=[
-                                #     Pipeline(
-                                #         steps=[
-                                #             (
-                                #                 'embedder',
-                                #                 AutoencoderEmbedder(
-                                #                     batch_size=1024,
-                                #                     epochs=30,
-                                #                     layer_units=[32, 24, 16],
-                                #                     denoise=True,
-                                #                     learning_rate=1e-4,
-                                #                     batch_norm_eps=1e-3,
-                                #                     learning_schedule=LearningSchedule(
-                                #                         scheduler=SchedulerType.COSINE,
-                                #                         warmup_epochs=2,
-                                #                         warmup_start_factor=0.1,
-                                #                         cosine_min_lr_ratio=0.01,
-                                #                     ),
-                                #                     early_stopping=EarlyStopping(
-                                #                         val_fraction=0.1,
-                                #                         patience=3,
-                                #                         min_epochs=3,
-                                #                     ),
-                                #                 ),
-                                #             ),
-                                #             (
-                                #                 'quantile',
-                                #                 QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
-                                #             )
-                                #         ],
-                                #     ),
-                                # ],
                             ),
                         ),
                         (
