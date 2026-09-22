@@ -18,7 +18,6 @@ from shrubbery.constants import COLUMN_INDEX_TARGET, RANDOM_SEED
 from shrubbery.data.columns import NumeraiFeaturesSelector, NumeraiTargetSelector
 from shrubbery.data.downsampling import FitDownsamplerByEra
 from shrubbery.embeddings.autoencoder import AutoencoderEmbedder
-from shrubbery.embeddings.gan import GenerativeAdversarialNetworkEmbedder
 from shrubbery.embeddings.simple import GenericEmbedder
 from shrubbery.ensemble import CombinatorialEnsembler, EstimatorConfig
 from shrubbery.evaluation import NumeraiScorer
