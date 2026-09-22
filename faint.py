@@ -57,14 +57,6 @@ if __name__ == '__main__':
                             'embedder',
                             GenericEmbedder(
                                 target_column_index=COLUMN_INDEX_TARGET,
-                                # 1. Early on this used to use https://github.com/danielfrg/tsne
-                                # 2. Abandoned MulticoreTSNE(n_components=3,perplexity=30,angle=0.5) because it is too time-consuming to train
-                                # 3. Abandoned openTSNE(perplexity=[30,50]) because they were too large to store
-                                # 4. Switched from slow TSNE to UMAP (with n_neighbors = 3 * perplexity)
-                                # 5. Tried Isomap and KernelPCA but because they resulted in OOM I needed to downsample too much
-                                # 6. SOM was fequently a disadvantage as an additional embedder
-                                # 7. TruncatedSVD was not adding anything in terms of performance
-                                # 8. Abandoned UMAP since it was offering only marginal improvement on top of GAN & autoencoder
                                 # estimators=[
                                 #     AutoencoderEmbedder(
                                 #         batch_size=1024,
