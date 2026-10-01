@@ -255,8 +255,8 @@ if __name__ == '__main__':
                                     #                             max_depth=10,  # 5, 6, 7, 10
                                     #                             num_leaves=31,
                                     #                             colsample_bytree=0.3,
-                                    #                         ),
                                     #                             min_child_samples=1000,
+                                    #                         ),
                                     #                     ),
                                     #                 ),
                                     #             ],
