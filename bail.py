@@ -115,10 +115,10 @@ if __name__ == '__main__':
                                     #                     'target',
                                     #                     NumeraiTargetSelector(
                                     #                         estimator=MLPRegressor(
-                                    #                             hidden_layer_sizes=(256, 128),
+                                    #                             hidden_layer_sizes=(128, 64),
                                     #                             activation='tanh',
-                                    #                             alpha=1e-5,
-                                    #                             learning_rate_init=1e-4,
+                                    #                             alpha=1e-3,
+                                    #                             learning_rate_init=1e-3,
                                     #                             learning_rate='constant',
                                     #                             solver='adam',
                                     #                             max_iter=600,
@@ -136,9 +136,7 @@ if __name__ == '__main__':
                                     #         scoring=scorer,
                                     #         param_grid={
                                     #             'target__estimator__hidden_layer_sizes': [(64,), (128, 64), (256, 128)],
-                                    #             'target__estimator__activation': ['relu', 'tanh'],
-                                    #             'target__estimator__alpha': [1e-5, 1e-3, 1e-2],
-                                    #             'target__estimator__learning_rate_init': [1e-4, 1e-3],
+                                    #             'target__estimator__alpha': [1e-3, 3e-3, 1e-2],
                                     #         },
                                     #         verbose=10,
                                     #     ),
@@ -180,11 +178,11 @@ if __name__ == '__main__':
                                     #                     'target',
                                     #                     NumeraiTargetSelector(
                                     #                         estimator=CatBoostRegressor(
-                                    #                             depth=6,
+                                    #                             depth=4,
                                     #                             learning_rate=0.03,
-                                    #                             l2_leaf_reg=10,
-                                    #                             bagging_temperature=1,
-                                    #                             rsm=0.7,
+                                    #                             l2_leaf_reg=30,
+                                    #                             bagging_temperature=3,
+                                    #                             rsm=0.5,
                                     #                             border_count=128,
                                     #                             loss_function='Huber:delta=1.0',
                                     #                             eval_metric='RMSE',
@@ -201,11 +199,8 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             'target__estimator__depth': [4, 6],  # embeddings can make deeper trees unstable; start shallow
-                                    #             'target__estimator__l2_leaf_reg': [10, 30],  # embeddings often need stronger regularization; higher values reduce overfitting; 3 baseline; 10–20 often surprisingly strong for Numerai
-                                    #             'target__estimator__bagging_temperature': [1, 3],  # very important when target is noisy; 0 = deterministic baseline, 1–3 = stochastic improves regularization (for Numerai this often improves validation stability)
-                                    #             'target__estimator__rsm': [0.5, 0.7],  # feature subsampling often improves orthogonality
-                                    #             'target__estimator__loss_function': ['RMSE', 'Huber:delta=1.0'],  # RMSE gives stronger fit; Huber often gives smoother residual signal
+                                    #             'target__estimator__depth': [3, 4, 5],  # embeddings can make deeper trees unstable; start shallow
+                                    #             'target__estimator__bagging_temperature': [1, 3, 10],  # very important when target is noisy; 0 = deterministic baseline, 1–3 = stochastic improves regularization (for Numerai this often improves validation stability)
                                     #         },
                                     #         verbose=10,
                                     #     ),
@@ -258,9 +253,10 @@ if __name__ == '__main__':
                                     #                             n_estimators=30000,
                                     #                             learning_rate=0.001,
                                     #                             max_depth=10,  # 5, 6, 7, 10
-                                    #                             num_leaves=1023,  # 2**max_depth - 1
-                                    #                             colsample_bytree=0.1,
+                                    #                             num_leaves=31,
+                                    #                             colsample_bytree=0.3,
                                     #                         ),
+                                    #                             min_child_samples=1000,
                                     #                     ),
                                     #                 ),
                                     #             ],
@@ -268,10 +264,7 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             'target__estimator__num_leaves': [31, 255, 1023],  # capacity knob under max_depth=10; smaller trees often generalize better on noisy targets
-                                    #             'target__estimator__min_child_samples': [20, 1000, 5000],  # min_data_in_leaf: the strongest single regularizer at Numerai row counts
-                                    #             'target__estimator__colsample_bytree': [0.1, 0.3],  # 0.1 leaves roughly 10 features per tree once the embeddings are concatenated
-                                    #             'target__estimator__subsample': [0.7, 1.0],  # only has an effect because subsample_freq=7 is set on the constructor
+                                    #             'target__estimator__num_leaves': [15, 31, 63],  # capacity knob under max_depth=10; smaller trees often generalize better on noisy targets
                                     #         },
                                     #         verbose=10,
                                     #     ),
@@ -318,11 +311,11 @@ if __name__ == '__main__':
                                     #                             booster='gbtree',
                                     #                             eval_metric='logloss',
                                     #                             learning_rate=0.001,
-                                    #                             max_depth=10,
+                                    #                             max_depth=5,
                                     #                             max_leaves=1023,
-                                    #                             subsample=1,
+                                    #                             subsample=0.7,
                                     #                             colsample_bytree=0.1,
-                                    #                             min_child_weight=1,
+                                    #                             min_child_weight=1000,
                                     #                             # early_stopping_rounds=20,
                                     #                             verbosity=1,
                                     #                             n_jobs=-1,
@@ -335,10 +328,7 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             'target__estimator__max_depth': [5, 8, 10],  # the actual capacity knob under the default grow_policy='depthwise'
-                                    #             'target__estimator__min_child_weight': [1, 100, 1000],  # the XGBoost analogue of min_data_in_leaf
-                                    #             'target__estimator__colsample_bytree': [0.1, 0.3],  # same sparsity question as LightGBM
-                                    #             'target__estimator__subsample': [0.7, 1.0],  # the constructor pins this at 1, so there is no row-level regularization today
+                                    #             'target__estimator__max_depth': [4, 5, 6],  # the actual capacity knob under the default grow_policy='depthwise'
                                     #         },
                                     #         verbose=10,
                                     #     ),
@@ -388,7 +378,8 @@ if __name__ == '__main__':
                                     #                             # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
                                     #                             # * https://github.com/zygmuntz/numer.ai
                                     #                             n_estimators=1000,
-                                    #                             min_samples_leaf=300,
+                                    #                             min_samples_leaf=200,
+                                    #                             max_features=2,
                                     #                             random_state=RANDOM_SEED,
                                     #                             max_depth=16,
                                     #                             n_jobs=-1,
@@ -400,9 +391,8 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             'target__estimator__n_estimators': [100, 500, 1000],
-                                    #             'target__estimator__min_samples_leaf': [200, 250, 300],
-                                    #             'target__estimator__max_features': [1.0, 2],
+                                    #             'target__estimator__min_samples_leaf': [100, 200, 400],
+                                    #             'target__estimator__max_features': [1, 2, 4],
                                     #         },
                                     #         verbose=10,
                                     #     ),
@@ -439,10 +429,10 @@ if __name__ == '__main__':
                                     #                     'target',
                                     #                     NumeraiTargetSelector(
                                     #                         estimator=ResNetRegressor(
-                                    #                             hidden_dim=128,
+                                    #                             hidden_dim=64,
                                     #                             num_blocks=3,
                                     #                             dropout_rate=0.2,
-                                    #                             learning_rate=0.001,
+                                    #                             learning_rate=3e-4,
                                     #                             weight_decay=1e-4,
                                     #                             epochs=50,
                                     #                             batch_size=2048,
@@ -463,10 +453,8 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             'target__estimator__hidden_dim': [64, 128, 256],
-                                    #             'target__estimator__num_blocks': [2, 3, 4],
-                                    #             'target__estimator__dropout_rate': [0.1, 0.2],
-                                    #             'target__estimator__learning_rate': [0.001, 3e-4],
+                                    #             'target__estimator__hidden_dim': [32, 64, 128],
+                                    #             'target__estimator__dropout_rate': [0.2, 0.3, 0.4],
                                     #         },
                                     #         verbose=10,
                                     #     ),
@@ -514,9 +502,9 @@ if __name__ == '__main__':
                                     #                     NumeraiTargetSelector(
                                     #                         estimator=FeedforwardNeuralNetworkRegressor(
                                     #                             layer_units=[32, 16],
-                                    #                             learning_rate=1e-4,
+                                    #                             learning_rate=1e-3,
                                     #                             regularization_scale=1e-3,
-                                    #                             epochs=24,  # 30
+                                    #                             epochs=50,  # 30
                                     #                             batch_size=2048,
                                     #                             learning_schedule=LearningSchedule(
                                     #                                 scheduler=SchedulerType.ONE_CYCLE,
@@ -535,10 +523,8 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             'target__estimator__layer_units': [(32, 16), (64, 32), (128, 64), (256, 128, 64)],  # [32, 16] is narrow next to the concatenated embeddings; tuples keep the value hashable for the search cache
-                                    #             'target__estimator__regularization_scale': [1e-4, 1e-3, 1e-2],  # the explicit L2 in mse_with_weight_regularization matters more here than the learning rate
-                                    #             'target__estimator__learning_rate': [1e-4, 1e-3],
-                                    #             'target__estimator__epochs': [24, 50],  # early stopping caps the downside of the larger value
+                                    #             'target__estimator__layer_units': [(16, 8), (32, 16), (64, 32)],  # tuples keep the value hashable for the search cache
+                                    #             'target__estimator__regularization_scale': [1e-3, 1e-2, 1e-1],  # the explicit L2 in mse_with_weight_regularization matters more here than the learning rate
                                     #         },
                                     #         verbose=10,
                                     #     ),
@@ -591,7 +577,7 @@ if __name__ == '__main__':
                                     #                             # cosine decay window without overtraining on the noisy
                                     #                             # 60-day target.
                                     #                             epochs=15,
-                                    #                             dropout_rate=0.1,
+                                    #                             dropout_rate=0.3,
                                     #                             units=[50, 50, 50, 50, 50, 50],
                                     #                             # optimizer_type='sgd',
                                     #                             # optimizer_type='adagrad',
@@ -621,10 +607,8 @@ if __name__ == '__main__':
                                     #         cv=splitter,
                                     #         scoring=scorer,
                                     #         param_grid={
-                                    #             'target__estimator__units': [(50, 50, 50, 50, 50, 50), (128, 64, 32), (256, 128, 64)],  # depth 6 versus shallower and wider; tuples keep the value hashable for the search cache
-                                    #             'target__estimator__dropout_rate': [0.1, 0.2, 0.3],  # the only regularization on the deep path, since both L1/L2 strengths are unimplemented
-                                    #             'target__estimator__learning_rate': [1e-3, 3e-4],
-                                    #             'target__estimator__batch_size': [256, 1024],  # 256 is small for this row count and dominates wall clock
+                                    #             'target__estimator__units': [(50, 50, 50, 50), (50, 50, 50, 50, 50, 50), (50, 50, 50, 50, 50, 50, 50, 50)],  # depth of the deep path; tuples keep the value hashable for the search cache
+                                    #             'target__estimator__dropout_rate': [0.3, 0.4, 0.5],  # the only regularization on the deep path, since both L1/L2 strengths are unimplemented
                                     #         },
                                     #         verbose=10,
                                     #     ),
