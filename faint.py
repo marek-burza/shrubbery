@@ -108,10 +108,10 @@ if __name__ == '__main__':
                                                         'target',
                                                         NumeraiTargetSelector(
                                                             estimator=MLPRegressor(
-                                                                hidden_layer_sizes=(256, 128),
+                                                                hidden_layer_sizes=(128, 64),
                                                                 activation='tanh',
-                                                                alpha=1e-5,
-                                                                learning_rate_init=1e-4,
+                                                                alpha=1e-3,
+                                                                learning_rate_init=1e-3,
                                                                 learning_rate='constant',
                                                                 solver='adam',
                                                                 max_iter=600,
@@ -146,10 +146,10 @@ if __name__ == '__main__':
                                     #                 NumeraiTargetSelector(
                                     #                     target=COLUMN_INDEX_TARGET,
                                     #                     estimator=MLPRegressor(
-                                    #                         hidden_layer_sizes=(256, 128),
+                                    #                         hidden_layer_sizes=(128, 64),
                                     #                         activation='tanh',
-                                    #                         alpha=1e-5,
-                                    #                         learning_rate_init=1e-4,
+                                    #                         alpha=1e-3,
+                                    #                         learning_rate_init=1e-3,
                                     #                         learning_rate='constant',
                                     #                         solver='adam',
                                     #                         max_iter=600,
@@ -173,11 +173,11 @@ if __name__ == '__main__':
                                                         'target',
                                                         NumeraiTargetSelector(
                                                             estimator=CatBoostRegressor(
-                                                                depth=6,
+                                                                depth=4,
                                                                 learning_rate=0.03,
-                                                                l2_leaf_reg=10,
-                                                                bagging_temperature=1,
-                                                                rsm=0.7,
+                                                                l2_leaf_reg=30,
+                                                                bagging_temperature=3,
+                                                                rsm=0.5,
                                                                 border_count=128,
                                                                 loss_function='Huber:delta=1.0',
                                                                 eval_metric='RMSE',
@@ -213,11 +213,11 @@ if __name__ == '__main__':
                                     #                 NumeraiTargetSelector(
                                     #                     target=COLUMN_INDEX_TARGET,
                                     #                     estimator=CatBoostRegressor(
-                                    #                         depth=6,
+                                    #                         depth=4,
                                     #                         learning_rate=0.03,
-                                    #                         l2_leaf_reg=10,
-                                    #                         bagging_temperature=1,
-                                    #                         rsm=0.7,
+                                    #                         l2_leaf_reg=30,
+                                    #                         bagging_temperature=3,
+                                    #                         rsm=0.5,
                                     #                         border_count=128,
                                     #                         loss_function='Huber:delta=1.0',
                                     #                         eval_metric='RMSE',
@@ -251,9 +251,10 @@ if __name__ == '__main__':
                                                                 n_estimators=30000,
                                                                 learning_rate=0.001,
                                                                 max_depth=10,  # 5, 6, 7, 10
-                                                                num_leaves=1023,  # 2**max_depth - 1
-                                                                colsample_bytree=0.1,
+                                                                num_leaves=31,
+                                                                colsample_bytree=0.3,
                                                             ),
+                                                                min_child_samples=1000,
                                                         ),
                                                     ),
                                                 ],
@@ -264,7 +265,6 @@ if __name__ == '__main__':
                                                 'target__estimator__num_leaves': [31, 255, 1023],  # capacity knob under max_depth=10; smaller trees often generalize better on noisy targets
                                                 'target__estimator__min_child_samples': [20, 1000, 5000],  # min_data_in_leaf: the strongest single regularizer at Numerai row counts
                                                 'target__estimator__colsample_bytree': [0.1, 0.3],  # 0.1 leaves roughly 10 features per tree once the embeddings are concatenated
-                                                'target__estimator__subsample': [0.7, 1.0],  # only has an effect because subsample_freq=7 is set on the constructor
                                             },
                                             verbose=10,
                                         ),
@@ -284,9 +284,10 @@ if __name__ == '__main__':
                                     #                         n_estimators=30000,
                                     #                         learning_rate=0.001,
                                     #                         max_depth=10,  # 5, 6, 7, 10
-                                    #                         num_leaves=1023,  # 2**max_depth - 1
-                                    #                         colsample_bytree=0.1,
+                                    #                         num_leaves=31,
+                                    #                         colsample_bytree=0.3,
                                     #                     ),
+                                    #                         min_child_samples=1000,
                                     #                 ),
                                     #             ),
                                     #         ],
@@ -311,11 +312,11 @@ if __name__ == '__main__':
                                                                 booster='gbtree',
                                                                 eval_metric='logloss',
                                                                 learning_rate=0.001,
-                                                                max_depth=10,
+                                                                max_depth=5,
                                                                 max_leaves=1023,
-                                                                subsample=1,
+                                                                subsample=0.7,
                                                                 colsample_bytree=0.1,
-                                                                min_child_weight=1,
+                                                                min_child_weight=1000,
                                                                 # early_stopping_rounds=20,
                                                                 verbosity=1,
                                                                 n_jobs=-1,
@@ -353,11 +354,11 @@ if __name__ == '__main__':
                                     #                         booster='gbtree',
                                     #                         eval_metric='logloss',
                                     #                         learning_rate=0.001,
-                                    #                         max_depth=10,
+                                    #                         max_depth=5,
                                     #                         max_leaves=1023,
-                                    #                         subsample=1,
+                                    #                         subsample=0.7,
                                     #                         colsample_bytree=0.1,
-                                    #                         min_child_weight=1,
+                                    #                         min_child_weight=1000,
                                     #                         verbosity=1,
                                     #                         n_jobs=-1,
                                     #                         random_state=RANDOM_SEED,
@@ -381,7 +382,8 @@ if __name__ == '__main__':
                                                                 # * http://techinpink.com/2016/09/21/numerai-artificial-intelligence-tournament
                                                                 # * https://github.com/zygmuntz/numer.ai
                                                                 n_estimators=1000,
-                                                                min_samples_leaf=300,
+                                                                min_samples_leaf=200,
+                                                                max_features=2,
                                                                 random_state=RANDOM_SEED,
                                                                 max_depth=16,
                                                                 n_jobs=-1,
@@ -411,7 +413,7 @@ if __name__ == '__main__':
                                     #                     target=COLUMN_INDEX_TARGET,
                                     #                     estimator=RandomForestRegressor(
                                     #                         n_estimators=1000,
-                                    #                         min_samples_leaf=300,
+                                    #                         min_samples_leaf=200,
                                     #                         max_features=2,
                                     #                         random_state=RANDOM_SEED,
                                     #                         max_depth=16,
@@ -432,10 +434,10 @@ if __name__ == '__main__':
                                                         'target',
                                                         NumeraiTargetSelector(
                                                             estimator=ResNetRegressor(
-                                                                hidden_dim=128,
+                                                                hidden_dim=64,
                                                                 num_blocks=3,
                                                                 dropout_rate=0.2,
-                                                                learning_rate=0.001,
+                                                                learning_rate=3e-4,
                                                                 weight_decay=1e-4,
                                                                 epochs=50,
                                                                 batch_size=2048,
@@ -474,10 +476,10 @@ if __name__ == '__main__':
                                     #                 NumeraiTargetSelector(
                                     #                     target=COLUMN_INDEX_TARGET,
                                     #                     estimator=ResNetRegressor(
-                                    #                         hidden_dim=128,
+                                    #                         hidden_dim=64,
                                     #                         num_blocks=3,
                                     #                         dropout_rate=0.2,
-                                    #                         learning_rate=0.001,
+                                    #                         learning_rate=3e-4,
                                     #                         weight_decay=1e-4,
                                     #                         epochs=50,
                                     #                         batch_size=2048,
@@ -507,9 +509,9 @@ if __name__ == '__main__':
                                                         NumeraiTargetSelector(
                                                             estimator=FeedforwardNeuralNetworkRegressor(
                                                                 layer_units=[32, 16],
-                                                                learning_rate=1e-4,
+                                                                learning_rate=1e-3,
                                                                 regularization_scale=1e-3,
-                                                                epochs=24,  # 30
+                                                                epochs=50,  # 30
                                                                 batch_size=2048,
                                                                 learning_schedule=LearningSchedule(
                                                                     scheduler=SchedulerType.ONE_CYCLE,
@@ -547,9 +549,9 @@ if __name__ == '__main__':
                                     #                     target=COLUMN_INDEX_TARGET,
                                     #                     estimator=FeedforwardNeuralNetworkRegressor(
                                     #                         layer_units=[32, 16],
-                                    #                         learning_rate=1e-4,
+                                    #                         learning_rate=1e-3,
                                     #                         regularization_scale=1e-3,
-                                    #                         epochs=24,
+                                    #                         epochs=50,
                                     #                         batch_size=2048,
                                     #                         learning_schedule=LearningSchedule(
                                     #                             scheduler=SchedulerType.ONE_CYCLE,
@@ -584,7 +586,7 @@ if __name__ == '__main__':
                                                                 # cosine decay window without overtraining on the noisy
                                                                 # 60-day target.
                                                                 epochs=15,
-                                                                dropout_rate=0.1,
+                                                                dropout_rate=0.3,
                                                                 units=[50, 50, 50, 50, 50, 50],
                                                                 # optimizer_type='sgd',
                                                                 # optimizer_type='adagrad',
@@ -640,7 +642,7 @@ if __name__ == '__main__':
                                     #                         # cosine decay window without overtraining on the noisy
                                     #                         # 60-day target.
                                     #                         epochs=15,
-                                    #                         dropout_rate=0.1,
+                                    #                         dropout_rate=0.3,
                                     #                         units=[50, 50, 50, 50, 50, 50],
                                     #                         optimizer_type='adam',
                                     #                         optimizer_l1_regularization_strength=0.0,
