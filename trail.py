@@ -136,9 +136,7 @@ if __name__ == '__main__':
                                             scoring=scorer,
                                             param_grid={
                                                 'target__estimator__hidden_layer_sizes': [(64,), (128, 64), (256, 128)],
-                                                'target__estimator__activation': ['relu', 'tanh'],
-                                                'target__estimator__alpha': [1e-5, 1e-3, 1e-2],
-                                                'target__estimator__learning_rate_init': [1e-4, 1e-3],
+                                                'target__estimator__alpha': [1e-3, 3e-3, 1e-2],
                                             },
                                             verbose=10,
                                         ),
@@ -201,11 +199,8 @@ if __name__ == '__main__':
                                             cv=splitter,
                                             scoring=scorer,
                                             param_grid={
-                                                'target__estimator__depth': [4, 6],  # embeddings can make deeper trees unstable; start shallow
-                                                'target__estimator__l2_leaf_reg': [10, 30],  # embeddings often need stronger regularization; higher values reduce overfitting; 3 baseline; 10–20 often surprisingly strong for Numerai
-                                                'target__estimator__bagging_temperature': [1, 3],  # very important when target is noisy; 0 = deterministic baseline, 1–3 = stochastic improves regularization (for Numerai this often improves validation stability)
-                                                'target__estimator__rsm': [0.5, 0.7],  # feature subsampling often improves orthogonality
-                                                'target__estimator__loss_function': ['RMSE', 'Huber:delta=1.0'],  # RMSE gives stronger fit; Huber often gives smoother residual signal
+                                                'target__estimator__depth': [3, 4, 5],  # embeddings can make deeper trees unstable; start shallow
+                                                'target__estimator__bagging_temperature': [1, 3, 10],  # very important when target is noisy; 0 = deterministic baseline, 1–3 = stochastic improves regularization (for Numerai this often improves validation stability)
                                             },
                                             verbose=10,
                                         ),
@@ -269,9 +264,7 @@ if __name__ == '__main__':
                                             cv=splitter,
                                             scoring=scorer,
                                             param_grid={
-                                                'target__estimator__num_leaves': [31, 255, 1023],  # capacity knob under max_depth=10; smaller trees often generalize better on noisy targets
-                                                'target__estimator__min_child_samples': [20, 1000, 5000],  # min_data_in_leaf: the strongest single regularizer at Numerai row counts
-                                                'target__estimator__colsample_bytree': [0.1, 0.3],  # 0.1 leaves roughly 10 features per tree once the embeddings are concatenated
+                                                'target__estimator__num_leaves': [15, 31, 63],  # capacity knob under max_depth=10; smaller trees often generalize better on noisy targets
                                             },
                                             verbose=10,
                                         ),
@@ -336,10 +329,7 @@ if __name__ == '__main__':
                                             cv=splitter,
                                             scoring=scorer,
                                             param_grid={
-                                                'target__estimator__max_depth': [5, 8, 10],  # the actual capacity knob under the default grow_policy='depthwise'
-                                                'target__estimator__min_child_weight': [1, 100, 1000],  # the XGBoost analogue of min_data_in_leaf
-                                                'target__estimator__colsample_bytree': [0.1, 0.3],  # same sparsity question as LightGBM
-                                                'target__estimator__subsample': [0.7, 1.0],  # the constructor pins this at 1, so there is no row-level regularization today
+                                                'target__estimator__max_depth': [4, 5, 6],  # the actual capacity knob under the default grow_policy='depthwise'
                                             },
                                             verbose=10,
                                         ),
@@ -402,9 +392,8 @@ if __name__ == '__main__':
                                             cv=splitter,
                                             scoring=scorer,
                                             param_grid={
-                                                'target__estimator__n_estimators': [100, 500, 1000],
-                                                'target__estimator__min_samples_leaf': [200, 250, 300],
-                                                'target__estimator__max_features': [1.0, 2],
+                                                'target__estimator__min_samples_leaf': [100, 200, 400],
+                                                'target__estimator__max_features': [1, 2, 4],
                                             },
                                             verbose=10,
                                         ),
@@ -465,10 +454,8 @@ if __name__ == '__main__':
                                             cv=splitter,
                                             scoring=scorer,
                                             param_grid={
-                                                'target__estimator__hidden_dim': [64, 128, 256],
-                                                'target__estimator__num_blocks': [2, 3, 4],
-                                                'target__estimator__dropout_rate': [0.1, 0.2],
-                                                'target__estimator__learning_rate': [0.001, 3e-4],
+                                                'target__estimator__hidden_dim': [32, 64, 128],
+                                                'target__estimator__dropout_rate': [0.2, 0.3, 0.4],
                                             },
                                             verbose=10,
                                         ),
@@ -537,10 +524,8 @@ if __name__ == '__main__':
                                             cv=splitter,
                                             scoring=scorer,
                                             param_grid={
-                                                'target__estimator__layer_units': [(32, 16), (64, 32), (128, 64), (256, 128, 64)],  # [32, 16] is narrow next to the concatenated embeddings; tuples keep the value hashable for the search cache
-                                                'target__estimator__regularization_scale': [1e-4, 1e-3, 1e-2],  # the explicit L2 in mse_with_weight_regularization matters more here than the learning rate
-                                                'target__estimator__learning_rate': [1e-4, 1e-3],
-                                                'target__estimator__epochs': [24, 50],  # early stopping caps the downside of the larger value
+                                                'target__estimator__layer_units': [(16, 8), (32, 16), (64, 32)],  # tuples keep the value hashable for the search cache
+                                                'target__estimator__regularization_scale': [1e-3, 1e-2, 1e-1],  # the explicit L2 in mse_with_weight_regularization matters more here than the learning rate
                                             },
                                             verbose=10,
                                         ),
@@ -623,10 +608,8 @@ if __name__ == '__main__':
                                             cv=splitter,
                                             scoring=scorer,
                                             param_grid={
-                                                'target__estimator__units': [(50, 50, 50, 50, 50, 50), (128, 64, 32), (256, 128, 64)],  # depth 6 versus shallower and wider; tuples keep the value hashable for the search cache
-                                                'target__estimator__dropout_rate': [0.1, 0.2, 0.3],  # the only regularization on the deep path, since both L1/L2 strengths are unimplemented
-                                                'target__estimator__learning_rate': [1e-3, 3e-4],
-                                                'target__estimator__batch_size': [256, 1024],  # 256 is small for this row count and dominates wall clock
+                                                'target__estimator__units': [(50, 50, 50, 50), (50, 50, 50, 50, 50, 50), (50, 50, 50, 50, 50, 50, 50, 50)],  # depth of the deep path; tuples keep the value hashable for the search cache
+                                                'target__estimator__dropout_rate': [0.3, 0.4, 0.5],  # the only regularization on the deep path, since both L1/L2 strengths are unimplemented
                                             },
                                             verbose=10,
                                         ),
