@@ -131,12 +131,12 @@ Caution: Run this only heavily sandboxed!
 
 ## Experiments Table
 
-Filled in by the `autoresearch` skill. `Metric = 0.75 * Corr + 2.25 * BMC`, where `Corr` is
+Filled in by the `autoresearch` skill (and by the user for production retrains); read by the `numerai-evaluation` skill. `Date` is when the row's model finished training, as an ISO 8601 date-time in UTC (`YYYY-MM-DDTHH:MMZ`) - for a production retrain, when the change went live. `Metric = 0.75 * Corr + 2.25 * BMC`, where `Corr` is
 `validationCorrMean` and `BMC` is `validationBmcMean` from the Numerai diagnostics. A change is kept
 only when `delta = Metric - current best > 2 * sigma`, with `sigma` measured from repeated baseline
 runs at the start of each session and stated here:
 
 sigma = (not yet measured), keep threshold: delta > (not yet measured)
 
-| Commit | Corr | BMC | Metric | Status | Description | Ideas |
-| ------ | ---- | --- | ------ | ------ | ----------- | ----- |
+| Date | Commit | Corr | BMC | Metric | Status | Description | Ideas |
+| ---- | ------ | ---- | --- | ------ | ------ | ----------- | ----- |

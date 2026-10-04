@@ -221,10 +221,11 @@ Each line appears exactly once. Compute `Metric = 0.75 * validationCorrMean + 2.
 
 When an experiment is done, log (append) it to the experiments table in `README.md`.
 
-The experiments table has a header row and 7 columns:
+The experiments table has a header row and 8 columns:
 
-| Commit | Corr | BMC | Metric | Status | Description | Ideas |
+| Date | Commit | Corr | BMC | Metric | Status | Description | Ideas |
 
+- Date: when the experiment's model finished training, ISO 8601 date-time in UTC (`YYYY-MM-DDTHH:MMZ`)
 - Commit: git commit hash (short, 7 chars) of the experiment commit
 - Corr: `validationCorrMean`, 6 decimals - use 0.000000 for crashes
 - BMC: `validationBmcMean`, 6 decimals - use 0.000000 for crashes
@@ -235,11 +236,11 @@ The experiments table has a header row and 7 columns:
 
 Example:
 
-| Commit | Corr | BMC | Metric | Status | Description | Ideas |
-| ------ | ---- | --- | ------ | ------ | ----------- | ----- |
-| a1b2c3d | 0.002942 | 0.000498 | 0.003327 | baseline | baseline run 1/3 | |
-| b2c3d4e | 0.003104 | 0.000611 | 0.003703 | keep | increase LR to 0.04 for FeedforwardNeuralNetworkRegressor (delta=0.000376 > 2 sigma) | try 0.06 next |
-| c3d4e5f | 0.002980 | 0.000505 | 0.003371 | discard | lowered the neutralization to 0.25 (delta=0.000044 < 2 sigma) | |
+| Date | Commit | Corr | BMC | Metric | Status | Description | Ideas |
+| ---- | ------ | ---- | --- | ------ | ------ | ----------- | ----- |
+| 2026-10-05T09:12Z | a1b2c3d | 0.002942 | 0.000498 | 0.003327 | baseline | baseline run 1/3 | |
+| 2026-10-05T13:47Z | b2c3d4e | 0.003104 | 0.000611 | 0.003703 | keep | increase LR to 0.04 for FeedforwardNeuralNetworkRegressor (delta=0.000376 > 2 sigma) | try 0.06 next |
+| 2026-10-06T08:05Z | c3d4e5f | 0.002980 | 0.000505 | 0.003371 | discard | lowered the neutralization to 0.25 (delta=0.000044 < 2 sigma) | |
 | d4e5f6a | 0.000000 | 0.000000 | 0.000000 | crash | double FeedforwardNeuralNetworkRegressor model depth (OOM) | halve the batch size first |
 
 ## The Experiment Loop

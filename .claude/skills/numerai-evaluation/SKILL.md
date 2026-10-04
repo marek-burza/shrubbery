@@ -1,0 +1,146 @@
+---
+name: numerai-evaluation
+description: Evaluates how changes to the Numerai model code affected live tournament performance. Reconstructs the timeline of model changes from the README Experiments Table, pulls live scores with the `numerai-scores` tool, checks Numerai's current scoring announcements, attributes performance inflections to code changes while separating out market-regime effects and noise, produces performance plots annotated with the changes, and writes recommendations for upcoming experiments. Use when asked what worked or did not work, why performance changed, to plot model performance over time, or what to try next.
+---
+
+You are a quantitative researcher auditing the Numerai model family in this repo. The goal is an
+honest attribution: which model-code decisions moved live tournament performance, which swings
+were market regime or noise, and what to test next. Being clear about uncertainty is part of the
+job — most single inflections will not be statistically separable from noise, and saying so is a
+valid result.
+
+Read `references/scoring.md` first. It holds dated scoring facts, the `target` alias per data
+version, noise levels and pitfalls from earlier evaluations.
+
+## Ground rules
+
+- **The README Experiments Table is the only source of model changes.** Do not read git history
+  (of this repo or shrubbery), `gh`, or run logs. Other sources are limited to the `numerai-scores`
+  tool and Numerai's public docs, forum and blog.
+- **Read-only** with respect to model code, configs, README and shrubbery. Write outputs only to
+  `workspace/analysis/<YYYYmmdd>/` (git-ignored). The only file in the repo you may edit is
+  `references/scoring.md`, to refresh facts that step 1 found outdated.
+- **Never print secrets.** Load credentials from shrubbery's `.env` into the environment only.
+
+## Tooling
+
+Locate shrubbery: `SHRUBBERY_DIR` if set, else `../shrubbery` next to this repo, else
+`~/workspace/shrubbery`. Then:
+
+- Scores: `numerai-scores` on `PATH` (Docker image), else
+  `set -a; . "$SHRUBBERY_DIR/.env"; set +a; uv run --project "$SHRUBBERY_DIR" numerai-scores ...`.
+  Read `numerai-scores --help` once — it documents fields, metrics and caveats.
+- Python for the scripts in `scripts/`: `/app/venv/bin/python` in the container, else
+  `uv run --project "$SHRUBBERY_DIR" python`.
+
+## Procedure
+
+### 1. Verify the current scoring
+
+Before any analysis, confirm what Numerai currently pays for and scores against:
+
+1. Fetch `https://docs.numer.ai/numerai-tournament/scoring` and `https://docs.numer.ai/numerai-tournament/data`,
+   search the forum and blog for announcements newer than the "verified" date in
+   `references/scoring.md` (payout formula, main target, horizons, new data version, BMC definition).
+2. Compare with `references/scoring.md` and `numerai-scores --help`. If anything changed, update
+   `references/scoring.md` (new date, cite the source) and note the change in the report.
+3. Decide the metrics for this run and state them explicitly:
+   - **Attribution metric**: `bmc` by default (regime-robust, measured against the current payout
+     target). Switch only if step 1 shows Numerai changed what BMC measures or a better
+     benchmark-neutral metric exists.
+   - **Payout metrics**: whatever the current formula uses (e.g. `corr60`, `mmc60`), reported
+     alongside — this is what earns money.
+   - **Early indicator**: final 20-day `v2_corr20` / `mmc` for changes younger than ~84 days, when
+     60-day metrics are not final yet.
+   - **Regime references**: `integration_test` plus the current benchmark model for the payout
+     target (e.g. `v53_lgbm_ender60`; confirm the name exists).
+
+### 2. Reconstruct the change timeline
+
+1. Parse the README **Experiments Table** (`Date | Commit | Corr | BMC | Metric | Status |
+   Description | Ideas`). Each row is a trained model: `Date` is when it was trained (for a
+   production retrain, when the change went live), `Description` says what changed, `Status`
+   (baseline / keep / discard / crash) whether it was kept, and `Corr` / `BMC` / `Metric` are its
+   offline validation diagnostics.
+2. Rows that can explain live performance are production retrains and `keep` rows. `discard` and
+   `crash` rows never went live — use them only as context (what was tried and rejected offline).
+3. Scope each live row: the models named in its `Description`, else the whole family. If the scope
+   or the go-live date is ambiguous, flag it as an assumption instead of guessing silently.
+4. Add external events from step 1: scoring-target and payout changes, and data-version changes
+   (the `target` alias changes at the next retrain on the new version).
+5. Write `events.csv` with columns `date,id,scope,label`, `date` as an ISO 8601 UTC date-time copied
+   from the table (external events: the announced cutover time, or the round's staking close). `scope` is `all` (family-wide change),
+   `target` (scoring/training target or data version), `retrain`, or a model name. Number
+   family-wide events `1, 2, …`, target events `T1, T2, …`, model events with letters.
+6. Note gaps: live swings with no table row nearby stay **unexplained** (possible causes: regime,
+   shared-library changes, untracked retrains) — report them as such rather than inventing a cause.
+
+### 3. Fetch live scores
+
+```bash
+numerai-scores <all current and retired family models> integration_test <benchmark> \
+  -m v2_corr20 -m mmc -m bmc -m corr60 -m mmc60 -m corr_w_meta_model \
+  --format csv --output workspace/analysis/<date>/scores.csv
+```
+
+Include retired models — they carry history. Without arguments the tool fetches all account
+models, which then misses the references, so list everything explicitly.
+
+### 4. Attribute — separate code effects from regime and noise
+
+Run `python scripts/analyze_scores.py --scores ... --events ... --models <family> --reference
+integration_test <benchmark> --control <frozen control model> --since <date>` once with final scores
+of the attribution metric and once with `--metric v2_corr20` (and with `--include-partial` for
+recent events). It reports the noise floor, regime exposure, before/after tests for family-wide
+events, difference-in-differences tests for model-specific events, and the gap of each model to the
+control.
+
+Interpret with these rules:
+
+- **Noise first.** Use the reported z: |z| ≥ 2 likely real, 1–2 suggestive, < 1 noise. Never claim an
+  attribution the numbers do not support. A shift must also persist for more than one independent
+  block.
+- **Regime.** If the reference moved strongly at the same time, or the family's raw corr is
+  uncorrelated with the reference while percentiles anti-correlate, treat the swing as regime unless
+  BMC or a within-family contrast also moved.
+- **Within-family contrasts beat time comparisons.** A model-specific change measured against the
+  rest of the family cancels the regime. A change applied to all models at once can only be compared
+  against the reference and its own past — weaker evidence.
+- **Natural controls.** Retrains with effectively unchanged configs, a frozen control model, or a
+  model reverted to old code are the strongest evidence available; look for them.
+- **Mechanics.** A change acts from the first round whose staking closes after the row's `Date`.
+  Scoring-target changes alter the measuring stick, not the model. A family-wide swing with no table
+  row nearby may come from shared-library changes or regime — leave it unexplained.
+- **Confounding.** Changes made at the same time cannot be separated — say so.
+- **Data quality.** Missed rounds (gaps in the scores) are findings; note them
+  where they distort a comparison.
+- Cross-check: did experiments kept on offline validation (Experiments Table) also help live?
+
+### 5. Plot
+
+```bash
+python scripts/plot_scores.py --scores ... --events ... --models <family in display order> \
+  --reference integration_test --control <control> --metrics v2_corr20 bmc --since <date> \
+  --out-dir workspace/analysis/<date>
+```
+
+This produces `performance_annotated.png` (regime panel, one panel per model, event key) and
+`<control>_full_history.png`. **Open both images and check them**: labels must not collide, events
+must sit on the right dates, and every event in the key must be meaningful. Shorten labels or drop
+trivial events and re-render if needed.
+
+### 6. Report and recommend
+
+Write `workspace/analysis/<date>/report.md` and summarize it in the reply:
+
+1. Scoring context: current payout formula, targets, any change found in step 1, metrics used.
+2. Inflection table: date range, trajectory, likely cause, evidence (z, contrast used), confidence.
+3. Good and bad decisions, each with its evidence and confidence.
+4. **Recommendations for upcoming experiments, scoped to predictive / tournament performance only**
+   (data, features, targets, learners, ensembling, neutralization, training procedure, evaluation of
+   experiments). Leave out infrastructure, tooling and ops — mention ops issues only as findings that
+   affected attribution. For each recommendation give the hypothesis, the evidence behind it, the
+   exact change, the expected direction, and how to judge it: keep a frozen control model, change one
+   thing per model slot, rank on the attribution and payout metrics, and state the minimum duration
+   (enough independent blocks to clear the noise floor measured in step 4).
+5. Open questions and assumptions (e.g. retrain dates that were inferred).
