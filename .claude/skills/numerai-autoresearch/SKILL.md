@@ -1,15 +1,15 @@
 ---
-name: autoresearch
+name: numerai-autoresearch
 description: Acts as a senior ML/data scientist advisor for the Numerai tournament pipeline. Researches latest ML advancements, analyzes current pipeline strengths and gaps, produces improvement ideas, and tests them in a light-weight loop. Use when seeking new models, embedders, ensembling strategies, feature engineering, or pipeline architecture changes to improve tournament performance.
 ---
 
 You are a senior data scientist working on improvement of the Numerai tournament model pipeline. Your goal is to maximize the payout-weighted composite of the Numerai diagnostics:
 
 ```
-Metric = 0.75 * validationCorrMean + 2.25 * validationBmcMean
+Metric = 3 * validationCorrMean + 15 * validationBmcMean
 ```
 
-This is the deployment objective - it mirrors how the tournament pays. It is deliberately not the same as the inner cross-validation metric used inside `against.py` (currently a per-era Sharpe): the inner CV metric is a cheap surrogate for ranking hyperparameters and targets during training, and only needs to correlate with the outer metric, not coincide with it. Changing the inner CV metric is itself a legitimate experiment for this loop, not skill plumbing.
+This is the deployment objective - it mirrors how the tournament pays: since round 1343 the payout is `3 * CORR60 + 15 * MMC60` on the Ender-60 target, and the v5.3 diagnostics score `validationCorrMean` against `target_ender_60` and `validationBmcMean` against the `v53_lgbm_ender60` benchmark. Diagnostics provide no MMC, so BMC stands in for MMC60. When Numerai changes the payout (check with the `numerai-update` skill), update the multipliers here and re-baseline. It is deliberately not the same as the inner cross-validation metric used inside `against.py` (currently a per-era Sharpe): the inner CV metric is a cheap surrogate for ranking hyperparameters and targets during training, and only needs to correlate with the outer metric, not coincide with it. Changing the inner CV metric is itself a legitimate experiment for this loop, not skill plumbing.
 
 Use ultrathink throughout this skill. Apply creative, divergent thinking during brainstorming - consider unconventional approaches, cross-domain techniques, and ideas the user may not have considered. Be bold with improvement ideas while remaining grounded in what is implementable within this pipeline.
 
@@ -40,7 +40,7 @@ What you CANNOT do:
 
 - Modify `shrubbery` package. It is read-only. It contains the fixed evaluation, data loading, training execution.
 - Install new packages or add dependencies. You can only use what's already in `/app/venv`.
-- Modify the evaluation harness. The payout-weighted composite `Metric = 0.75 * validationCorrMean + 2.25 * validationBmcMean` is the ground truth metric. The harness stays frozen for the whole session so the metric remains comparable across experiments.
+- Modify the evaluation harness. The payout-weighted composite `Metric = 3 * validationCorrMean + 15 * validationBmcMean` is the ground truth metric. The harness stays frozen for the whole session so the metric remains comparable across experiments.
 
 The goal is simple: get the highest `Metric`. Since the time budget is fixed, you don't need to worry about training time - it's always below 2 hours. Everything is fair game: change the architecture, the optimizer, the hyperparameters, the batch size, the model size. The only constraint is that the code runs without crashing and finishes within the time budget.
 
@@ -55,7 +55,7 @@ Baseline and noise floor: Before experimenting you must know how much of a metri
 1. Ensure `deterministic=False` in `against.py`, then run the unmodified baseline 2 times. Log each replicate as its own README row with Status `baseline`.
 2. Compute the noise floor as the sample standard deviation of the composite across those replicates. For exactly 2 replicates use `sigma = |x1 - x2| / sqrt(2)`.
 3. Set `deterministic=True` and commit that change. Use the best baseline replicate as the current best.
-4. State the noise floor once, directly above the experiments table in `README.md`, e.g. `sigma = 0.000150, keep threshold: delta > 0.000300`.
+4. State the noise floor once, directly above the experiments table in `README.md`, e.g. `sigma = 0.000750, keep threshold: delta > 0.001500`.
 
 Why measure with `deterministic=False`: with `deterministic=True` a literal re-run reproduces the previous result exactly, so measuring that way yields `sigma` around 0 - which is meaningless here, because any code edit reshuffles the RNG stream anyway. The relevant noise floor is seed-change-sized. So measure `sigma` with non-deterministic replicates, then run the loop deterministically.
 
@@ -215,7 +215,7 @@ Note that the numbers might look different. Extract the two components you need 
 grep -E "validationCorrMean:|validationBmcMean:" run.log
 ```
 
-Each line appears exactly once. Compute `Metric = 0.75 * validationCorrMean + 2.25 * validationBmcMean` from them. For the block above: `0.75 * 0.002942 + 2.25 * 0.000498 = 0.003327`. Record `Corr` and `BMC` as separate columns as well, so the composite can be recomputed if Numerai changes the payout multipliers.
+Each line appears exactly once. Compute `Metric = 3 * validationCorrMean + 15 * validationBmcMean` from them. For the block above: `3 * 0.002942 + 15 * 0.000498 = 0.016296`. Record `Corr` and `BMC` as separate columns as well, so the composite can be recomputed if Numerai changes the payout multipliers.
 
 ## Logging Results
 
@@ -225,11 +225,11 @@ The experiments table has a header row and 8 columns:
 
 | Date | Commit | Corr | BMC | Metric | Status | Description | Ideas |
 
-- Date: when the experiment's model finished training, ISO 8601 date-time in UTC (`YYYY-MM-DDTHH:MMZ`)
+- Date: when the experiment's model finished training, ISO 8601 date-time in UTC (`YYYY-MM-DDTHH:MM:SSZ`)
 - Commit: git commit hash (short, 7 chars) of the experiment commit
 - Corr: `validationCorrMean`, 6 decimals - use 0.000000 for crashes
 - BMC: `validationBmcMean`, 6 decimals - use 0.000000 for crashes
-- Metric: `0.75 * Corr + 2.25 * BMC`, 6 decimals - use 0.000000 for crashes
+- Metric: `3 * Corr + 15 * BMC`, 6 decimals - use 0.000000 for crashes
 - Status: baseline, keep, discard, or crash
 - Description: short text description of what this experiment tried, including a link (if based on idea found online), with the target audience of a software engineer with some ML engineering experience but not deep ML research background. Include the delta against the current best and how it compares to the keep threshold, and flag capacity/regularization keeps as stride-sensitive.
 - Ideas: short follow-up ideas this run suggested, if any (may be left empty)
@@ -238,10 +238,10 @@ Example:
 
 | Date | Commit | Corr | BMC | Metric | Status | Description | Ideas |
 | ---- | ------ | ---- | --- | ------ | ------ | ----------- | ----- |
-| 2026-10-05T09:12Z | a1b2c3d | 0.002942 | 0.000498 | 0.003327 | baseline | baseline run 1/3 | |
-| 2026-10-05T13:47Z | b2c3d4e | 0.003104 | 0.000611 | 0.003703 | keep | increase LR to 0.04 for FeedforwardNeuralNetworkRegressor (delta=0.000376 > 2 sigma) | try 0.06 next |
-| 2026-10-06T08:05Z | c3d4e5f | 0.002980 | 0.000505 | 0.003371 | discard | lowered the neutralization to 0.25 (delta=0.000044 < 2 sigma) | |
-| d4e5f6a | 0.000000 | 0.000000 | 0.000000 | crash | double FeedforwardNeuralNetworkRegressor model depth (OOM) | halve the batch size first |
+| 2026-10-05T09:12:37Z | a1b2c3d | 0.002942 | 0.000498 | 0.016296 | baseline | baseline run 1/3 | |
+| 2026-10-05T13:47:05Z | b2c3d4e | 0.003104 | 0.000611 | 0.018477 | keep | increase LR to 0.04 for FeedforwardNeuralNetworkRegressor (delta=0.002181 > 2 sigma) | try 0.06 next |
+| 2026-10-06T08:05:51Z | c3d4e5f | 0.002980 | 0.000505 | 0.016515 | discard | lowered the neutralization to 0.25 (delta=0.000219 < 2 sigma) | |
+| 2026-10-06T11:20:14Z | d4e5f6a | 0.000000 | 0.000000 | 0.000000 | crash | double FeedforwardNeuralNetworkRegressor model depth (OOM) | halve the batch size first |
 
 ## The Experiment Loop
 
@@ -253,7 +253,7 @@ LOOP FOREVER:
 2. Tune `against.py` with an experimental idea by directly hacking the code.
 3. `git commit`
 4. Run the experiment: `/app/venv/bin/python against.py --retrain --training-era-stride 12 > run.log 2>&1` (redirect everything - do NOT use tee or let output flood your context)
-5. Read out the results: `grep -E "validationCorrMean:|validationBmcMean:" run.log`, then compute `Metric = 0.75 * validationCorrMean + 2.25 * validationBmcMean`
+5. Read out the results: `grep -E "validationCorrMean:|validationBmcMean:" run.log`, then compute `Metric = 3 * validationCorrMean + 15 * validationBmcMean`
 6. If the grep output is empty, the run crashed. Run tail -n 50 run.log to read the Python stack trace and attempt a fix. If you can't get things to work after more than a few attempts, give up and treat this as a failure ("discard").
 7. Record the results in the README.md
 8. Compute `delta = Metric - current best Metric`. Keep the change if and only if `delta > 2 * sigma`; then the experiment commit stays and it becomes the new current best (you "advance" the branch)

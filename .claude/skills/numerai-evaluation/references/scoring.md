@@ -65,7 +65,8 @@ version: correlation 1.0 / identical values between `target` and one named targe
 ## Mechanics that decide when a change can show up
 
 - **Config changes take effect only at the next retrain** (cron runs inference only), i.e. from the
-  first round whose staking closes after the retrain — the `Date` of the Experiments Table row.
+  first round whose staking closes after the retrain — the `Date` of the Experiments Table row, or
+  the end of the training run in `workspace/logs/`.
 - **Shared-library (shrubbery) inference-path changes take effect immediately for all models**
   without any table row (cron pulls the latest image). They can also break unpickling of old models,
   which shows up as missed rounds. Family-wide swings without a table row may have this cause.

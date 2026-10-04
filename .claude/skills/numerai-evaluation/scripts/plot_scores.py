@@ -170,7 +170,7 @@ def main() -> None:
     lines = []
     for title, mask in sections:
         if mask.any():
-            lines += ['', title] + [f"  {row['id']}. {row['date']:%Y-%m-%dT%H:%MZ} [{row['scope']}] {textwrap.shorten(str(row['label']), 130)}"
+            lines += ['', title] + [f"  {row['id']}. {row['date']:%Y-%m-%dT%H:%M:%SZ} [{row['scope']}] {textwrap.shorten(str(row['label']), 130)}"
                                      for _, row in plotted[mask].iterrows()]
     key.text(0, 1, '\n'.join(lines[1:]), va='top', ha='left', family='monospace', fontsize=8.6, color=INK)
     figure.savefig(args.out_dir / 'performance_annotated.png', dpi=110, bbox_inches='tight')

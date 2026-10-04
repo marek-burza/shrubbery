@@ -117,7 +117,7 @@ def main() -> None:
         rows = scores[(scores['model'] == model) & (scores['metric'] == metric)]
         if len(rows):
             out.append(f"| {model} | {rows['round'].min()} | {rows['round'].max()} | {rows['round'].nunique()} | "
-                       f"{rows['date'].max():%Y-%m-%dT%H:%MZ} |")
+                       f"{rows['date'].max():%Y-%m-%dT%H:%M:%SZ} |")
 
     sigmas = {m: block_sigma(values[m], block_days) for m in family if m in values}
     sigma = float(np.nanmedian(list(sigmas.values())))
@@ -145,7 +145,7 @@ def main() -> None:
         fam = delta_test(family_mean, event['date'], args.window, sigma, block_days)
         ref = delta_test(ref_corr, event['date'], args.window, sigma_ref, block_days)
         regime_note = ' (regime moved too)' if abs(ref['z']) >= 2 else ''
-        out.append(f"| {event['id']} | {event['date']:%Y-%m-%dT%H:%MZ} | {event['label'][:70]} | {fmt(fam['before'])}→{fmt(fam['after'])} | "
+        out.append(f"| {event['id']} | {event['date']:%Y-%m-%dT%H:%M:%SZ} | {event['label'][:70]} | {fmt(fam['before'])}→{fmt(fam['after'])} | "
                    f"{fmt(fam['delta'])} | {fam['z']:+.1f} | {fmt(ref['delta'])} | {verdict(fam['z'])}{regime_note} |")
 
     out.append('\n## Model-specific events (difference-in-differences vs rest of family)\n')
@@ -155,7 +155,7 @@ def main() -> None:
         others = values[[m for m in family if m != model]].mean(axis=1)
         gap = values[model] - others
         test = delta_test(gap, event['date'], args.window, block_sigma(gap, block_days), block_days)
-        out.append(f"| {event['id']} | {event['date']:%Y-%m-%dT%H:%MZ} | {model} | {event['label'][:60]} | "
+        out.append(f"| {event['id']} | {event['date']:%Y-%m-%dT%H:%M:%SZ} | {model} | {event['label'][:60]} | "
                    f"{fmt(test['before'])}→{fmt(test['after'])} | {fmt(test['delta'])} | {test['z']:+.1f} | {verdict(test['z'])} |")
 
     if args.control and args.control in values:
@@ -165,7 +165,7 @@ def main() -> None:
                       if (scored >= d).sum() >= 10]
         start = max(candidates) if candidates else values.index.min()
         out.append(f'\n## Gap to control `{args.control}` since the latest family-wide change/retrain '
-                   f'with ≥10 scored rounds ({start:%Y-%m-%dT%H:%MZ})\n')
+                   f'with ≥10 scored rounds ({start:%Y-%m-%dT%H:%M:%SZ})\n')
         out.append('| model | mean gap | n | z | verdict |\n|---|---|---|---|---|')
         for model in family:
             if model == args.control:

@@ -1,6 +1,6 @@
 ---
 name: numerai-evaluation
-description: Evaluates how changes to the Numerai model code affected live tournament performance. Reconstructs the timeline of model changes from the README Experiments Table, pulls live scores with the `numerai-scores` tool, checks Numerai's current scoring announcements, attributes performance inflections to code changes while separating out market-regime effects and noise, produces performance plots annotated with the changes, and writes recommendations for upcoming experiments. Use when asked what worked or did not work, why performance changed, to plot model performance over time, or what to try next.
+description: Evaluates how changes to the Numerai model code affected live tournament performance. Reconstructs the timeline of model changes from the README Experiments Table and run logs, pulls live scores with the `numerai-scores` tool, checks Numerai's current scoring announcements, attributes performance inflections to code changes while separating out market-regime effects and noise, produces performance plots annotated with the changes, and writes recommendations for upcoming experiments. Use when asked what worked or did not work, why performance changed, to plot model performance over time, or what to try next.
 ---
 
 You are a quantitative researcher auditing the Numerai model family in this repo. The goal is an
@@ -14,9 +14,9 @@ version, noise levels and pitfalls from earlier evaluations.
 
 ## Ground rules
 
-- **The README Experiments Table is the only source of model changes.** Do not read git history
-  (of this repo or shrubbery), `gh`, or run logs. Other sources are limited to the `numerai-scores`
-  tool and Numerai's public docs, forum and blog.
+- **Model changes come from the README Experiments Table, plus the run logs in `workspace/logs/`
+  if present.** Do not read git history (of this repo or shrubbery) or use `gh`. Other sources are
+  limited to the `numerai-scores` tool and Numerai's public docs, forum and blog.
 - **Read-only** with respect to model code, configs, README and shrubbery. Write outputs only to
   `workspace/analysis/<YYYYmmdd>/` (git-ignored). The only file in the repo you may edit is
   `references/scoring.md`, to refresh facts that step 1 found outdated.
@@ -66,13 +66,24 @@ Before any analysis, confirm what Numerai currently pays for and scores against:
    `crash` rows never went live — use them only as context (what was tried and rejected offline).
 3. Scope each live row: the models named in its `Description`, else the whole family. If the scope
    or the go-live date is ambiguous, flag it as an assumption instead of guessing silently.
-4. Add external events from step 1: scoring-target and payout changes, and data-version changes
+4. If `workspace/logs/*.log` exist, use them to date and check retrains. Each run logs `Model Name:`,
+   `Notes:` (the experiment label of the config) and timestamped lines; a run containing
+   `Training model: model_<name>` is a retrain, finishing at its `Stored model:` line (or last line).
+   Timestamps inside the logs are UTC; log file names use the host's local time (they were 2 hours
+   ahead in 2026-10), so date runs by their log lines. Use logs to:
+   - add retrains missing from the table (scope = that model, label = its `Notes:`) and confirm or
+     correct table dates;
+   - find runs that failed or never submitted (no `Submitted tournament predictions` line, a
+     traceback) — they explain gaps in the scores;
+   - read `Ensemble with highest score:` lines, which show what a retrained ensemble actually chose.
+   When table and logs disagree, prefer the logs for timing and the table for intent, and say so.
+5. Add external events from step 1: scoring-target and payout changes, and data-version changes
    (the `target` alias changes at the next retrain on the new version).
-5. Write `events.csv` with columns `date,id,scope,label`, `date` as an ISO 8601 UTC date-time copied
-   from the table (external events: the announced cutover time, or the round's staking close). `scope` is `all` (family-wide change),
+6. Write `events.csv` with columns `date,id,scope,label`, `date` as an ISO 8601 UTC date-time from
+   the table or the logs (external events: the announced cutover time, or the round's staking close). `scope` is `all` (family-wide change),
    `target` (scoring/training target or data version), `retrain`, or a model name. Number
    family-wide events `1, 2, …`, target events `T1, T2, …`, model events with letters.
-6. Note gaps: live swings with no table row nearby stay **unexplained** (possible causes: regime,
+7. Note gaps: live swings with no table row or logged retrain nearby stay **unexplained** (possible causes: regime,
    shared-library changes, untracked retrains) — report them as such rather than inventing a cause.
 
 ### 3. Fetch live scores
@@ -112,7 +123,7 @@ Interpret with these rules:
   Scoring-target changes alter the measuring stick, not the model. A family-wide swing with no table
   row nearby may come from shared-library changes or regime — leave it unexplained.
 - **Confounding.** Changes made at the same time cannot be separated — say so.
-- **Data quality.** Missed rounds (gaps in the scores) are findings; note them
+- **Data quality.** Missed rounds (gaps in the scores, failed runs in the logs) are findings; note them
   where they distort a comparison.
 - Cross-check: did experiments kept on offline validation (Experiments Table) also help live?
 
