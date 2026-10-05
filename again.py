@@ -1895,7 +1895,7 @@ ESTIMATOR = NumeraiToolsNeutralization(
                         ),
                         # (
                         #     'rn',
-                        #     estimator=GridSearchCV(
+                        #     GridSearchCV(
                         #         estimator=Pipeline(
                         #             steps=[
                         #                 ('features', NumeraiFeaturesSelector()),
