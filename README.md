@@ -98,6 +98,12 @@ This project is experimental and evolves frequently - model variants get added/r
 
 This section is not standard project documentation - it is a living collection of user's ideas, experiments to try by the user (not the coding agent), and research links covering: model architectures, AutoML tools, metrics priorities, feature selection strategies, ensembling approaches, hyperparameter ranges, and neutralization techniques.
 
+Random ideas:
+
+- FractalNet?
+- Enrich ensemble but with `jasper_60` / `teager2b_60`
+- Bring back `RidgeCV(alphas=np.logspace(-4, 4, 20))` but without downsampling
+
 Feature Selection:
 
 - [successor to "BorutaShap"?](https://github.com/ThomasBury/arfs)
