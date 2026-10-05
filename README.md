@@ -103,6 +103,8 @@ Random ideas:
 - FractalNet?
 - Enrich ensemble but with `jasper_60` / `teager2b_60`
 - Bring back `RidgeCV(alphas=np.logspace(-4, 4, 20))` but without downsampling
+- [Numerai MCP](https://docs.numer.ai/numerai-tournament/api#numerai-mcp)
+- [GitHub: rnop/numerai-mcp-autoresearch](https://github.com/rnop/numerai-mcp-autoresearch)
 
 Feature Selection:
 
