@@ -28,9 +28,19 @@ Once you are done with this, kick off the experimentation.
 
 ## Experimentation
 
-Each experiment runs individually in sequence to give it full computational power of this machine and to avoid mutual interference when editing files - do not run experiments in parallel. The training script runs for a fixed time budget of no more than 2 hours. You launch it simply as: `/app/venv/bin/python against.py --retrain --training-era-stride 12`.
+Each experiment runs individually in sequence to give it full computational power of this machine and to avoid mutual interference when editing files - do not run experiments in parallel. The training script runs for a fixed time budget of no more than 2 hours. You launch it simply as: `/app/venv/bin/python against.py --retrain`.
 
-Stride caveat: `--training-era-stride 12` is an idea-screening budget, not full training. Capacity and regularization findings are the most stride-sensitive (more data favours bigger models and less regularization), so a keep of that kind may not transfer to full training. Keep the stride fixed for the whole session so all comparisons stay internally consistent.
+For experimentation wrap the object assigned to `ESTIMATOR` in `against.py` in the following code:
+
+```python
+ESTIMATOR=FitDownsamplerByEra(
+    era_stride=arguments.training_era_stride,
+    era_offset=0,
+    estimator=...
+)
+```
+
+It is an idea-screening budget, not full training. Capacity and regularization findings are the most stride-sensitive (more data favours bigger models and less regularization), so a keep of that kind may not transfer to full training. Keep the stride fixed for the whole session so all comparisons stay internally consistent.
 
 What you CAN do:
 
@@ -186,7 +196,7 @@ Layer-shape values must be tuples, not lists, so they stay hashable for the sear
 
 Two things make a search experiment reproducible in the table: which learner and which parameter slice was searched, and what the search picked. Put the winning values in the `Description` column (they are the actual change), and note in `Ideas` any parameter that landed on the edge of its list, since that is a signal to extend the list next time. A search that picks the values the learner already had is a legitimate `discard`: it says the current setting is at a local optimum for that slice.
 
-Capacity and regularization winners are exactly the stride-sensitive findings flagged above, so a search over `num_leaves`, `min_child_samples`, `max_depth` or layer sizes at `--training-era-stride 12` should be labelled as such in the table.
+Capacity and regularization winners are exactly the stride-sensitive findings flagged above, so a search over `num_leaves`, `min_child_samples`, `max_depth` or layer sizes at `era_stride=12` in `FitDownsamplerByEra` should be labelled as such in the table.
 
 ## Output Format
 
@@ -252,7 +262,7 @@ LOOP FOREVER:
 1. Look at the git state: the current branch/commit we're on
 2. Tune `against.py` with an experimental idea by directly hacking the code.
 3. `git commit`
-4. Run the experiment: `/app/venv/bin/python against.py --retrain --training-era-stride 12 > run.log 2>&1` (redirect everything - do NOT use tee or let output flood your context)
+4. Run the experiment: `/app/venv/bin/python against.py --retrain > run.log 2>&1` (redirect everything - do NOT use tee or let output flood your context)
 5. Read out the results: `grep -E "validationCorrMean:|validationBmcMean:" run.log`, then compute `Metric = 3 * validationCorrMean + 15 * validationBmcMean`
 6. If the grep output is empty, the run crashed. Run tail -n 50 run.log to read the Python stack trace and attempt a fix. If you can't get things to work after more than a few attempts, give up and treat this as a failure ("discard").
 7. Record the results in the README.md
