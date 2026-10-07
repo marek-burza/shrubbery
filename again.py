@@ -2134,18 +2134,3 @@ ESTIMATOR = NumeraiToolsNeutralization(
         ],
     ),
 )
-
-
-if __name__ == '__main__':
-    from shrubbery.main import NumeraiRunner, main_arguments
-
-    arguments = main_arguments()
-    NumeraiRunner(
-        notes='Sharpe',
-        numerai_model_id=os.environ['NUMERAI_MODEL'],
-        version='latest',
-        feature_set_name='small',
-        retrain=arguments.retrain,
-        deterministic=False,
-        estimator=ESTIMATOR,
-    ).run()
