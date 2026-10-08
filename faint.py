@@ -124,6 +124,8 @@ class NumeraiTargetSelector(RegressorMixin, MetaEstimatorMixin, BaseEstimator):
         self, x: np.ndarray, y: np.ndarray, **kwargs: dict[str, Any]
     ) -> 'NumeraiTargetSelector':
         target = self.target
+        if target >= y.shape[1]:
+            target = COLUMN_INDEX_TARGET
         self.estimator.fit(x, y[:, [target]].ravel())
         self.fitted_ = True
         return self
