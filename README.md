@@ -116,6 +116,7 @@ Feature Selection:
 
 Later:
 
+- Replace the ensemble members' `.clip(0.0, 1.0)` with a per-era rank and make `mix_by_sum_and_rank` rank per era in all four numerai model scripts (both clip sites together, since fit drives member selection and predict drives inference), because clipping flattened 58.6% of a wide-scaled member onto the endpoints and skewed the mix (0.878/0.942 versus 0.948/0.948 when ranked first); keep mix_by_sum_and_rank's rank, since rank is non-linear and neutralize is linear in the predictions, and keep the neutralizer's final per-era rank, now the only thing guaranteeing [0, 1].
 - Concatenated training and validation sets before CV?
 - If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
 - MCP?
