@@ -1448,7 +1448,16 @@ class CombinatorialEnsembler(
             self.estimator_names_best_ = best
         if self.refit:
             self._refit_best(x, y)
+        self._drop_unselected()
         return self
+
+    def _drop_unselected(self) -> None:
+        self.estimators = [
+            (name, estimator)
+            for name, estimator in self.estimators
+            if name in self.estimator_names_best_
+        ]
+        gc.collect()
 
     def _refit_best(self, x: np.ndarray, y: np.ndarray) -> None:
         for name, estimator in self.estimators:

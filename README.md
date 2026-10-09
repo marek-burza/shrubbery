@@ -41,7 +41,7 @@ There is no test suite or linting configured in this repository. Linting lives o
 Every model script follows the same pattern - a `NumeraiRunner` wrapping a `scikit-learn` `Pipeline` model with two stages:
 
 1. **Embedding stage** (`GenericEmbedder`): Augments features by concatenating outputs from one or more embedding techniques (GAN, Autoencoder, UMAP, etc.)
-2. **Ensemble stage** (`CombinatorialEnsembler`): Trains base learners independently, then combines them via `SUM_AND_RANK` (sum predictions, then percentile-rank) or `PRODUCT_AND_ROOT`.
+2. **Ensemble stage** (`CombinatorialEnsembler`): Trains base learners independently, then combines them via `SUM_AND_RANK` (sum predictions, then percentile-rank) or `PRODUCT_AND_ROOT`. After selection, members not in `estimator_names_best_` are dropped from `estimators`, so the pickled model holds only the selected members.
 
 The `Pipeline` model is wrapped in `NumeraiToolsNeutralization` (direct feature exposure neutralization wrapper).
 
