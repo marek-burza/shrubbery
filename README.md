@@ -1,16 +1,12 @@
-# Numerai Models
+# Legion
 
-This file provides guidance to user and coding agent when working with code in this repository.
+Nothing to see here, move along.
 
 ## Project Overview
 
 This repository contains model configuration scripts for the [Numerai](https://numer.ai/) tournament - a hedge fund that crowdsources stock market predictions from data scientists using anonymized financial data (the user can then stake on the predictions similarly to how it is done for [CrunchDAO](https://crunchdao.com/)). Each Python file in the root directory defines a distinct model variant that is submitted to the tournament weekly.
 
 The models are built on the [`shrubbery`](https://github.com/marek-burza/shrubbery), which provides the ML pipeline infrastructure: data ingestion, training, ensemble combination, neutralization, and tournament submission. See `shrubbery`'s own README.md for its internals.
-
-## Running Models
-
-All models also run automatically via cron (see `tournament.cron`) Tuesday-Saturday at 15:30 UTC. The cron job runs every `*.py` file in the repo.
 
 ## Architecture
 
