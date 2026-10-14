@@ -10,29 +10,7 @@ The models are built on the [`shrubbery`](https://github.com/marek-burza/shrubbe
 
 ## Running Models
 
-Models are executed by the user in a Docker container via shrubbery's `run.py`:
-
-```bash
-# Run model inference
-run.py -- again.py
-
-# Run model training
-run.py -- again.py --retrain
-```
-
-Models are executed by the coding agent already inside the Docker container directly via `uv`:
-
-```bash
-# Run model inference
-uv run python again.py
-
-# Run model training
-uv run python again.py --retrain
-```
-
 All models also run automatically via cron (see `tournament.cron`) Tuesday-Saturday at 15:30 UTC. The cron job runs every `*.py` file in the repo.
-
-There is no test suite or linting configured in this repository. Linting lives only in `shrubbery`.
 
 ## Architecture
 
@@ -119,14 +97,7 @@ Later:
 - Replace the ensemble members' `.clip(0.0, 1.0)` with a per-era rank and make `mix_by_sum_and_rank` rank per era in all four numerai model scripts (both clip sites together, since fit drives member selection and predict drives inference), because clipping flattened 58.6% of a wide-scaled member onto the endpoints and skewed the mix (0.878/0.942 versus 0.948/0.948 when ranked first); keep mix_by_sum_and_rank's rank, since rank is non-linear and neutralize is linear in the predictions, and keep the neutralizer's final per-era rank, now the only thing guaranteeing [0, 1].
 - Concatenated training and validation sets before CV?
 - If era-aware cross-validation splitter & scorer cause issues then dropping eras can be an alternative (era embargo larger than 4 weeks / 20 days makes sense only if you use target which operates on 12 weeks / 60 days)
-- MCP?
 - Better NN architectures: TabM, TabNet, FT-Transformer (see `pytorch-tabular` for the latter two); Findings in [Why do tree-based models still outperform deep learning on tabular data? (Grinsztajn 2022)](https://arxiv.org/pdf/2207.08815) would suggest: 1. using FT-Transformer, 2. embeddings are more important to NN-based models, 3. putting feature selection in front of NNs could help (it is also what TabM does - it encourages selective feature use and ensembles subnetworks); Of these FT-Transformer is most suitable for distillation & transfer/continuous learning (though for the latter application TabNet might be more robust to regime shifts)
-
-## Log commands (only for the user, not coding agent)
-
-```shell
-less $(find workspace/logs/ -name '*log' | sort | fzf --tac --preview 'head -n 3 {}; echo ...; tail -n 15 {}')
-```
 
 ## Claude Code with both repos
 
