@@ -15,7 +15,3 @@ Feature Selection:
 - May be relevant for the models which do not have feature selection built in (i.e. neural networks)
 - Applied only on the additional features (rather than all) from medium or fncv3_features
 - take x% features that are most correlated to the target variable and for rest use dimensionality reduction techniques to integrate almost all features into your model
-
-Later:
-
-- Concatenated training and validation sets before CV?
