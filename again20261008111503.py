@@ -1404,9 +1404,7 @@ class CombinatorialEnsembler(
         for name, estimator in self.estimators:
             # Now do a full train
             logger.info(f'Training ensemble model: {name}')
-            logger.info(
-                f'Ensemble model config: {model_to_string(estimator)}'
-            )
+            logger.info(f'Ensemble model config: {model_to_string(estimator)}')
             estimator = estimator.fit(x_training, y_training)
             # Garbage collection gets rid of unused data and frees up memory
             gc.collect()
@@ -1415,9 +1413,7 @@ class CombinatorialEnsembler(
         validation_stats: list[dict[str, float]] = []
         for name, estimator in self.estimators:
             logger.info(f'Predicting ensemble model: {name}')
-            logger.info(
-                f'Ensemble model config: {model_to_string(estimator)}'
-            )
+            logger.info(f'Ensemble model config: {model_to_string(estimator)}')
             y_predictions = estimator.predict(x_holdout).clip(0.0, 1.0)
             predictions[name] = y_predictions
             validation_metrics(
@@ -1462,9 +1458,7 @@ class CombinatorialEnsembler(
     def _refit_best(self, x: np.ndarray, y: np.ndarray) -> None:
         for name, estimator in self.estimators:
             if name in self.estimator_names_best_:
-                logger.info(
-                    f'Refitting ensemble model on all data: {name}'
-                )
+                logger.info(f'Refitting ensemble model on all data: {name}')
                 estimator = estimator.fit(x, y)
                 gc.collect()
 
@@ -1575,8 +1569,12 @@ ESTIMATOR = NumeraiToolsNeutralization(
                                 ),
                                 (
                                     'quantile',
-                                    QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
-                                )
+                                    QuantileTransformer(
+                                        n_quantiles=1000,
+                                        output_distribution='uniform',
+                                        random_state=RANDOM_SEED,
+                                    ),
+                                ),
                             ],
                         ),
                     ],
@@ -1595,12 +1593,18 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             GridSearchCV(
                                 estimator=Pipeline(
                                     steps=[
-                                        ('features', NumeraiFeaturesSelector()),
+                                        (
+                                            'features',
+                                            NumeraiFeaturesSelector(),
+                                        ),
                                         (
                                             'target',
                                             NumeraiTargetSelector(
                                                 estimator=MLPRegressor(
-                                                    hidden_layer_sizes=(128, 64),
+                                                    hidden_layer_sizes=(
+                                                        128,
+                                                        64,
+                                                    ),
                                                     activation='tanh',
                                                     alpha=1e-3,
                                                     learning_rate_init=1e-3,
@@ -1620,8 +1624,16 @@ ESTIMATOR = NumeraiToolsNeutralization(
                                 cv=SPLITTER,
                                 scoring=SCORER,
                                 param_grid={
-                                    'target__estimator__hidden_layer_sizes': [(64,), (128, 64), (256, 128)],
-                                    'target__estimator__alpha': [1e-3, 3e-3, 1e-2],
+                                    'target__estimator__hidden_layer_sizes': [
+                                        (64,),
+                                        (128, 64),
+                                        (256, 128),
+                                    ],
+                                    'target__estimator__alpha': [
+                                        1e-3,
+                                        3e-3,
+                                        1e-2,
+                                    ],
                                 },
                                 verbose=10,
                             ),
@@ -1658,7 +1670,10 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             GridSearchCV(
                                 estimator=Pipeline(
                                     steps=[
-                                        ('features', NumeraiFeaturesSelector()),
+                                        (
+                                            'features',
+                                            NumeraiFeaturesSelector(),
+                                        ),
                                         (
                                             'target',
                                             NumeraiTargetSelector(
@@ -1684,8 +1699,16 @@ ESTIMATOR = NumeraiToolsNeutralization(
                                 cv=SPLITTER,
                                 scoring=SCORER,
                                 param_grid={
-                                    'target__estimator__depth': [3, 4, 5],  # embeddings can make deeper trees unstable; start shallow
-                                    'target__estimator__bagging_temperature': [1, 3, 10],  # very important when target is noisy; 0 = deterministic baseline, 1–3 = stochastic improves regularization (for Numerai this often improves validation stability)
+                                    'target__estimator__depth': [
+                                        3,
+                                        4,
+                                        5,
+                                    ],  # embeddings can make deeper trees unstable; start shallow
+                                    'target__estimator__bagging_temperature': [
+                                        1,
+                                        3,
+                                        10,
+                                    ],  # very important when target is noisy; 0 = deterministic baseline, 1–3 = stochastic improves regularization (for Numerai this often improves validation stability)
                                 },
                                 verbose=10,
                             ),
@@ -1724,7 +1747,10 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             GridSearchCV(
                                 estimator=Pipeline(
                                     steps=[
-                                        ('features', NumeraiFeaturesSelector()),
+                                        (
+                                            'features',
+                                            NumeraiFeaturesSelector(),
+                                        ),
                                         (
                                             'target',
                                             NumeraiTargetSelector(
@@ -1749,7 +1775,11 @@ ESTIMATOR = NumeraiToolsNeutralization(
                                 cv=SPLITTER,
                                 scoring=SCORER,
                                 param_grid={
-                                    'target__estimator__num_leaves': [15, 31, 63],  # capacity knob under max_depth=10; smaller trees often generalize better on noisy targets
+                                    'target__estimator__num_leaves': [
+                                        15,
+                                        31,
+                                        63,
+                                    ],  # capacity knob under max_depth=10; smaller trees often generalize better on noisy targets
                                 },
                                 verbose=10,
                             ),
@@ -1783,7 +1813,10 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             GridSearchCV(
                                 estimator=Pipeline(
                                     steps=[
-                                        ('features', NumeraiFeaturesSelector()),
+                                        (
+                                            'features',
+                                            NumeraiFeaturesSelector(),
+                                        ),
                                         (
                                             'target',
                                             NumeraiTargetSelector(
@@ -1814,7 +1847,11 @@ ESTIMATOR = NumeraiToolsNeutralization(
                                 cv=SPLITTER,
                                 scoring=SCORER,
                                 param_grid={
-                                    'target__estimator__max_depth': [4, 5, 6],  # the actual capacity knob under the default grow_policy='depthwise'
+                                    'target__estimator__max_depth': [
+                                        4,
+                                        5,
+                                        6,
+                                    ],  # the actual capacity knob under the default grow_policy='depthwise'
                                 },
                                 verbose=10,
                             ),
@@ -1855,7 +1892,10 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             GridSearchCV(
                                 estimator=Pipeline(
                                     steps=[
-                                        ('features', NumeraiFeaturesSelector()),
+                                        (
+                                            'features',
+                                            NumeraiFeaturesSelector(),
+                                        ),
                                         (
                                             'target',
                                             NumeraiTargetSelector(
@@ -1877,8 +1917,16 @@ ESTIMATOR = NumeraiToolsNeutralization(
                                 cv=SPLITTER,
                                 scoring=SCORER,
                                 param_grid={
-                                    'target__estimator__min_samples_leaf': [100, 200, 400],
-                                    'target__estimator__max_features': [1, 2, 4],
+                                    'target__estimator__min_samples_leaf': [
+                                        100,
+                                        200,
+                                        400,
+                                    ],
+                                    'target__estimator__max_features': [
+                                        1,
+                                        2,
+                                        4,
+                                    ],
                                 },
                                 verbose=10,
                             ),
@@ -1910,7 +1958,10 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             GridSearchCV(
                                 estimator=Pipeline(
                                     steps=[
-                                        ('features', NumeraiFeaturesSelector()),
+                                        (
+                                            'features',
+                                            NumeraiFeaturesSelector(),
+                                        ),
                                         (
                                             'target',
                                             NumeraiTargetSelector(
@@ -1939,8 +1990,16 @@ ESTIMATOR = NumeraiToolsNeutralization(
                                 cv=SPLITTER,
                                 scoring=SCORER,
                                 param_grid={
-                                    'target__estimator__hidden_dim': [32, 64, 128],
-                                    'target__estimator__dropout_rate': [0.2, 0.3, 0.4],
+                                    'target__estimator__hidden_dim': [
+                                        32,
+                                        64,
+                                        128,
+                                    ],
+                                    'target__estimator__dropout_rate': [
+                                        0.2,
+                                        0.3,
+                                        0.4,
+                                    ],
                                 },
                                 verbose=10,
                             ),
@@ -1982,7 +2041,10 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             GridSearchCV(
                                 estimator=Pipeline(
                                     steps=[
-                                        ('features', NumeraiFeaturesSelector()),
+                                        (
+                                            'features',
+                                            NumeraiFeaturesSelector(),
+                                        ),
                                         (
                                             'target',
                                             NumeraiTargetSelector(
@@ -2009,8 +2071,16 @@ ESTIMATOR = NumeraiToolsNeutralization(
                                 cv=SPLITTER,
                                 scoring=SCORER,
                                 param_grid={
-                                    'target__estimator__layer_units': [(16, 8), (32, 16), (64, 32)],  # tuples keep the value hashable for the search cache
-                                    'target__estimator__regularization_scale': [1e-3, 1e-2, 1e-1],  # the explicit L2 in mse_with_weight_regularization matters more here than the learning rate
+                                    'target__estimator__layer_units': [
+                                        (16, 8),
+                                        (32, 16),
+                                        (64, 32),
+                                    ],  # tuples keep the value hashable for the search cache
+                                    'target__estimator__regularization_scale': [
+                                        1e-3,
+                                        1e-2,
+                                        1e-1,
+                                    ],  # the explicit L2 in mse_with_weight_regularization matters more here than the learning rate
                                 },
                                 verbose=10,
                             ),
@@ -2050,7 +2120,10 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             GridSearchCV(
                                 estimator=Pipeline(
                                     steps=[
-                                        ('features', NumeraiFeaturesSelector()),
+                                        (
+                                            'features',
+                                            NumeraiFeaturesSelector(),
+                                        ),
                                         (
                                             'target',
                                             NumeraiTargetSelector(
@@ -2064,13 +2137,20 @@ ESTIMATOR = NumeraiToolsNeutralization(
                                                     # 60-day target.
                                                     epochs=15,
                                                     dropout_rate=0.3,
-                                                    units=[50, 50, 50, 50, 50, 50],
+                                                    units=[
+                                                        50,
+                                                        50,
+                                                        50,
+                                                        50,
+                                                        50,
+                                                        50,
+                                                    ],
                                                     # optimizer_type='sgd',
                                                     # optimizer_type='adagrad',
                                                     # optimizer_l1_regularization_strength=0.001,
                                                     # optimizer_l2_regularization_strength=0.001,
                                                     # learning_rate=0.1,
-                                                    optimizer_type='adam',
+                                                    optimizer_type=OptimizerType.ADAM,
                                                     optimizer_l1_regularization_strength=0.0,  # Not implemented
                                                     optimizer_l2_regularization_strength=0.0,  # Not implemented
                                                     learning_rate=0.001,
@@ -2093,8 +2173,16 @@ ESTIMATOR = NumeraiToolsNeutralization(
                                 cv=SPLITTER,
                                 scoring=SCORER,
                                 param_grid={
-                                    'target__estimator__units': [(50, 50, 50, 50), (50, 50, 50, 50, 50, 50), (50, 50, 50, 50, 50, 50, 50, 50)],  # depth of the deep path; tuples keep the value hashable for the search cache
-                                    'target__estimator__dropout_rate': [0.3, 0.4, 0.5],  # the only regularization on the deep path, since both L1/L2 strengths are unimplemented
+                                    'target__estimator__units': [
+                                        (50, 50, 50, 50),
+                                        (50, 50, 50, 50, 50, 50),
+                                        (50, 50, 50, 50, 50, 50, 50, 50),
+                                    ],  # depth of the deep path; tuples keep the value hashable for the search cache
+                                    'target__estimator__dropout_rate': [
+                                        0.3,
+                                        0.4,
+                                        0.5,
+                                    ],  # the only regularization on the deep path, since both L1/L2 strengths are unimplemented
                                 },
                                 verbose=10,
                             ),
@@ -2119,7 +2207,7 @@ ESTIMATOR = NumeraiToolsNeutralization(
                         #                         epochs=15,
                         #                         dropout_rate=0.3,
                         #                         units=[50, 50, 50, 50, 50, 50],
-                        #                         optimizer_type='adam',
+                        #                         optimizer_type=OptimizerType.ADAM,
                         #                         optimizer_l1_regularization_strength=0.0,
                         #                         optimizer_l2_regularization_strength=0.0,
                         #                         learning_rate=0.001,

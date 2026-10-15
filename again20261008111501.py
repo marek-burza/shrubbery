@@ -1404,9 +1404,7 @@ class CombinatorialEnsembler(
         for name, estimator in self.estimators:
             # Now do a full train
             logger.info(f'Training ensemble model: {name}')
-            logger.info(
-                f'Ensemble model config: {model_to_string(estimator)}'
-            )
+            logger.info(f'Ensemble model config: {model_to_string(estimator)}')
             estimator = estimator.fit(x_training, y_training)
             # Garbage collection gets rid of unused data and frees up memory
             gc.collect()
@@ -1415,9 +1413,7 @@ class CombinatorialEnsembler(
         validation_stats: list[dict[str, float]] = []
         for name, estimator in self.estimators:
             logger.info(f'Predicting ensemble model: {name}')
-            logger.info(
-                f'Ensemble model config: {model_to_string(estimator)}'
-            )
+            logger.info(f'Ensemble model config: {model_to_string(estimator)}')
             y_predictions = estimator.predict(x_holdout).clip(0.0, 1.0)
             predictions[name] = y_predictions
             validation_metrics(
@@ -1462,9 +1458,7 @@ class CombinatorialEnsembler(
     def _refit_best(self, x: np.ndarray, y: np.ndarray) -> None:
         for name, estimator in self.estimators:
             if name in self.estimator_names_best_:
-                logger.info(
-                    f'Refitting ensemble model on all data: {name}'
-                )
+                logger.info(f'Refitting ensemble model on all data: {name}')
                 estimator = estimator.fit(x, y)
                 gc.collect()
 
@@ -1575,8 +1569,12 @@ ESTIMATOR = NumeraiToolsNeutralization(
                                 ),
                                 (
                                     'quantile',
-                                    QuantileTransformer(n_quantiles=1000, output_distribution='uniform', random_state=RANDOM_SEED),
-                                )
+                                    QuantileTransformer(
+                                        n_quantiles=1000,
+                                        output_distribution='uniform',
+                                        random_state=RANDOM_SEED,
+                                    ),
+                                ),
                             ],
                         ),
                     ],
@@ -2069,7 +2067,7 @@ ESTIMATOR = NumeraiToolsNeutralization(
                         #                             # optimizer_l1_regularization_strength=0.001,
                         #                             # optimizer_l2_regularization_strength=0.001,
                         #                             # learning_rate=0.1,
-                        #                             optimizer_type='adam',
+                        #                             optimizer_type=OptimizerType.ADAM,
                         #                             optimizer_l1_regularization_strength=0.0,  # Not implemented
                         #                             optimizer_l2_regularization_strength=0.0,  # Not implemented
                         #                             learning_rate=0.001,
@@ -2118,7 +2116,7 @@ ESTIMATOR = NumeraiToolsNeutralization(
                                                 epochs=15,
                                                 dropout_rate=0.1,
                                                 units=[50, 50, 50, 50, 50, 50],
-                                                optimizer_type='adam',
+                                                optimizer_type=OptimizerType.ADAM,
                                                 optimizer_l1_regularization_strength=0.0,
                                                 optimizer_l2_regularization_strength=0.0,
                                                 learning_rate=0.001,
