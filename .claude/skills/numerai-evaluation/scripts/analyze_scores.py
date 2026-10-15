@@ -77,7 +77,7 @@ def verdict(z: float) -> str:
 
 def read_events(path: str) -> pd.DataFrame:
     events = pd.read_csv(path)
-    # ISO 8601 UTC date-times (README Experiments Table format), compared with round staking close
+    # ISO 8601 UTC date-times (experiments log note timestamps), compared with round staking close
     events['date'] = pd.to_datetime(events['date'], utc=True, format='ISO8601').dt.tz_convert(None)
     return events.sort_values('date')
 

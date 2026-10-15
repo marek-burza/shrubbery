@@ -1,6 +1,6 @@
 ---
 name: numerai-evaluation
-description: Evaluates how changes to the Numerai model code affected live tournament performance. Reconstructs the timeline of model changes from the README Experiments Table and run logs, pulls live scores with the `numerai-scores` tool, checks Numerai's current scoring announcements, attributes performance inflections to code changes while separating out market-regime effects and noise, produces performance plots annotated with the changes, and writes recommendations for upcoming experiments. Use when asked what worked or did not work, why performance changed, to plot model performance over time, or what to try next.
+description: Evaluates how changes to the Numerai model code affected live tournament performance. Reconstructs the timeline of model changes from the `model` notes of the experiments log (`shrubbery-notes`) and run logs, pulls live scores with the `numerai-scores` tool, checks Numerai's current scoring announcements, attributes performance inflections to code changes while separating out market-regime effects and noise, produces performance plots annotated with the changes, and writes recommendations for upcoming experiments. Use when asked what worked or did not work, why performance changed, to plot model performance over time, or what to try next.
 ---
 
 You are a quantitative researcher auditing the Numerai model family in this repo. The goal is an
@@ -14,8 +14,8 @@ version, noise levels and pitfalls from earlier evaluations.
 
 ## Ground rules
 
-- **Model changes come from the README Experiments Table, plus the run logs in `workspace/logs/`
-  if present.** Do not read git history (of this repo or shrubbery) or use `gh`. Other sources are
+- **Model changes come from the `model` notes in `data/numerai.data` (their format is defined in the
+  Experiments Log and Logging Results sections of the `numerai-autoresearch` skill), plus the run logs in `workspace/logs/` if present.** Do not read git history (of this repo or shrubbery) or use `gh`. Other sources are
   limited to the `numerai-scores` tool and Numerai's public docs, forum and blog.
 - **Read-only** with respect to model code, configs, README and shrubbery. Write outputs only to
   `workspace/analysis/<YYYYmmdd>/` (git-ignored). The only file in the repo you may edit is
@@ -30,6 +30,10 @@ Locate shrubbery: `SHRUBBERY_DIR` if set, else `../shrubbery` next to this repo,
 - Scores: `numerai-scores` on `PATH` (Docker image), else
   `set -a; . "$SHRUBBERY_DIR/.env"; set +a; uv run --project "$SHRUBBERY_DIR" numerai-scores ...`.
   Read `numerai-scores --help` once — it documents fields, metrics and caveats.
+- Experiments log: `/app/venv/bin/shrubbery-notes --store data/numerai.data list model` in the
+  container, else `uv run --project "$SHRUBBERY_DIR" shrubbery-notes --store data/numerai.data list model`,
+  from this repo's root with its `.env` loaded (`SHRUBBERY_KEY`). `show TIMESTAMP` prints a model's
+  script. Never print the key.
 - Python for the scripts in `scripts/`: `/app/venv/bin/python` in the container, else
   `uv run --project "$SHRUBBERY_DIR" python`.
 
@@ -57,33 +61,40 @@ Before any analysis, confirm what Numerai currently pays for and scores against:
 
 ### 2. Reconstruct the change timeline
 
-1. Parse the README **Experiments Table** (`Date | Commit | Corr | BMC | Metric | Status |
-   Description | Ideas`). Each row is a trained model: `Date` is when it was trained (for a
-   production retrain, when the change went live), `Description` says what changed, `Status`
-   (baseline / keep / discard / crash) whether it was kept, and `Corr` / `BMC` / `Metric` are its
-   offline validation diagnostics.
-2. Rows that can explain live performance are production retrains and `keep` rows. `discard` and
-   `crash` rows never went live — use them only as context (what was tried and rejected offline).
-3. Scope each live row: the models named in its `Description`, else the whole family. If the scope
-   or the go-live date is ambiguous, flag it as an assumption instead of guessing silently.
+1. Parse `list model`. Each line is `TIMESTAMP model <status> corr=… bmc=… metric=… sigma=… delta=…
+   parent=… | <description>`, one trained model per note: `TIMESTAMP` is when the experiment
+   started, the description says what changed, `status` (baseline / keep / discard / crash)
+   whether it was kept, and
+   `corr` / `bmc` / `metric` are its offline validation diagnostics (`-` where not applicable).
+   `parent` links to the model it was copied from; `show TIMESTAMP` gives the full script when
+   the description is not enough.
+2. A Numerai model named `${NUMERAI_MODEL_PREFIX}<YYYYmmddHHMMSS>` is the full-training deployment
+   of the note at that timestamp (normally a `keep`); follow its `parent=` chain back to see the
+   changes that led to it. Such models are trained once and never retrained, so each one is its own
+   change event, scoped to that model, going live from the first round whose staking closes after
+   its training finished. Notes without a Numerai model of that name never went live: use them only
+   as context (what was tried and rejected offline).
+3. Models with no note at their timestamp predate the experiments log: date and label their changes
+   from the run logs only. If a scope or go-live date is ambiguous, flag it as an assumption instead
+   of guessing silently.
 4. If `workspace/logs/*.log` exist, use them to date and check retrains. Each run logs `Model Name:`,
    `Notes:` (the experiment label of the config) and timestamped lines; a run containing
    `Training model: model_<name>` is a retrain, finishing at its `Stored model:` line (or last line).
    Timestamps inside the logs are UTC; log file names use the host's local time (they were 2 hours
    ahead in 2026-10), so date runs by their log lines. Use logs to:
-   - add retrains missing from the table (scope = that model, label = its `Notes:`) and confirm or
-     correct table dates;
+   - add retrains missing from the notes (scope = that model, label = its `Notes:`) and confirm or
+     correct note dates;
    - find runs that failed or never submitted (no `Submitted tournament predictions` line, a
      traceback) — they explain gaps in the scores;
    - read `Ensemble with highest score:` lines, which show what a retrained ensemble actually chose.
-   When table and logs disagree, prefer the logs for timing and the table for intent, and say so.
+   When notes and logs disagree, prefer the logs for timing and the notes for intent, and say so.
 5. Add external events from step 1: scoring-target and payout changes, and data-version changes
    (the `target` alias changes at the next retrain on the new version).
 6. Write `events.csv` with columns `date,id,scope,label`, `date` as an ISO 8601 UTC date-time from
-   the table or the logs (external events: the announced cutover time, or the round's staking close). `scope` is `all` (family-wide change),
+   the notes or the logs (external events: the announced cutover time, or the round's staking close). `scope` is `all` (family-wide change),
    `target` (scoring/training target or data version), `retrain`, or a model name. Number
    family-wide events `1, 2, …`, target events `T1, T2, …`, model events with letters.
-7. Note gaps: live swings with no table row or logged retrain nearby stay **unexplained** (possible causes: regime,
+7. Note gaps: live swings with no new model or logged retrain nearby stay **unexplained** (possible causes: regime,
    shared-library changes, untracked retrains) — report them as such rather than inventing a cause.
 
 ### 3. Fetch live scores
@@ -119,13 +130,13 @@ Interpret with these rules:
   against the reference and its own past — weaker evidence.
 - **Natural controls.** Retrains with effectively unchanged configs, a frozen control model, or a
   model reverted to old code are the strongest evidence available; look for them.
-- **Mechanics.** A change acts from the first round whose staking closes after the row's `Date`.
-  Scoring-target changes alter the measuring stick, not the model. A family-wide swing with no table
-  row nearby may come from shared-library changes or regime — leave it unexplained.
+- **Mechanics.** A change acts from the first round whose staking closes after the model finished training.
+  Scoring-target changes alter the measuring stick, not the model. A family-wide swing with no new
+  model nearby may come from shared-library changes or regime: leave it unexplained.
 - **Confounding.** Changes made at the same time cannot be separated — say so.
 - **Data quality.** Missed rounds (gaps in the scores, failed runs in the logs) are findings; note them
   where they distort a comparison.
-- Cross-check: did experiments kept on offline validation (Experiments Table) also help live?
+- Cross-check: did experiments kept on offline validation (`keep` notes) also help live?
 
 ### 5. Plot
 

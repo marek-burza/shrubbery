@@ -73,8 +73,7 @@ Known places (verify, the list drifts):
   definitions and the payout history in the `numerai-scores` help text (`numerai/scores.py`);
   target constants in `constants.py`.
 - this repo: model configs (`*.py` in the root — feature set, targets by name or index, metrics used
-  for CV and ensembling); `README.md` (= `CLAUDE.md`/`AGENTS.md`), including the Experiments Table
-  metric formula; every skill under `.claude/skills/` with its references and scripts (e.g. the
+  for CV and ensembling); `README.md` (= `CLAUDE.md`/`AGENTS.md`); every skill under `.claude/skills/` with its references and scripts (e.g. the
   deployment objective in `numerai-autoresearch`, `numerai-evaluation/references/scoring.md`, metric
   horizons and reference model names in its scripts).
 
@@ -82,8 +81,8 @@ Known places (verify, the list drifts):
 
 - Training time of each model = modification time of its file in `workspace/models/`. If the script
   warns that all files were written within minutes, the times reflect a bulk rewrite (e.g. a
-  serialization change), not training — then use the latest training row for that model in the
-  README Experiments Table, or ask the user.
+  serialization change), not training; then use the end of its training run in `workspace/logs/`
+  (`Stored model:` line), or ask the user.
 - For each model, list the Numerai changes that happened **after** it was trained and matter for it:
   a new data version (the model still uses old features and the old `target` alias), a new main or
   payout target, a new payout horizon. A model trained before such a change needs a retrain to
@@ -108,7 +107,7 @@ Write the report:
 4. Divergences by class, each with `file:line`, what it says, what is true now, and the recommended
    change. Note when a change needs a retrain, a Docker image rebuild (shrubbery dependency or code
    changes), or a re-baseline of the `numerai-autoresearch` noise floor (a changed experiment metric makes
-   old table rows incomparable).
+   old `model` notes incomparable).
 5. Channels not checked, questions for the user.
 
 If you found a change through a channel not described in `references/channels.md`, recommend

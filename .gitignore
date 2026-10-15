@@ -15,3 +15,5 @@ tea_debug.log
 wandb
 workspace
 wheels
+against.py
+data
