@@ -1661,7 +1661,7 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             ),
                         ),
                         (
-                            'mp_jasper_60',
+                            'mpj',
                             Pipeline(
                                 steps=[
                                     ('features', NumeraiFeaturesSelector()),
@@ -1754,7 +1754,7 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             ),
                         ),
                         (
-                            'cb_jasper_60',
+                            'cbj',
                             Pipeline(
                                 steps=[
                                     ('features', NumeraiFeaturesSelector()),
@@ -1841,7 +1841,7 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             ),
                         ),
                         (
-                            'lb_jasper_60',
+                            'lbj',
                             Pipeline(
                                 steps=[
                                     ('features', NumeraiFeaturesSelector()),
@@ -1936,7 +1936,7 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             ),
                         ),
                         (
-                            'xb_jasper_60',
+                            'xbj',
                             Pipeline(
                                 steps=[
                                     ('features', NumeraiFeaturesSelector()),
@@ -2022,7 +2022,7 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             ),
                         ),
                         (
-                            'rf_jasper_60',
+                            'rfj',
                             Pipeline(
                                 steps=[
                                     ('features', NumeraiFeaturesSelector()),
@@ -2116,7 +2116,7 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             ),
                         ),
                         (
-                            'rn_jasper_60',
+                            'rnj',
                             Pipeline(
                                 steps=[
                                     ('features', NumeraiFeaturesSelector()),
@@ -2216,7 +2216,7 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             ),
                         ),
                         (
-                            'nn_jasper_60',
+                            'nnj',
                             Pipeline(
                                 steps=[
                                     ('features', NumeraiFeaturesSelector()),
@@ -2341,7 +2341,7 @@ ESTIMATOR = NumeraiToolsNeutralization(
                             ),
                         ),
                         (
-                            'wd_jasper_60',
+                            'wdj',
                             Pipeline(
                                 steps=[
                                     ('features', NumeraiFeaturesSelector()),
