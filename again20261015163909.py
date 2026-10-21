@@ -36,9 +36,9 @@ from sklearn.preprocessing import QuantileTransformer
 from tqdm import tqdm
 from xgboost import XGBRegressor
 
-COLUMN_ERA = 'era'
+COLUMN_ERA = 'date'
 COLUMN_FEATURE_PREFIX = 'feature'
-COLUMN_ID = 'id'
+COLUMN_ID = 'numerai_ticker'
 COLUMN_PREDICTION = 'prediction'
 COLUMN_INDEX_ERA = 0
 COLUMN_INDEX_TARGET = 0
