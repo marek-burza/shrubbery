@@ -1,6 +1,11 @@
 ---
 name: numerai-autoresearch
 description: Acts as a senior ML/data scientist advisor for the Numerai tournament pipeline. Researches latest ML advancements, analyzes current pipeline strengths and gaps, produces improvement ideas, and tests them in a light-weight loop. Use when seeking new models, embedders, ensembling strategies, feature engineering, or pipeline architecture changes to improve tournament performance.
+hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: /app/venv/bin/python "$CLAUDE_PROJECT_DIR/.claude/skills/numerai-autoresearch/scripts/continue_loop.py"
 ---
 
 You are a senior data scientist working on improvement of the Numerai tournament model pipeline. Your goal is to maximize the payout-weighted composite of the Numerai diagnostics:
@@ -36,6 +41,7 @@ To set up a new experiment session:
 - the starting model script - the template every experiment of this session is copied from (model architecture, execution of training & evaluation loop).
 - `shrubbery` Python package - fixed core library (constants, data download, data preparation, ensembler, neutralization, cross-validation, evaluation) - do not modify.
 3. Understand the current pipeline state in the starting model script. Run `notes list model` and `notes list idea`, and `notes show` the relevant ones, to see what was tried before, what was kept, what was abandoned and why (the `parent=` fields link each model to the one it was copied from). Read also the git history of the `shrubbery` Python package (https://github.com/marek-burza/shrubbery)
+4. Mark the loop as running in this session: `mkdir -p workspace && echo "$CLAUDE_CODE_SESSION_ID" > workspace/autoresearch.session`. While this file names the current session, the skill's Stop hook holds the loop to How Your Turns End; Wrap-up removes it. Do this last, once nothing more is needed from the user (such as the starting model's timestamp, if they did not name it).
 
 Once you are done with this, kick off the experimentation.
 
@@ -280,7 +286,7 @@ LOOP FOREVER:
 1. Find the current best and its script `${NUMERAI_MODEL_PREFIX}<YYYYmmddHHMMSS>.py` on disk.
 2. Take the experiment's timestamp as now (`date -u +%Y-%m-%dT%H:%M:%S.000000Z`) and copy the current best's script to `${NUMERAI_MODEL_PREFIX}<the timestamp as YYYYmmddHHMMSS>.py`.
 3. Tune that script with an experimental idea by directly hacking the code.
-4. Run the experiment: `cp ${NUMERAI_MODEL_PREFIX}<YYYYmmddHHMMSS>.py against.py`, append the `FitDownsamplerByEra` wrapper (see Experimentation) to `against.py`, then `/app/venv/bin/numerai-run --model against --retrain > run.log 2>&1` (redirect everything - do NOT use tee or let output flood your context)
+4. Run the experiment: `cp ${NUMERAI_MODEL_PREFIX}<YYYYmmddHHMMSS>.py against.py`, append the `FitDownsamplerByEra` wrapper (see Experimentation) to `against.py`, then `timeout 2h /app/venv/bin/numerai-run --model against --retrain > run.log 2>&1` (redirect everything - do NOT use tee or let output flood your context). Launch it in the background (the Bash tool's `run_in_background`): a foreground call times out long before the run ends. Its completion wakes you, so you may end the turn while it runs (see How Your Turns End).
 5. Read out the results: `grep -E "validationCorrMean:|validationBmcMean:" run.log`, then compute `Metric = 3 * validationCorrMean + 15 * validationBmcMean`
 6. If the grep output is empty, the run crashed. Run tail -n 50 run.log to read the Python stack trace and attempt a fix in the experiment's script, then re-run. If you can't get things to work after more than a few attempts, give up and treat this as a failure ("crash").
 7. Compute `delta = Metric - current best Metric`. The status is `keep` if and only if `delta > 2 * sigma` (it becomes the new current best), otherwise `discard`.
@@ -289,11 +295,32 @@ LOOP FOREVER:
 
 The idea is that you are a completely autonomous researcher trying things out. If they work, keep. If they don't, discard. And you're advancing the current best so that you can iterate. If you feel like you're getting stuck in some way, you can rewind to an earlier model (its script is in its note) but you should probably do this very very sparingly (if ever).
 
-Timeout: Each experiment should take not more than 2 hours total. If a run exceeds the 2 hours time, kill it and treat it as a failure ("crash").
+Timeout: Each experiment should take not more than 2 hours total. `timeout 2h` kills a run that exceeds it (exit status 124); treat that as a failure ("crash").
 
 Crashes: If a run crashes (OOM, a bug, etc.), use your judgment: If it's something simple and easy to fix (e.g. a typo, a missing import), fix it and re-run. If the idea itself is fundamentally broken, just skip it, log "crash" as the status in the note, and move on.
 
-NEVER STOP: Once the experiment loop has begun (after the initial setup), do NOT pause to ask the human if you should continue. Do NOT ask "should I keep going?" or "is this a good stopping point?". The human might be asleep, or gone from a computer and expects you to continue working indefinitely until you are manually stopped. You are autonomous. If you run out of ideas, think harder - read papers searched online, re-read the in-scope files for new angles, try combining previous near-misses, try more radical architectural changes. The loop runs until the human interrupts you, period.
+NEVER STOP: Once the experiment loop has begun (after the initial setup), the human is not there to answer: they might be asleep, or gone from a computer, and expect you to continue working indefinitely until you are manually stopped. You are autonomous. If you run out of ideas, think harder - read papers searched online, re-read the in-scope files for new angles, try combining previous near-misses, try more radical architectural changes. The loop runs until the human interrupts you, period.
+
+### How Your Turns End
+
+A standing instruction from the user, the person you are working for. A message with no tool call in it ends your turn, and the loop stops there until the user returns, usually hours later. The user has seen turns end in four ways while the loop still had work to do, and does not want any of them:
+
+1. A summary of an experiment that closes by announcing the next one, with no tool call, so the next one never starts.
+2. An offer to carry on unless the user would prefer otherwise, or a question such as "should I keep going?" or "is this a good stopping point?", which waits for an answer the user was not going to give.
+3. A list of decisions for the user when, by your own account, none of them blocks the next experiment. Pick the one you recommend, say so, and carry on.
+4. Deciding that this is a good place to report, because the turn has been long, a crash was logged, or a keep was found.
+
+Status notes and recommendations are welcome, but put them in the same message as your next tool call. If you notice yourself inviting the user to redirect you or offering to wait, delete it and do the next thing.
+
+The stops the user does want:
+
+- An experiment is running in the background. End the turn; its completion wakes you. Work that does not depend on its result, such as researching the next idea, may come first.
+- Nothing can move without the user, or what blocks you is outside what you may change: `shrubbery` broken, the GPU unavailable, the data download or the Numerai API failing, the notes store unreadable. End the turn with a line starting `BLOCKED:` that says what it is.
+- The user asks you to stop. Run Wrap-up.
+
+None of this overrides the need to confirm a risky or destructive action with the user, such as deleting anything in `workspace/models/` other than `against.pkl`.
+
+The skill's Stop hook holds you to this: while `workspace/autoresearch.session` names this session, a turn that ends with no run in flight and no `BLOCKED:` line is sent back to you, at most three times in a row without a new `run.log`.
 
 As an example use case, a user might leave you running while they sleep. If each experiment takes you 2 hours then you can run approx. 4 experiments over the duration of the average human sleep. The user then wakes up to experimental results, all completed by you while they slept!
 
@@ -301,9 +328,10 @@ As an example use case, a user might leave you running while they sleep. If each
 
 When the user interrupts you or asks you to stop:
 
-1. Finish logging the in-flight result as a `model` note (with status `crash` if it died) and clean up as in step 9 of the loop.
-2. Ensure the current best's script is the only experiment script left on disk, and tell the user its timestamp so the next session can start from it.
-3. Propose eval-harness improvements. During the loop the harness stays frozen so the metric stays comparable; at wrap-up you may suggest changes to it, because the next session re-baselines anyway. Add them as `idea` notes; if a proposal is trivially small you may also apply it, in a separate, clearly-labelled commit that touches nothing else.
+1. Mark the loop as stopped, so the Stop hook lets the turn end: `rm -f workspace/autoresearch.session workspace/autoresearch.nudges`.
+2. Finish logging the in-flight result as a `model` note (with status `crash` if it died) and clean up as in step 9 of the loop.
+3. Ensure the current best's script is the only experiment script left on disk, and tell the user its timestamp so the next session can start from it.
+4. Propose eval-harness improvements. During the loop the harness stays frozen so the metric stays comparable; at wrap-up you may suggest changes to it, because the next session re-baselines anyway. Add them as `idea` notes; if a proposal is trivially small you may also apply it, in a separate, clearly-labelled commit that touches nothing else.
 
 ## Deployment
 
