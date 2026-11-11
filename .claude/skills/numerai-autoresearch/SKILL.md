@@ -29,14 +29,14 @@ set -a; . ./.env; set +a
 
 `notes` below is short for `/app/venv/bin/shrubbery-notes --store data/numerai.data`. Never print `SHRUBBERY_KEY`.
 
-- A `model` note is one trained model. Its `timestamp` is the moment the experiment started, always with zero microseconds (e.g. `2026-10-15T09:30:00.000000Z`), its `text` is the full model script as it was run, and its `summary` holds the results (see Logging Results). On disk the script is the uncommitted file `${NUMERAI_MODEL_PREFIX}<timestamp as YYYYmmddHHMMSS>.py` (e.g. `again20261015093000.py`), so file and note map onto each other both ways.
+- A `model` note is one trained model. Its `timestamp` is the moment the experiment started, in whole seconds as `notes` prints and accepts it, `YYYYmmddHHMMSS` (e.g. `20261015093000`), its `text` is the full model script as it was run, and its `summary` holds the results (see Logging Results). On disk the script is the uncommitted file `<timestamp>.py` (e.g. `20261015093000.py`), so file and note map onto each other both ways.
 - An `idea` note is a follow-up idea: a one line plain text `summary`, optionally ending with `from=<timestamp>` of the model note that prompted it, and the details in `text`.
 
 ## Setup
 
 To set up a new experiment session:
 
-1. The user names the `timestamp` of the starting model. If its script `${NUMERAI_MODEL_PREFIX}<YYYYmmddHHMMSS>.py` is not on disk, recreate it with `notes show <timestamp> > ${NUMERAI_MODEL_PREFIX}<YYYYmmddHHMMSS>.py`.
+1. The user names the `timestamp` of the starting model. If its script `<timestamp>.py` is not on disk, recreate it with `notes show <timestamp> > <timestamp>.py`.
 2. Read the in-scope files for full context:
 - the starting model script - the template every experiment of this session is copied from (model architecture, execution of training & evaluation loop).
 - `shrubbery` Python package - fixed core library (constants, data download, data preparation, ensembler, neutralization, cross-validation, evaluation) - do not modify.
@@ -47,9 +47,9 @@ Once you are done with this, kick off the experimentation.
 
 ## Experimentation
 
-Each experiment runs individually in sequence to give it full computational power of this machine and to avoid mutual interference when editing files - do not run experiments in parallel. The training script runs for a fixed time budget of no more than 2 hours. Experiments run under the scratch Numerai model `against`: copy the experiment's script to `against.py`, append the wrapper below to it, and launch it as `/app/venv/bin/numerai-run --model against --retrain`. The run also submits live predictions for `against`, which is harmless. `against.py` and `workspace/models/against.pkl` are throwaway copies.
+Each experiment runs individually in sequence to give it full computational power of this machine and to avoid mutual interference when editing files - do not run experiments in parallel. The training script runs for a fixed time budget of no more than 2 hours. Launch an experiment as `/app/venv/bin/numerai-run --model <timestamp> --retrain`: it trains the script `<timestamp>.py` on disk and stores `workspace/models/<timestamp>.pkl`. No Numerai model `${NUMERAI_MODEL_PREFIX}<timestamp>` is registered, so `numerai-run` submits its live predictions and diagnostics to the placeholder model `NUMERAI_MODEL_PLACEHOLDER`, which is harmless. The pickle is a throwaway.
 
-For experimentation the object assigned to `ESTIMATOR` is wrapped by appending the following code to the end of `against.py`, with `<training_era_stride>` set inline to an integer that brings the training time down to no more than 2 hours (e.g. 12):
+For experimentation the object assigned to `ESTIMATOR` is wrapped by appending the following code to the end of the experiment's script for the run, with `<training_era_stride>` set inline to an integer that brings the training time down to no more than 2 hours (e.g. 12):
 
 ```python
 ESTIMATOR = FitDownsamplerByEra(
@@ -59,11 +59,11 @@ ESTIMATOR = FitDownsamplerByEra(
 )
 ```
 
-The wrapper exists only in `against.py`: never add it to the experiment's script, so the script and its note `text` stay the full-training model. It is an idea-screening budget, not full training. Capacity and regularization findings are the most stride-sensitive (more data favours bigger models and less regularization), so a keep of that kind may not transfer to full training. Keep the stride fixed for the whole session so all comparisons stay internally consistent, and state it in the description of the baseline notes.
+Append it as exactly these six lines: a blank line followed by the five-line block. The wrapper exists only while the experiment runs: remove it with `head -n -6` before adding the note, and check that `grep -c 'ESTIMATOR = FitDownsamplerByEra(' <script>` then prints 0, so the script on disk and its note `text` stay the full-training model (the class `FitDownsamplerByEra` itself stays, the scripts define it). It is an idea-screening budget, not full training. Capacity and regularization findings are the most stride-sensitive (more data favours bigger models and less regularization), so a keep of that kind may not transfer to full training. Keep the stride fixed for the whole session so all comparisons stay internally consistent, and state it in the description of the baseline notes.
 
 What you CAN do:
 
-- Modify the experiment's script `${NUMERAI_MODEL_PREFIX}<YYYYmmddHHMMSS>.py` - this is the only file you edit. Everything passed to `estimator` argument of `FitDownsamplerByEra` given to `NumeraiRunner` is fair game: model architecture, optimizer, hyperparameters, batch size, model size, etc. You may add class or function definitions to the script for use as part of the `estimator` argument of `FitDownsamplerByEra` given to `NumeraiRunner`.
+- Modify the experiment's script `<timestamp>.py` - this is the only file you edit. Everything passed to `estimator` argument of `FitDownsamplerByEra` given to `NumeraiRunner` is fair game: model architecture, optimizer, hyperparameters, batch size, model size, etc. You may add class or function definitions to the script for use as part of the `estimator` argument of `FitDownsamplerByEra` given to `NumeraiRunner`.
 
 What you CANNOT do:
 
@@ -247,7 +247,7 @@ Each line appears exactly once. Compute `Metric = 3 * validationCorrMean + 15 * 
 When an experiment is done (or has crashed), add a `model` note: the timestamp is the moment the experiment started, the text is the experiment's script as it was run.
 
 ```shell
-notes add model '<summary>' --timestamp <timestamp> < ${NUMERAI_MODEL_PREFIX}<YYYYmmddHHMMSS>.py
+notes add model '<summary>' --timestamp <timestamp> < <timestamp>.py
 ```
 
 The summary is a single line: the status first, then always the same fields in the same order, then ` | ` and the description:
@@ -256,7 +256,7 @@ The summary is a single line: the status first, then always the same fields in t
 <status> corr=<corr> bmc=<bmc> metric=<metric> sigma=<sigma> delta=<delta> parent=<timestamp> | <description>
 ```
 
-- status: `baseline`, `keep`, `discard`, or `crash`
+- status: `baseline`, `keep`, `discard`, or `crash`; `manual` marks models the user made by hand outside a session
 - corr: `validationCorrMean`, 6 decimals - use 0.000000 for crashes
 - bmc: `validationBmcMean`, 6 decimals - use 0.000000 for crashes
 - metric: `3 * corr + 15 * bmc`, 6 decimals - use 0.000000 for crashes
@@ -265,33 +265,33 @@ The summary is a single line: the status first, then always the same fields in t
 - parent: timestamp of the model this experiment's script was copied from (the current best when it started, the starting model for baselines)
 - description: short text description of what this experiment tried, including a link (if based on idea found online), with the target audience of a software engineer with some ML engineering experience but not deep ML research background. Say how the delta compares to the keep threshold, and flag capacity/regularization keeps as stride-sensitive. It is the only free text, so it goes last, after the first ` | `.
 
-A field that does not apply is `-`: `sigma` on the first baseline replicate, `delta` on baselines and crashes. Follow-up ideas the run suggested go into separate `idea` notes, e.g. `notes add idea 'try LR 0.06 for the FNN from=2026-10-05T13:47:05.000000Z'` with the details on stdin.
+A field that does not apply is `-`: `sigma` on the first baseline replicate, `delta` on baselines and crashes, `sigma` and `delta` on `manual` notes. Follow-up ideas the run suggested go into separate `idea` notes, e.g. `notes add idea 'try LR 0.06 for the FNN from=20261005134705'` with the details on stdin.
 
 The current best is the newest `keep` of the session, or its best `baseline` before the first keep.
 
 Example `notes list model`:
 
 ```
-2026-10-05T09:12:37.000000Z model baseline corr=0.002942 bmc=0.000498 metric=0.016296 sigma=- delta=- parent=2026-10-01T08:00:00.000000Z | baseline run 1/2
-2026-10-05T11:30:02.000000Z model baseline corr=0.002901 bmc=0.000470 metric=0.015753 sigma=0.000384 delta=- parent=2026-10-01T08:00:00.000000Z | baseline run 2/2
-2026-10-05T13:47:05.000000Z model keep corr=0.003104 bmc=0.000611 metric=0.018477 sigma=0.000384 delta=+0.002181 parent=2026-10-05T09:12:37.000000Z | increase LR to 0.04 for FeedforwardNeuralNetworkRegressor (> 2 sigma)
-2026-10-06T08:05:51.000000Z model discard corr=0.002980 bmc=0.000505 metric=0.016515 sigma=0.000384 delta=-0.001962 parent=2026-10-05T13:47:05.000000Z | lowered the neutralization to 0.25 (< 2 sigma)
-2026-10-06T11:20:14.000000Z model crash corr=0.000000 bmc=0.000000 metric=0.000000 sigma=0.000384 delta=- parent=2026-10-05T13:47:05.000000Z | double FeedforwardNeuralNetworkRegressor model depth (OOM)
+20261005091237 model baseline corr=0.002942 bmc=0.000498 metric=0.016296 sigma=- delta=- parent=20261001080000 | baseline run 1/2
+20261005113002 model baseline corr=0.002901 bmc=0.000470 metric=0.015753 sigma=0.000384 delta=- parent=20261001080000 | baseline run 2/2
+20261005134705 model keep corr=0.003104 bmc=0.000611 metric=0.018477 sigma=0.000384 delta=+0.002181 parent=20261005091237 | increase LR to 0.04 for FeedforwardNeuralNetworkRegressor (> 2 sigma)
+20261006080551 model discard corr=0.002980 bmc=0.000505 metric=0.016515 sigma=0.000384 delta=-0.001962 parent=20261005134705 | lowered the neutralization to 0.25 (< 2 sigma)
+20261006112014 model crash corr=0.000000 bmc=0.000000 metric=0.000000 sigma=0.000384 delta=- parent=20261005134705 | double FeedforwardNeuralNetworkRegressor model depth (OOM)
 ```
 
 ## The Experiment Loop
 
 LOOP FOREVER:
 
-1. Find the current best and its script `${NUMERAI_MODEL_PREFIX}<YYYYmmddHHMMSS>.py` on disk.
-2. Take the experiment's timestamp as now (`date -u +%Y-%m-%dT%H:%M:%S.000000Z`) and copy the current best's script to `${NUMERAI_MODEL_PREFIX}<the timestamp as YYYYmmddHHMMSS>.py`.
+1. Find the current best and its script `<timestamp>.py` on disk.
+2. Take the experiment's timestamp as now (`date -u +%Y%m%d%H%M%S`) and copy the current best's script to `<timestamp>.py`.
 3. Tune that script with an experimental idea by directly hacking the code.
-4. Run the experiment: `cp ${NUMERAI_MODEL_PREFIX}<YYYYmmddHHMMSS>.py against.py`, append the `FitDownsamplerByEra` wrapper (see Experimentation) to `against.py`, then `timeout 2h /app/venv/bin/numerai-run --model against --retrain > run.log 2>&1` (redirect everything - do NOT use tee or let output flood your context). Launch it in the background (the Bash tool's `run_in_background`): a foreground call times out long before the run ends. Its completion wakes you, so you may end the turn while it runs (see How Your Turns End).
+4. Run the experiment: append the `FitDownsamplerByEra` wrapper (see Experimentation) to `<timestamp>.py` unless it is already there from a previous attempt, then `timeout 2h /app/venv/bin/numerai-run --model <timestamp> --retrain > run.log 2>&1` (redirect everything - do NOT use tee or let output flood your context). Launch it in the background (the Bash tool's `run_in_background`): a foreground call times out long before the run ends. Its completion wakes you, so you may end the turn while it runs (see How Your Turns End).
 5. Read out the results: `grep -E "validationCorrMean:|validationBmcMean:" run.log`, then compute `Metric = 3 * validationCorrMean + 15 * validationBmcMean`
 6. If the grep output is empty, the run crashed. Run tail -n 50 run.log to read the Python stack trace and attempt a fix in the experiment's script, then re-run. If you can't get things to work after more than a few attempts, give up and treat this as a failure ("crash").
 7. Compute `delta = Metric - current best Metric`. The status is `keep` if and only if `delta > 2 * sigma` (it becomes the new current best), otherwise `discard`.
-8. Add the `model` note (see Logging Results), plus `idea` notes for follow-ups.
-9. Clean up: `rm -f against.py workspace/models/against.pkl`. Never delete any other pickle in `workspace/models/`: those are production models submitted daily by `tournament.cron`. Then keep only the current best's script on disk: delete the experiment's script after a `discard` or `crash`, and the previous best's script after a `keep`. Only delete a script whose `model` note exists, and never a file tracked by git (`git ls-files --error-unmatch <file>` succeeds).
+8. Remove the wrapper from the script (see Experimentation), then add the `model` note (see Logging Results), plus `idea` notes for follow-ups.
+9. Clean up: `rm -f workspace/models/<timestamp>.pkl`, the experiment's own pickle (left behind, `tournament.cron` would submit it daily to the placeholder). Never delete any other pickle in `workspace/models/`: those are production models submitted daily by `tournament.cron`. Then keep only the current best's script on disk: delete the experiment's script after a `discard` or `crash`, and the previous best's script after a `keep`. Only delete a script whose `model` note exists, and never a file tracked by git (`git ls-files --error-unmatch <file>` succeeds).
 
 The idea is that you are a completely autonomous researcher trying things out. If they work, keep. If they don't, discard. And you're advancing the current best so that you can iterate. If you feel like you're getting stuck in some way, you can rewind to an earlier model (its script is in its note) but you should probably do this very very sparingly (if ever).
 
@@ -318,7 +318,7 @@ The stops the user does want:
 - Nothing can move without the user, or what blocks you is outside what you may change: `shrubbery` broken, the GPU unavailable, the data download or the Numerai API failing, the notes store unreadable. End the turn with a line starting `BLOCKED:` that says what it is.
 - The user asks you to stop. Run Wrap-up.
 
-None of this overrides the need to confirm a risky or destructive action with the user, such as deleting anything in `workspace/models/` other than `against.pkl`.
+None of this overrides the need to confirm a risky or destructive action with the user, such as deleting anything in `workspace/models/` other than the running experiment's own pickle.
 
 The skill's Stop hook holds you to this: while `workspace/autoresearch.session` names this session, a turn that ends with no run in flight and no `BLOCKED:` line is sent back to you, at most three times in a row without a new `run.log`.
 
@@ -335,7 +335,7 @@ When the user interrupts you or asks you to stop:
 
 ## Deployment
 
-The user deploys a model, not the loop: usually the best `keep` at timestamp `<T>`, after the session. They register a Numerai model named `${NUMERAI_MODEL_PREFIX}<T as YYYYmmddHHMMSS>`, recreate its script from the note if it is not on disk (`notes show <T> > ${NUMERAI_MODEL_PREFIX}<YYYYmmddHHMMSS>.py`), and train it in full (the script has no `FitDownsamplerByEra` wrapper) with `numerai-run --model ${NUMERAI_MODEL_PREFIX}<YYYYmmddHHMMSS> --retrain`. Deployment adds no note: the model's name binds it to its note, and the `parent=` chain gives its provenance. Deployed models are never retrained, and their scripts are not committed.
+The user deploys a model, not the loop: usually the best `keep` at timestamp `<T>`, after the session. They register a Numerai model named `${NUMERAI_MODEL_PREFIX}<T>` first (until then its submissions go to the placeholder) and train it in full (the script has no `FitDownsamplerByEra` wrapper) with `numerai-run --model <T> --retrain`: `numerai-run` trains `<T>.py` on disk, or first writes the note's text to it (left on disk) if it is absent, and fails if there is no note at `<T>` either. Deployment adds no note: the model's name binds it to its note, and the `parent=` chain gives its provenance. Deployed models are never retrained, and their scripts are not committed.
 
 ## Sources for Experiment Ideas
 

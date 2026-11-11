@@ -63,7 +63,7 @@ Before any analysis, confirm what Numerai currently pays for and scores against:
 
 1. Parse `list model`. Each line is `TIMESTAMP model <status> corr=… bmc=… metric=… sigma=… delta=…
    parent=… | <description>`, one trained model per note: `TIMESTAMP` is when the experiment
-   started, the description says what changed, `status` (baseline / keep / discard / crash)
+   started, the description says what changed, `status` (baseline / keep / discard / crash / manual)
    whether it was kept, and
    `corr` / `bmc` / `metric` are its offline validation diagnostics (`-` where not applicable).
    `parent` links to the model it was copied from; `show TIMESTAMP` gives the full script when
@@ -91,7 +91,7 @@ Before any analysis, confirm what Numerai currently pays for and scores against:
 5. Add external events from step 1: scoring-target and payout changes, and data-version changes
    (the `target` alias changes at the next retrain on the new version).
 6. Write `events.csv` with columns `date,id,scope,label`, `date` as an ISO 8601 UTC date-time from
-   the notes or the logs (external events: the announced cutover time, or the round's staking close). `scope` is `all` (family-wide change),
+   the notes (convert their `YYYYmmddHHMMSS` timestamps) or the logs (external events: the announced cutover time, or the round's staking close). `scope` is `all` (family-wide change),
    `target` (scoring/training target or data version), `retrain`, or a model name. Number
    family-wide events `1, 2, …`, target events `T1, T2, …`, model events with letters.
 7. Note gaps: live swings with no new model or logged retrain nearby stay **unexplained** (possible causes: regime,
