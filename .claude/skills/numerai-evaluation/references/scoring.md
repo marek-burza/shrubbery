@@ -76,9 +76,10 @@ version: correlation 1.0 / identical values between `target` and one named targe
   ~12 weekly validation dates leak (per-date CorrV4 ≈ 0.5 on 2019-01-04). They also score recent
   dates on returns Numerai does not publish, and are 4–9× noisier per date than local scores, so
   they cannot be reproduced locally.
-- `numerai-run --diagnose local --diagnose-embargo 12` (shrubbery `numerai/diagnostics.py`) computes
+- `numerai-run --diagnose local --diagnose-embargo 60` (shrubbery `numerai/diagnostics.py`) computes
   `validationCorrV4*` as NCORR and `validationBmcMean` as NBMC against `lgbm_jupiter_60` with
-  `numerai-tools`, from 2019-03-29 on dates with published targets. This is the `numerai-autoresearch`
+  `numerai-tools`, on dates with published targets more than 60 business days after the last `train.parquet` date
+  (from 2019-03-29 with the current data). This is the `numerai-autoresearch`
   metric `8·ncorr + 32·nbmc`. NMMC cannot be computed locally because no Meta Model is published.
 
 ## Noise (measured 2026-10-04 on the family)
