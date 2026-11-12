@@ -63,7 +63,7 @@ def datasets(napi: NumerAPI) -> list[str]:
     versions = sorted({f.split('/')[0] for f in files if '/' in f}, key=lambda v: [int(x) for x in re.findall(r'\d+', v)])
     latest = versions[-1]
     url = napi.raw_query('query($f:String!){dataset(filename:$f)}', {'f': f'{latest}/live_benchmark_models.parquet'})['data']['dataset']
-    benchmarks = [c for c in pq.read_schema(io.BytesIO(fetch(url))).names if c not in ('id', 'era', 'data_type')]
+    benchmarks = [c for c in pq.read_schema(io.BytesIO(fetch(url))).names if c not in ('id', 'era', 'data_type', 'numerai_ticker', 'date')]
     return [f'Versions: {", ".join(versions)} — latest **{latest}**.', f'Benchmark models in {latest}: {", ".join(benchmarks)}']
 
 

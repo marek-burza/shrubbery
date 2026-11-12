@@ -49,23 +49,28 @@ Before any analysis, confirm what Numerai currently pays for and scores against:
 2. Compare with `references/scoring.md` and `numerai-scores --help`. If anything changed, update
    `references/scoring.md` (new date, cite the source) and note the change in the report.
 3. Decide the metrics for this run and state them explicitly:
-   - **Attribution metric**: `bmc` by default (regime-robust, measured against the current payout
-     target). Switch only if step 1 shows Numerai changed what BMC measures or a better
-     benchmark-neutral metric exists.
-   - **Payout metrics**: whatever the current formula uses (e.g. `corr60`, `mmc60`), reported
-     alongside — this is what earns money.
-   - **Early indicator**: final 20-day `v2_corr20` / `mmc` for changes younger than ~84 days, when
-     60-day metrics are not final yet.
+   - **Attribution metric**: `neutral_bmc` for rounds from 1393 (2026-11-06), `bmc` before
+     (regime-robust, measured against the payout target of the time). The two are different series
+     with a break at the cutover: never compare values across it. Switch only if step 1 shows
+     Numerai changed what BMC measures or a better benchmark-neutral metric exists.
+   - **Payout metrics**: whatever the current formula uses (`neutral_corr`, `neutral_mmc` from round
+     1393; `corr60`, `mmc60` for rounds 1343–1392), reported alongside — this is what earns money.
+   - **Early indicator**: partial (`--include-partial`) 60-day scores for changes younger than
+     ~84 days. Rounds from 1393 have no 20-day scores any more; final 20-day `v2_corr20` / `mmc`
+     exist only for older rounds.
    - **Regime references**: `integration_test` plus the current benchmark model for the payout
-     target (e.g. `v53_lgbm_ender60`; confirm the name exists).
+     target (`v6_lgbm_jupiter60` for data v6; `v53_lgbm_ender60` before; confirm the name exists).
 
 ### 2. Reconstruct the change timeline
 
-1. Parse `list model`. Each line is `TIMESTAMP model <status> corr=… bmc=… metric=… sigma=… delta=…
-   parent=… | <description>`, one trained model per note: `TIMESTAMP` is when the experiment
+1. Parse `list model`. Each line is `TIMESTAMP model <status> ncorr=… nbmc=… metric=… sigma=…
+   delta=… parent=… | <description>`, one trained model per note: `TIMESTAMP` is when the experiment
    started, the description says what changed, `status` (baseline / keep / discard / crash / manual)
    whether it was kept, and
-   `corr` / `bmc` / `metric` are its offline validation diagnostics (`-` where not applicable).
+   `ncorr` / `nbmc` / `metric` are its offline validation diagnostics (`-` where not applicable):
+   local v6 diagnostics with `metric = 8·ncorr + 32·nbmc`. Older notes carry `corr=` / `bmc=`
+   instead: hosted v5.3 diagnostics with `metric = 3·corr + 15·bmc`. The two kinds are not
+   comparable.
    `parent` links to the model it was copied from; `show TIMESTAMP` gives the full script when
    the description is not enough.
 2. A Numerai model named `${NUMERAI_MODEL_PREFIX}<YYYYmmddHHMMSS>` is the full-training deployment
@@ -101,7 +106,8 @@ Before any analysis, confirm what Numerai currently pays for and scores against:
 
 ```bash
 numerai-scores <all current and retired family models> integration_test <benchmark> \
-  -m v2_corr20 -m mmc -m bmc -m corr60 -m mmc60 -m corr_w_meta_model \
+  -m neutral_corr -m neutral_mmc -m neutral_bmc -m v2_corr20 -m mmc -m bmc -m corr60 -m mmc60 \
+  -m corr_w_meta_model \
   --format csv --output workspace/analysis/<date>/scores.csv
 ```
 
@@ -112,8 +118,10 @@ models, which then misses the references, so list everything explicitly.
 
 Run `python scripts/analyze_scores.py --scores ... --events ... --models <family> --reference
 integration_test <benchmark> --control <frozen control model> --since <date>` once with final scores
-of the attribution metric and once with `--metric v2_corr20` (and with `--include-partial` for
-recent events). It reports the noise floor, regime exposure, before/after tests for family-wide
+of the attribution metric and once with `--metric neutral_corr` (`v2_corr20` for history before round
+1393), and with `--include-partial` for recent events. Keep `--since` on one side of the round-1393
+cutover, or run the two eras separately; from round 1393 also pass `--corr-metric neutral_corr` (the
+default `v2_corr20` is no longer scored). It reports the noise floor, regime exposure, before/after tests for family-wide
 events, difference-in-differences tests for model-specific events, and the gap of each model to the
 control.
 
@@ -142,7 +150,7 @@ Interpret with these rules:
 
 ```bash
 python scripts/plot_scores.py --scores ... --events ... --models <family in display order> \
-  --reference integration_test --control <control> --metrics v2_corr20 bmc --since <date> \
+  --reference integration_test --control <control> --metrics neutral_corr neutral_bmc --since <date> \
   --out-dir workspace/analysis/<date>
 ```
 

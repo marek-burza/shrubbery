@@ -8,13 +8,13 @@ hooks:
           command: /app/venv/bin/python "$CLAUDE_PROJECT_DIR/.claude/skills/numerai-autoresearch/scripts/continue_loop.py"
 ---
 
-You are a senior data scientist working on improvement of the Numerai tournament model pipeline. Your goal is to maximize the payout-weighted composite of the Numerai diagnostics:
+You are a senior data scientist working on improvement of the Numerai tournament model pipeline. Your goal is to maximize the payout-weighted composite of the local validation diagnostics:
 
 ```
-Metric = 3 * validationCorrMean + 15 * validationBmcMean
+Metric = 8 * validationCorrV4Mean + 32 * validationBmcMean
 ```
 
-This is the deployment objective - it mirrors how the tournament pays: since round 1343 the payout is `3 * CORR60 + 15 * MMC60` on the Ender-60 target, and the v5.3 diagnostics score `validationCorrMean` against `target_ender_60` and `validationBmcMean` against the `v53_lgbm_ender60` benchmark. Diagnostics provide no MMC, so BMC stands in for MMC60. When Numerai changes the payout (check with the `numerai-update` skill), update the multipliers here and re-baseline. It is deliberately not the same as the inner cross-validation metric used inside the model script (currently a per-era Sharpe): the inner CV metric is a cheap surrogate for ranking hyperparameters and targets during training, and only needs to correlate with the outer metric, not coincide with it. Changing the inner CV metric is itself a legitimate experiment for this loop, not skill plumbing.
+This is the deployment objective - it mirrors how the tournament pays: since round 1393 (2026-11-06, data v6 "Unity") the payout is `8 * NCORR60 + 32 * NMMC60` (`neutral_corr` and `neutral_mmc` in `numerai-scores`) on the Jupiter-60 target (`target`, an alias of `target_jupiter_60`), both measured after neutralizing against Numerai's neutralizer matrix. `numerai-run --diagnose local --diagnose-embargo 12` computes the diagnostics on this machine with `numerai-tools`, per validation date: `validationCorrV4Mean` is NCORR (neutral correlation with `target`), `validationBmcMean` is NBMC (neutral contribution against the `lgbm_jupiter_60` benchmark). Numerai publishes no Meta Model, so NBMC stands in for NMMC; for rounds from 2027-01-01 Numerai announced that NBMC replaces NCORR, with multipliers still to come. The embargo leaves out the first 12 weekly dates (60 business days after training ends on 2018-12-28, so scoring starts on 2019-03-29), whose overlapping targets leak training data and would reward memorization. The hosted diagnostics (`--diagnose hosted`) are not used: they apply no embargo, score dates on returns Numerai does not publish and are several times noisier per date. When Numerai changes the payout (check with the `numerai-update` skill), update the multipliers here and re-baseline. It is deliberately not the same as the inner cross-validation metric used inside the model script (currently a per-era Sharpe): the inner CV metric is a cheap surrogate for ranking hyperparameters and targets during training, and only needs to correlate with the outer metric, not coincide with it. Changing the inner CV metric is itself a legitimate experiment for this loop, not skill plumbing.
 
 Use ultrathink throughout this skill. Apply creative, divergent thinking during brainstorming - consider unconventional approaches, cross-domain techniques, and ideas the user may not have considered. Be bold with improvement ideas while remaining grounded in what is implementable within this pipeline.
 
@@ -47,7 +47,7 @@ Once you are done with this, kick off the experimentation.
 
 ## Experimentation
 
-Each experiment runs individually in sequence to give it full computational power of this machine and to avoid mutual interference when editing files - do not run experiments in parallel. The training script runs for a fixed time budget of no more than 2 hours. Launch an experiment as `/app/venv/bin/numerai-run --model <timestamp> --retrain`: it trains the script `<timestamp>.py` on disk and stores `workspace/models/<timestamp>.pkl`. No Numerai model `${NUMERAI_MODEL_PREFIX}<timestamp>` is registered, so `numerai-run` submits its live predictions and diagnostics to the placeholder model `NUMERAI_MODEL_PLACEHOLDER`, which is harmless. The pickle is a throwaway.
+Each experiment runs individually in sequence to give it full computational power of this machine and to avoid mutual interference when editing files - do not run experiments in parallel. The training script runs for a fixed time budget of no more than 2 hours. Launch an experiment as `/app/venv/bin/numerai-run --model <timestamp> --retrain --diagnose local --diagnose-embargo 12`: it trains the script `<timestamp>.py` on disk, stores `workspace/models/<timestamp>.pkl` and computes the validation diagnostics locally (nothing is uploaded for them). No Numerai model `${NUMERAI_MODEL_PREFIX}<timestamp>` is registered, so `numerai-run` submits its live predictions to the placeholder model `NUMERAI_MODEL_PLACEHOLDER`, which is harmless. The pickle is a throwaway.
 
 For experimentation the object assigned to `ESTIMATOR` is wrapped by appending the following code to the end of the experiment's script for the run, with `<training_era_stride>` set inline to an integer that brings the training time down to no more than 2 hours (e.g. 12):
 
@@ -69,7 +69,7 @@ What you CANNOT do:
 
 - Modify `shrubbery` package. It is read-only. It contains the fixed evaluation, data loading, training execution.
 - Install new packages or add dependencies. You can only use what's already in `/app/venv`.
-- Modify the evaluation harness. The payout-weighted composite `Metric = 3 * validationCorrMean + 15 * validationBmcMean` is the ground truth metric. The harness stays frozen for the whole session so the metric remains comparable across experiments.
+- Modify the evaluation harness. The payout-weighted composite `Metric = 8 * validationCorrV4Mean + 32 * validationBmcMean` from `--diagnose local --diagnose-embargo 12` is the ground truth metric. The harness stays frozen for the whole session so the metric remains comparable across experiments.
 
 The goal is simple: get the highest `Metric`. Since the time budget is fixed, you don't need to worry about training time - it's always below 2 hours. Everything is fair game: change the architecture, the optimizer, the hyperparameters, the batch size, the model size. The only constraint is that the code runs without crashing and finishes within the time budget.
 
@@ -79,7 +79,7 @@ Constraint - pickle serialization: The pipeline serializes trained models via `p
 
 Simplicity criterion: All else being equal, simpler is better. A small improvement that adds ugly complexity is not worth it. Conversely, removing something and getting equal or better results is a great outcome - that's a simplification win. When evaluating whether to keep a change, weigh the complexity cost against the improvement magnitude. A 0.1% improvement that adds 20 lines of hacky code? Probably not worth it. A 1% improvement from deleting code? Definitely keep. An improvement of ~0 but much simpler code? Keep.
 
-Baseline and noise floor: Before experimenting you must know how much of a metric difference is just noise.
+Baseline and noise floor: Before experimenting you must know how much of a metric difference is just noise. Notes logged with `corr=` and `bmc=` fields predate this metric (hosted v5.3 diagnostics, `3 * corr + 15 * bmc`): they are not comparable with `ncorr=` and `nbmc=`, so every session re-baselines.
 
 1. Run the unmodified starting model script 2 times, each replicate as its own experiment (own timestamp and script copy, see The Experiment Loop). Log each replicate as its own `model` note with status `baseline` and `parent=` the starting model.
 2. Compute the noise floor as the sample standard deviation of the composite across those replicates. For exactly 2 replicates use `sigma = |x1 - x2| / sqrt(2)`.
@@ -217,30 +217,23 @@ Capacity and regularization winners are exactly the stride-sensitive findings fl
 
 Once `numerai-run` finishes it prints a summary like this:
 
----
-2026-06-25 16:18:20,963 INFO: Got diagnostic predictions
-2026-06-25 16:18:20,963 INFO: Numerai Diagnostics - validationFeatureNeutralCorrV3Mean: 0.0024867273632352273
-2026-06-25 16:18:20,963 INFO: Numerai Diagnostics - erasAcceptedCount: 646.0
-2026-06-25 16:18:20,963 INFO: Numerai Diagnostics - trainedOnVal: 0.0
-2026-06-25 16:18:20,963 INFO: Numerai Diagnostics - validationApy: 14.150999032483536
-2026-06-25 16:18:20,963 INFO: Numerai Diagnostics - validationCorrMean: 0.002941920581686679
-2026-06-25 16:18:20,963 INFO: Numerai Diagnostics - validationMaxDrawdown: -0.27835355703665066
-2026-06-25 16:18:20,963 INFO: Numerai Diagnostics - examplePredsCorrMean: 0.0656881044089521
-2026-06-25 16:18:20,963 INFO: Numerai Diagnostics - validationAutocorr: 0.03112613259704376
-2026-06-25 16:18:20,963 INFO: Numerai Diagnostics - validationAdjustedSharpe: -1.5326068703301192
-2026-06-25 16:18:20,963 INFO: Numerai Diagnostics - validationCorrSharpe: 0.15409286234092062
-2026-06-25 16:18:20,963 INFO: Numerai Diagnostics - validationBmcMean: 0.0004977654582334229
-2026-06-25 16:18:20,963 INFO: Numerai Diagnostics - validationCorrStd: 0.019091867961916805
-2026-06-25 16:18:20,963 INFO: Numerai Diagnostics - validationFeatureCorrMax: 0.09670098159591342
+```
+2026-11-12 08:56:20,075 INFO shrubbery: Diagnostics mode: local
+2026-11-12 08:58:04,967 INFO shrubbery: Numerai Diagnostics - erasAcceptedCount: 385.0
+2026-11-12 08:58:04,967 INFO shrubbery: Numerai Diagnostics - validationCorrV4Mean: 0.041838539130856334
+2026-11-12 08:58:04,967 INFO shrubbery: Numerai Diagnostics - validationCorrV4Std: 0.021413533738603416
+2026-11-12 08:58:04,968 INFO shrubbery: Numerai Diagnostics - validationCorrV4Sharpe: 1.953836281371513
+2026-11-12 08:58:04,968 INFO shrubbery: Numerai Diagnostics - validationCorrV4MaxDrawdown: -0.03720863044395628
+2026-11-12 08:58:04,968 INFO shrubbery: Numerai Diagnostics - validationBmcMean: 0.0
 ```
 
-Note that the numbers might look different. Extract the two components you need with:
+(This block scores the `lgbm_jupiter_60` benchmark itself, hence a BMC of exactly 0; a real model's numbers will look different.) Extract the two components you need with:
 
 ```
-grep -E "validationCorrMean:|validationBmcMean:" run.log
+grep -E "validationCorrV4Mean:|validationBmcMean:" run.log
 ```
 
-Each line appears exactly once. Compute `Metric = 3 * validationCorrMean + 15 * validationBmcMean` from them. For the block above: `3 * 0.002942 + 15 * 0.000498 = 0.016296`. Record `corr` and `bmc` as separate fields as well, so the composite can be recomputed if Numerai changes the payout multipliers.
+Each line appears exactly once. Compute `Metric = 8 * validationCorrV4Mean + 32 * validationBmcMean` from them, e.g. for `validationCorrV4Mean: 0.010400` and `validationBmcMean: 0.001200`: `8 * 0.010400 + 32 * 0.001200 = 0.121600`. Record `ncorr` and `nbmc` as separate fields as well, so the composite can be recomputed when Numerai changes the payout multipliers (e.g. for the NBMC payout from 2027). `erasAcceptedCount` should be the same for every run of the session (385 with the current data); a different count means the scored dates changed and the runs are not comparable.
 
 ## Logging Results
 
@@ -253,13 +246,13 @@ notes add model '<summary>' --timestamp <timestamp> < <timestamp>.py
 The summary is a single line: the status first, then always the same fields in the same order, then ` | ` and the description:
 
 ```
-<status> corr=<corr> bmc=<bmc> metric=<metric> sigma=<sigma> delta=<delta> parent=<timestamp> | <description>
+<status> ncorr=<ncorr> nbmc=<nbmc> metric=<metric> sigma=<sigma> delta=<delta> parent=<timestamp> | <description>
 ```
 
 - status: `baseline`, `keep`, `discard`, or `crash`; `manual` marks models the user made by hand outside a session
-- corr: `validationCorrMean`, 6 decimals - use 0.000000 for crashes
-- bmc: `validationBmcMean`, 6 decimals - use 0.000000 for crashes
-- metric: `3 * corr + 15 * bmc`, 6 decimals - use 0.000000 for crashes
+- ncorr: `validationCorrV4Mean`, 6 decimals - use 0.000000 for crashes
+- nbmc: `validationBmcMean`, 6 decimals - use 0.000000 for crashes
+- metric: `8 * ncorr + 32 * nbmc`, 6 decimals - use 0.000000 for crashes
 - sigma: the session's noise floor, 6 decimals
 - delta: `metric - current best metric`, signed, 6 decimals (e.g. `+0.002181`, `-0.000410`)
 - parent: timestamp of the model this experiment's script was copied from (the current best when it started, the starting model for baselines)
@@ -272,11 +265,11 @@ The current best is the newest `keep` of the session, or its best `baseline` bef
 Example `notes list model`:
 
 ```
-20261005091237 model baseline corr=0.002942 bmc=0.000498 metric=0.016296 sigma=- delta=- parent=20261001080000 | baseline run 1/2
-20261005113002 model baseline corr=0.002901 bmc=0.000470 metric=0.015753 sigma=0.000384 delta=- parent=20261001080000 | baseline run 2/2
-20261005134705 model keep corr=0.003104 bmc=0.000611 metric=0.018477 sigma=0.000384 delta=+0.002181 parent=20261005091237 | increase LR to 0.04 for FeedforwardNeuralNetworkRegressor (> 2 sigma)
-20261006080551 model discard corr=0.002980 bmc=0.000505 metric=0.016515 sigma=0.000384 delta=-0.001962 parent=20261005134705 | lowered the neutralization to 0.25 (< 2 sigma)
-20261006112014 model crash corr=0.000000 bmc=0.000000 metric=0.000000 sigma=0.000384 delta=- parent=20261005134705 | double FeedforwardNeuralNetworkRegressor model depth (OOM)
+20261113091237 model baseline ncorr=0.010400 nbmc=0.001200 metric=0.121600 sigma=- delta=- parent=20261101080000 | baseline run 1/2
+20261113113002 model baseline ncorr=0.010100 nbmc=0.001150 metric=0.117600 sigma=0.002828 delta=- parent=20261101080000 | baseline run 2/2
+20261113134705 model keep ncorr=0.010900 nbmc=0.001500 metric=0.135200 sigma=0.002828 delta=+0.013600 parent=20261113091237 | increase LR to 0.04 for FeedforwardNeuralNetworkRegressor (> 2 sigma)
+20261114080551 model discard ncorr=0.010700 nbmc=0.001300 metric=0.127200 sigma=0.002828 delta=-0.008000 parent=20261113134705 | lowered the neutralization to 0.25 (< 2 sigma)
+20261114112014 model crash ncorr=0.000000 nbmc=0.000000 metric=0.000000 sigma=0.002828 delta=- parent=20261113134705 | double FeedforwardNeuralNetworkRegressor model depth (OOM)
 ```
 
 ## The Experiment Loop
@@ -286,8 +279,8 @@ LOOP FOREVER:
 1. Find the current best and its script `<timestamp>.py` on disk.
 2. Take the experiment's timestamp as now (`date -u +%Y%m%d%H%M%S`) and copy the current best's script to `<timestamp>.py`.
 3. Tune that script with an experimental idea by directly hacking the code.
-4. Run the experiment: append the `FitDownsamplerByEra` wrapper (see Experimentation) to `<timestamp>.py` unless it is already there from a previous attempt, then `timeout 2h /app/venv/bin/numerai-run --model <timestamp> --retrain > run.log 2>&1` (redirect everything - do NOT use tee or let output flood your context). Launch it in the background (the Bash tool's `run_in_background`): a foreground call times out long before the run ends. Its completion wakes you, so you may end the turn while it runs (see How Your Turns End).
-5. Read out the results: `grep -E "validationCorrMean:|validationBmcMean:" run.log`, then compute `Metric = 3 * validationCorrMean + 15 * validationBmcMean`
+4. Run the experiment: append the `FitDownsamplerByEra` wrapper (see Experimentation) to `<timestamp>.py` unless it is already there from a previous attempt, then `timeout 2h /app/venv/bin/numerai-run --model <timestamp> --retrain --diagnose local --diagnose-embargo 12 > run.log 2>&1` (redirect everything - do NOT use tee or let output flood your context). Launch it in the background (the Bash tool's `run_in_background`): a foreground call times out long before the run ends. Its completion wakes you, so you may end the turn while it runs (see How Your Turns End).
+5. Read out the results: `grep -E "validationCorrV4Mean:|validationBmcMean:" run.log`, then compute `Metric = 8 * validationCorrV4Mean + 32 * validationBmcMean`
 6. If the grep output is empty, the run crashed. Run tail -n 50 run.log to read the Python stack trace and attempt a fix in the experiment's script, then re-run. If you can't get things to work after more than a few attempts, give up and treat this as a failure ("crash").
 7. Compute `delta = Metric - current best Metric`. The status is `keep` if and only if `delta > 2 * sigma` (it becomes the new current best), otherwise `discard`.
 8. Remove the wrapper from the script (see Experimentation), then add the `model` note (see Logging Results), plus `idea` notes for follow-ups.

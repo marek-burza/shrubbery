@@ -31,7 +31,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 BLUE, ORANGE, GREY, INK, INK2, SURFACE = '#2a78d6', '#eb6834', '#8a8984', '#0b0b0b', '#52514e', '#fcfcfb'
 EVENT_LINE, TARGET_INK = '#6f6e69', '#1c5cab'
-HORIZON_DAYS = {'v2_corr20': 20, 'mmc': 20, 'fnc_v3': 20, 'corr60': 60, 'mmc60': 60, 'bmc': 60, 'corj60': 60}
+HORIZON_DAYS = {'v2_corr20': 20, 'mmc': 20, 'fnc_v3': 20, 'corr60': 60, 'mmc60': 60, 'bmc': 60, 'corj60': 60,
+                'neutral_corr': 60, 'neutral_mmc': 60, 'neutral_bmc': 60}
 plt.rcParams.update({
     'font.size': 10, 'axes.edgecolor': '#c9c8c3', 'axes.labelcolor': INK2, 'xtick.color': INK2,
     'ytick.color': INK2, 'axes.facecolor': SURFACE, 'figure.facecolor': SURFACE,

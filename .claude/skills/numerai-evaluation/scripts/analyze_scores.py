@@ -2,7 +2,7 @@
 
 Input: a long-format CSV from `numerai-scores --format csv` (columns model, round,
 round_date, metric, day, value, percentile, ...) covering the family of models plus
-one or more reference models (e.g. integration_test, v53_lgbm_ender60), and an
+one or more reference models (e.g. integration_test, v6_lgbm_jupiter60), and an
 events CSV with columns date,id,scope,label (date: ISO 8601 UTC date-time; scope: all | target | retrain | <model>).
 
 Prints a markdown report: coverage, noise floor, regime exposure, before/after tests
@@ -11,7 +11,7 @@ model-specific events (model vs rest of family), the gap of each model to a cont
 model, and a biweekly table. Only final scores are used unless --include-partial.
 
 Usage: python analyze_scores.py --scores scores.csv --events events.csv \
-    [--models again bail ...] --reference integration_test v53_lgbm_ender60 [--metric bmc] [--corr-metric v2_corr20] \
+    [--models again bail ...] --reference integration_test v6_lgbm_jupiter60 [--metric neutral_bmc] [--corr-metric neutral_corr] \
     [--control again] [--since 2025-08-01] [--window 42] [--include-partial]
 """
 
@@ -22,7 +22,8 @@ import numpy as np
 import pandas as pd
 
 HORIZON_DAYS = {'v2_corr20': 20, 'mmc': 20, 'fnc_v3': 20, 'cort20': 20, 'corr_w_meta_model': 1,
-                'corr60': 60, 'mmc60': 60, 'bmc': 60, 'corj60': 60}
+                'corr60': 60, 'mmc60': 60, 'bmc': 60, 'corj60': 60,
+                'neutral_corr': 60, 'neutral_mmc': 60, 'neutral_bmc': 60}
 # Scoring days are business days; a block this long in calendar days is ~1 independent observation
 BLOCK_CALENDAR_DAYS = {20: 28, 60: 84, 1: 7}
 

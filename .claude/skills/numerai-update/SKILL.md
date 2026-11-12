@@ -63,18 +63,20 @@ numerapi pin):
 
 ```bash
 grep -rn -I -E "v5\.[0-9]|v[0-9]{2}_lgbm|target_[a-z0-9]+_(20|60)|COLUMN_INDEX_TARGET|COLUMN_TARGET|\
-v2_corr20|corr60|mmc60|bmc|payout|multiplier|0\.75|2\.25|feature_set_name|integration_test|\
+v2_corr20|corr60|mmc60|bmc|neutral_|jupiter|neutralizer|validation[A-Z][A-Za-z0-9]+|diagnose|\
+payout|multiplier|0\.75|2\.25|feature_set_name|integration_test|\
 round_model_performances|napi\.[a-z_]+" --include=*.py --include=*.md --include=*.toml .
 ```
 
 Known places (verify, the list drifts):
-- shrubbery: data version in `src/shrubbery/data/ingest.py`; numerapi pin in `pyproject.toml` /
+- shrubbery: data version and downloaded files in `src/shrubbery/numerai/ingest.py`; benchmark column,
+  neutralizer file and local diagnostic metrics in `src/shrubbery/numerai/diagnostics.py`; numerapi pin in `pyproject.toml` /
   `uv.lock`; all `napi.*` calls (`napi.py`, `tournament.py`, `main.py`, `numerai/scores.py`); metric
   definitions and the payout history in the `numerai-scores` help text (`numerai/scores.py`);
   target constants in `constants.py`.
 - this repo: model configs (`*.py` in the root — feature set, targets by name or index, metrics used
   for CV and ensembling); `README.md` (= `CLAUDE.md`/`AGENTS.md`); every skill under `.claude/skills/` with its references and scripts (e.g. the
-  deployment objective in `numerai-autoresearch`, `numerai-evaluation/references/scoring.md`, metric
+  deployment objective, `numerai-run --diagnose` flags and `grep` keys in `numerai-autoresearch`, `numerai-evaluation/references/scoring.md`, metric
   horizons and reference model names in its scripts).
 
 ### 3. Check the trained models
