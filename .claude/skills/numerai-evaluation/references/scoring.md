@@ -38,8 +38,12 @@ this file (with the new date) when something changed.**
 | `corr_w_meta_model` | daily | Uniqueness (low = orthogonal to the crowd) |
 | `apcwnm` / `mcwnm` | — | Average / max correlation with other submissions |
 
+- The `neutral_*` names are the `displayName`s of the rounds' `roundScoreConfigs`. On 2026-11-12 no
+  round from 1393 on had scores yet (latest scored round 1392), so `numerai-scores -m neutral_corr`
+  returned nothing — confirm the names once the first scores appear.
 - 60-day metrics (incl. BMC) are final only ~84 calendar days after the round. For changes younger
-  than that, BMC is partial: use it with an explicit caveat and lean on final 20-day metrics.
+  than that, BMC is partial: use it with an explicit caveat and lean on final 20-day metrics (rounds
+  up to 1392 only; from round 1393 every score is 60-day, so recent changes have only partial scores).
 - Percentiles rank against all submissions and swing with the crowd. For a heavily neutralized
   family they were anti-correlated (−0.4…−0.6) with the example model's percentile while raw corr was
   uncorrelated — percentile moves were regime artefacts. Attribute on values.
