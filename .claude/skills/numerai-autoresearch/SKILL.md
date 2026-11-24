@@ -109,10 +109,10 @@ Simplicity criterion: All else being equal, simpler is better. A small improveme
 
 Baseline and noise floor: Before experimenting you must know how much of a metric difference is just noise. Notes logged with `corr=` and `bmc=` fields predate this metric (hosted v5.3 diagnostics, `3 * corr + 15 * bmc`): they are not comparable with `ncorr=` and `nbmc=`, so every session re-baselines.
 
-1. Run the starting model script (as it is after the seed check of Setup) 2 times, the second time with another `RANDOM_SEED`, each replicate as its own experiment (own timestamp and script copy, see The Experiment Loop). Log each replicate as its own `model` note with status `baseline` and `parent=` the starting model.
-2. Compute the noise floor as the sample standard deviation of the objective across those replicates. For exactly 2 replicates use `sigma = |x1 - x2| / sqrt(2)`.
-3. Use the replicate with the script's own `RANDOM_SEED` as the current best: experiments run with that seed, so they are compared at equal seeds.
-4. Record the noise floor in the `sigma=` field of every `model` note of the session from the second baseline replicate on. The keep threshold is `delta > 2 * sigma`.
+1. Run the starting model script (as it is after the seed check of Setup) 3 times: first with the script's own `RANDOM_SEED`, then with two other seeds (1337, 2024 and 4242 so far), changing `RANDOM_SEED` alone. Each replicate is its own experiment (own timestamp and script copy, see The Experiment Loop), logged as its own `model` note with status `baseline` and `parent=` the starting model. If the seed check of Setup changed the script, run the first replicate once more with the same seed: its diagnostics must be identical, otherwise reproducibility is not fixed yet. Log that rerun as a `baseline` note too.
+2. Compute the noise floor `sigma` as the sample standard deviation (with `n - 1`) of the objective over the three replicates.
+3. The three seeds are the session's paired seeds: every experiment runs at each of them and is compared seed by seed with the current best at the same seed.
+4. Record the noise floor in the `sigma=` field of every `model` note of the session from the third baseline replicate on. The keep rule is in step 7 of The Experiment Loop.
 
 ## Example Iteration: Wrapping One Learner in a Hyperparameter Search
 
@@ -277,7 +277,7 @@ notes add model '<summary>' --timestamp <timestamp> < <timestamp>.py
 The summary is a single line: the status first, then always the same fields in the same order, then ` | ` and the description:
 
 ```
-<status> ncorr=<ncorr> nbmc=<nbmc> sharpe=<sharpe> metric=<metric> sigma=<sigma> delta=<delta> parent=<timestamp> | <description>
+<status> ncorr=<ncorr> nbmc=<nbmc> sharpe=<sharpe> metric=<metric> sigma=<sigma> delta=<delta> hours=<hours> parent=<timestamp> | <description>
 ```
 
 - status: `baseline`, `keep`, `discard`, or `crash`; `manual` marks models the user made by hand outside a session
@@ -286,39 +286,41 @@ The summary is a single line: the status first, then always the same fields in t
 - sharpe: `validationCorrV4Sharpe`, the Sharpe of the entire model, 6 decimals - use 0.000000 for crashes
 - metric: the Metric, 6 decimals - use 0.000000 for crashes
 - sigma: the session's noise floor of the objective, 6 decimals
-- delta: `objective - current best objective`, signed, 6 decimals (e.g. `+0.002181`, `-0.000410`)
+- delta: the mean over the paired seeds of `objective - current best objective at that seed`, signed, 6 decimals (e.g. `+0.002181`, `-0.000410`)
+- hours: wall-clock run time in hours, 2 decimals, from the first to the last timestamped line of `run.log` (for a crash, until it died; for several seeds, the longest run)
 - parent: timestamp of the model this experiment's script was copied from (the current best when it started, the starting model for baselines)
-- description: short text description of what this experiment tried, including a link (if based on idea found online), with the target audience of a software engineer with some ML engineering experience but not deep ML research background. Say how the delta compares to the keep threshold and how `sharpe` and `nbmc` each moved against the current best, whatever the objective is; when the objective is not the Metric, give its value too. Flag a keep that raises capacity as stride-sensitive. It is the only free text, so it goes last, after the first ` | `.
+- description: short text description of what this experiment tried, including a link (if based on idea found online), with the target audience of a software engineer with some ML engineering experience but not deep ML research background. Give the objective and `sharpe` for each paired seed, say how the delta compares to the keep threshold and how `sharpe` and `nbmc` each moved against the current best on each seed, whatever the objective is; when the objective is not the Metric, give its value too. Label a keep by the every-seed rule as a flagged keep, and a keep that raises capacity as stride-sensitive. It is the only free text, so it goes last, after the first ` | `.
 
-A field that does not apply is `-`: `sigma` on the first baseline replicate, `delta` on baselines and crashes, `sigma` and `delta` on `manual` notes. Follow-up ideas the run suggested go into separate `idea` notes, e.g. `notes add idea 'try LR 0.06 for the FNN from=20261005134705'` with the details on stdin.
+A field that does not apply is `-`: `sigma` on the first two baseline replicates, `delta` on baselines and crashes, `sigma`, `delta` and `hours` on `manual` notes. Follow-up ideas the run suggested go into separate `idea` notes, e.g. `notes add idea 'try LR 0.06 for the FNN from=20261005134705'` with the details on stdin.
 
-An experiment that is run with several seeds is one note, not one note per seed: its text is the script with the first seed, its fields are the means over the seeds, and the description names the seeds and the objective for each of them.
+An experiment is one note, not one note per paired seed: its text is the script with the script's own `RANDOM_SEED`, and its fields are the means over the seeds. Only the baseline replicates are one note each.
 
 The `idea` notes list only what is still open. When an experiment tries an idea, delete its note (`notes delete <timestamp>`) in the same step that adds the `model` note: the outcome, and for a failure the reason, is in that model note's description. If only a part of the idea was tried, replace the note (delete it, then add it again with the same `--timestamp`) so that it says what was tried (the model timestamps, and why it failed) and what remains.
 
-The current best is the newest `keep` of the session, or its best `baseline` before the first keep.
+The current best is the newest `keep` of the session, or the three baseline replicates before the first keep.
 
 Example `notes list model`:
 
 ```
-20261113091237 model baseline ncorr=0.010400 nbmc=0.001200 sharpe=0.652000 metric=0.121600 sigma=- delta=- parent=20261101080000 | baseline run 1/2
-20261113113002 model baseline ncorr=0.010100 nbmc=0.001150 sharpe=0.631000 metric=0.117600 sigma=0.002828 delta=- parent=20261101080000 | baseline run 2/2
-20261113134705 model keep ncorr=0.010900 nbmc=0.001500 sharpe=0.688000 metric=0.135200 sigma=0.002828 delta=+0.013600 parent=20261113091237 | increase LR to 0.04 for FeedforwardNeuralNetworkRegressor (> 2 sigma; sharpe +0.036, nbmc +0.0003)
-20261114080551 model discard ncorr=0.010700 nbmc=0.001300 sharpe=0.701000 metric=0.127200 sigma=0.002828 delta=-0.008000 parent=20261113134705 | lowered the neutralization to 0.25 (< 2 sigma; sharpe +0.013, nbmc -0.0002)
-20261114112014 model crash ncorr=0.000000 nbmc=0.000000 sharpe=0.000000 metric=0.000000 sigma=0.002828 delta=- parent=20261113134705 | double FeedforwardNeuralNetworkRegressor model depth (OOM)
+20261113091237 model baseline ncorr=0.010400 nbmc=0.001200 sharpe=0.652000 metric=0.121600 sigma=- delta=- hours=1.52 parent=20261101080000 | baseline run 1/3, seed 1337
+20261113105012 model baseline ncorr=0.010100 nbmc=0.001150 sharpe=0.631000 metric=0.117600 sigma=- delta=- hours=1.49 parent=20261101080000 | baseline run 2/3, seed 2024
+20261113122510 model baseline ncorr=0.009800 nbmc=0.000700 sharpe=0.610000 metric=0.100800 sigma=0.011037 delta=- hours=1.55 parent=20261101080000 | baseline run 3/3, seed 4242; 2 sigma 0.022074
+20261113134705 model keep ncorr=0.011033 nbmc=0.001333 sharpe=0.670000 metric=0.130933 sigma=0.011037 delta=+0.017600 hours=1.61 parent=20261113091237 | FLAGGED KEEP: increase LR to 0.04 for FeedforwardNeuralNetworkRegressor; Metric 0.1392/0.1344/0.1192 (+0.0176/+0.0168/+0.0184), below 2 sigma but up on every seed; sharpe +0.038/+0.041/+0.038; nbmc up on every seed
+20261113185530 model discard ncorr=0.011233 nbmc=0.001317 sharpe=0.672000 metric=0.132000 sigma=0.011037 delta=+0.001067 hours=1.58 parent=20261113134705 | lowered the neutralization to 0.25; Metric 0.1376/0.1328/0.1256 (-0.0016/-0.0016/+0.0064), below 2 sigma; sharpe +0.011/-0.012/+0.007; nbmc -0.0001/-0.0001/+0.0002
+20261114003012 model crash ncorr=0.000000 nbmc=0.000000 sharpe=0.000000 metric=0.000000 sigma=0.011037 delta=- hours=0.40 parent=20261113134705 | double FeedforwardNeuralNetworkRegressor model depth (OOM at seed 1337)
 ```
 
 ## The Experiment Loop
 
-LOOP FOREVER:
+LOOP FOREVER until the user instructs to stop, then run Wrap-up:
 
 1. Find the current best and its script `<timestamp>.py` on disk.
 2. Take the experiment's timestamp as now (`date -u +%Y%m%d%H%M%S`) and copy the current best's script to `<timestamp>.py`.
 3. Tune that script with an experimental idea by directly hacking the code.
-4. Run the experiment: append the `FitDownsamplerBySample` wrapper (see Experimentation) to `<timestamp>.py` unless it is already there from a previous attempt, then `timeout 2h /app/venv/bin/numerai-run --model <timestamp> --retrain --diagnose local --diagnose-embargo 60 > run.log 2>&1` (redirect everything - do NOT use tee or let output flood your context). Launch it in the background (the Bash tool's `run_in_background`): a foreground call times out long before the run ends. Its completion wakes you, so you may end the turn while it runs (see How Your Turns End).
-5. Read out the results: `grep -E "validationCorrV4Mean:|validationCorrV4Sharpe:|validationBmcMean:" run.log`, then compute the Metric
+4. Run the experiment at each paired seed in turn, starting with the script's own `RANDOM_SEED`: set `RANDOM_SEED` in `<timestamp>.py` to the seed, append the `FitDownsamplerBySample` wrapper (see Experimentation) unless it is already there from a previous attempt, then `timeout 2h /app/venv/bin/numerai-run --model <timestamp> --retrain --diagnose local --diagnose-embargo 60 > run.log 2>&1` (redirect everything - do NOT use tee or let output flood your context). Launch it in the background (the Bash tool's `run_in_background`): a foreground call times out long before the run ends. Its completion wakes you, so you may end the turn while it runs (see How Your Turns End).
+5. After each run, read out the results: `grep -E "validationCorrV4Mean:|validationCorrV4Sharpe:|validationBmcMean:" run.log`, compute the Metric and the run time, then start the next seed (each run overwrites `run.log`). After the last seed, set `RANDOM_SEED` back to the script's own seed.
 6. If the grep output is empty, the run crashed. Run tail -n 50 run.log to read the Python stack trace and attempt a fix in the experiment's script, then re-run. If you can't get things to work after more than a few attempts, give up and treat this as a failure ("crash").
-7. Compute `delta = objective - current best objective`. The status is `keep` if and only if `delta > 2 * sigma` (it becomes the new current best), otherwise `discard`.
+7. Compute `delta`, the mean over the paired seeds of `objective - current best objective at that seed`. The status is `keep` if `delta > 2 * sigma`, or if the objective and `sharpe` both rose on every paired seed (a flagged keep); otherwise `discard`. A keep becomes the new current best.
 8. Remove the wrapper from the script (see Experimentation), then add the `model` note (see Logging Results), plus `idea` notes for follow-ups, and delete or rewrite the `idea` note that the experiment tried.
 9. Clean up: `rm -f workspace/models/<timestamp>.pkl`, the experiment's own pickle (left behind, `tournament.cron` would submit it daily to the placeholder). Never delete any other pickle in `workspace/models/`: those are production models submitted daily by `tournament.cron`. Then keep only the current best's script on disk: delete the experiment's script after a `discard` or `crash`, and the previous best's script after a `keep`. Only delete a script whose `model` note exists, and never a file tracked by git (`git ls-files --error-unmatch <file>` succeeds).
 
@@ -345,14 +347,11 @@ The stops the user does want:
 
 - An experiment is running in the background. End the turn; its completion wakes you. Work that does not depend on its result, such as researching the next idea, may come first.
 - Nothing can move without the user, or what blocks you is outside what you may change: `shrubbery` broken, the GPU unavailable, the data download or the Numerai API failing, the notes store unreadable. End the turn with a line starting `BLOCKED:` that says what it is.
-- The user asks you to stop. Run Wrap-up.
+- The user asks you to stop. Run Wrap-up: its question about the Confirmation ends the turn.
 
 None of this overrides the need to confirm a risky or destructive action with the user, such as deleting anything in `workspace/models/` other than the running experiment's own pickle.
 
 The skill's Stop hook holds you to this: while `workspace/autoresearch.session` names this session, a turn that ends with no run in flight and no `BLOCKED:` line is sent back to you, at most three times in a row without a new `run.log`.
-
-As an example use case, a user might leave you running while they sleep. If each experiment takes you 2 hours then you can run approx. 4 experiments over the duration of the average human sleep. The user then wakes up to experimental results, all completed by you while they slept!
-
 ## Wrap-up
 
 When the user interrupts you or asks you to stop:
@@ -361,6 +360,17 @@ When the user interrupts you or asks you to stop:
 2. Finish logging the in-flight result as a `model` note (with status `crash` if it died) and clean up as in step 9 of the loop.
 3. Ensure the current best's script is the only experiment script left on disk, and tell the user its timestamp so the next session can start from it.
 4. Propose eval-harness improvements. During the loop the harness stays frozen so the metric stays comparable; at wrap-up you may suggest changes to it, because the next session re-baselines anyway. Add them as `idea` notes; if a proposal is trivially small you may also apply it, in a separate, clearly-labelled commit that touches nothing else.
+5. If the current best is not the starting model, ask the user whether to run the Confirmation, and end the turn with that question. Give the current best's timestamp, its delta against `2 * sigma` and its per-seed results, and recommend yes or no: an improvement far above `2 * sigma` on every seed may not need one, while a flagged keep, a stride-sensitive keep or a change of the kind that has flipped at full training before (target choice, ensembler choice) does. On yes, run the Confirmation and report its verdict.
+
+## Confirmation
+
+The loop screens with `FitDownsamplerBySample(sample_stride=10)`, and stride-10 winners have lost at full training before. The Confirmation trains the current best and the starting model in full, on the same day's data, at the script's own `RANDOM_SEED`. It takes two full trainings of several hours each, so it runs only when the user says yes at Wrap-up. Run each training in the background, as in the loop.
+
+1. Reference: skip this step if the notes already hold a full training of the starting model on today's data. Otherwise take a timestamp `<R>` as now, recreate the starting model's script as `<R>.py` (`notes show <start> > <R>.py`) and run `timeout 6h /app/venv/bin/numerai-run --model <R> --retrain --diagnose local --diagnose-embargo 60 > run.log 2>&1`. Never train the starting model under its own timestamp: if it is deployed, `--retrain` overwrites its production pickle. Add a `baseline` note at `<R>` with `parent=<start>` and a description starting `FULL TRAINING same-day reference`, then delete `workspace/models/<R>.pkl` and `<R>.py`.
+2. Candidate: take a timestamp `<C>` as now and train the current best's script `<best>.py` (no wrapper) under its own timestamp: `timeout 6h /app/venv/bin/numerai-run --model <best> --retrain --diagnose local --diagnose-embargo 60 > run.log 2>&1`, so that `workspace/models/<best>.pkl` is the full training that deployment needs. Add the `model` note at `<C>` with the text of `<best>.py` and `parent=<best>`; there is no `<C>.py`.
+3. Same day: the members the session did not change must have the same ensembler-holdout scores in both runs. If they differ, the data changed between the runs: run the reference again.
+4. Verdict: the candidate is `keep` if its objective and `sharpe` both at least match the reference's, otherwise `discard`. Its `delta` is its objective minus the reference's, and `sigma` is `-`. The description starts `FULL TRAINING`, names the reference and says the check is at one seed (a change in the ensembler's pick has moved full-training scores by 0.014).
+5. Pickle: after a `discard`, delete `workspace/models/<best>.pkl`; after a `keep`, leave it for deployment (until the model is registered, `tournament.cron` submits it to the placeholder, which is harmless). Never delete any other pickle.
 
 ## Deployment
 
