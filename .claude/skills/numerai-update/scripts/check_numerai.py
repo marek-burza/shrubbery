@@ -12,13 +12,21 @@ Prints a markdown digest of machine-readable sources:
 Usage: python check_numerai.py [--since 2026-06-01] [--shrubbery ../shrubbery] [--models-dir workspace/models]
 """
 
+# Code structure, to keep when editing this file:
+# - Write code as small functions whose names state exactly what each does
+#   (e.g. `extract_zip_safely`, `report_unused_runtime_dependencies`).
+# - Keep code and functions short, concise, understandable and readable to a single SWE
+#   reviewing: roughly under 30 lines, one responsibility each. No long monolithic functions.
+# - Why: the code is audited personally by its maintainer.
+
 import argparse
 import html
 import io
 import json
 import re
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -28,6 +36,14 @@ FORUM = 'https://forum.numer.ai'
 BLOG_RSS = 'https://blog.numer.ai/rss/'
 PYPI = 'https://pypi.org/pypi/numerapi/json'
 CHANGELOG = 'https://raw.githubusercontent.com/numerai/numerapi/master/CHANGELOG.md'
+TIMESTAMP = '%Y-%m-%dT%H:%M:%SZ'
+BENCHMARK_NON_MODEL_COLUMNS = ('id', 'era', 'data_type', 'numerai_ticker', 'date')
+DEFAULT_LOOKBACK_DAYS = 180
+BULK_REWRITE_SECONDS = 600
+BULK_REWRITE_WARNING = (
+    '\n**Warning:** all model files were written within 10 minutes of each other — likely a bulk '
+    're-serialization/copy, not training. Do not use these times as training dates.'
+)
 
 
 def fetch(url: str) -> bytes:
@@ -36,108 +52,175 @@ def fetch(url: str) -> bytes:
         return response.read()
 
 
-def text(fragment: str, limit: int = 400) -> str:
+def html_to_plain_excerpt(fragment: str, limit: int = 400) -> str:
     plain = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', html.unescape(fragment))).strip()
     return plain[:limit] + ('…' if len(plain) > limit else '')
 
 
-def payout_history(napi: NumerAPI) -> list[str]:
-    rounds = sorted(napi.list_rounds(), key=lambda r: r['number'])
-    lines, previous = [], None
+def payout_scores(round_: dict) -> list[str]:
+    return sorted(f"{c['displayName']}×{c['defaultMultiplier']:g} ({c['totalScoreDays']}d)"
+                  for c in round_['roundScoreConfigs'] if c.get('isPayout'))
+
+
+def payout_change_rows(rounds: list[dict]) -> list[str]:
+    rows, previous = [], None
     for round_ in rounds:
-        payout = sorted(f"{c['displayName']}×{c['defaultMultiplier']:g} ({c['totalScoreDays']}d)"
-                        for c in round_['roundScoreConfigs'] if c.get('isPayout'))
+        payout = payout_scores(round_)
         signature = (round_['target'], tuple(payout))
         if signature != previous:
-            lines.append(f"| {round_['number']} | {round_['openTime']:%Y-%m-%d} | {round_['target']} | {', '.join(payout) or '—'} |")
+            rows.append(f"| {round_['number']} | {round_['openTime']:%Y-%m-%d} | {round_['target']} | "
+                        f"{', '.join(payout) or '—'} |")
             previous = signature
+    return rows
+
+
+def payout_history(napi: NumerAPI) -> list[str]:
+    rounds = sorted(napi.list_rounds(), key=lambda r: r['number'])
     current = rounds[-1]
-    header = [f"Current round {current['number']} (open {current['openTime']:%Y-%m-%dT%H:%M:%SZ}): "
-              f"target `{current['target']}`.\n", '| from round | open date | main target | payout scores × multiplier |',
+    header = [(f"Current round {current['number']} (open {current['openTime']:{TIMESTAMP}}): "
+              f"target `{current['target']}`.\n"), '| from round | open date | main target | payout scores × multiplier |',
               '|---|---|---|---|']
-    return header + lines
+    return header + payout_change_rows(rounds)
+
+
+def version_sort_key(version: str) -> list[int]:
+    return [int(x) for x in re.findall(r'\d+', version)]
+
+
+def dataset_versions(napi: NumerAPI) -> list[str]:
+    return sorted({f.split('/')[0] for f in napi.list_datasets() if '/' in f}, key=version_sort_key)
+
+
+def benchmark_model_names(napi: NumerAPI, version: str) -> list[str]:
+    query = 'query($f:String!){dataset(filename:$f)}'
+    url = napi.raw_query(query, {'f': f'{version}/live_benchmark_models.parquet'})['data']['dataset']
+    schema = pq.read_schema(io.BytesIO(fetch(url)))
+    return [c for c in schema.names if c not in BENCHMARK_NON_MODEL_COLUMNS]
 
 
 def datasets(napi: NumerAPI) -> list[str]:
-    files = napi.list_datasets()
-    versions = sorted({f.split('/')[0] for f in files if '/' in f}, key=lambda v: [int(x) for x in re.findall(r'\d+', v)])
+    versions = dataset_versions(napi)
     latest = versions[-1]
-    url = napi.raw_query('query($f:String!){dataset(filename:$f)}', {'f': f'{latest}/live_benchmark_models.parquet'})['data']['dataset']
-    benchmarks = [c for c in pq.read_schema(io.BytesIO(fetch(url))).names if c not in ('id', 'era', 'data_type', 'numerai_ticker', 'date')]
-    return [f'Versions: {", ".join(versions)} — latest **{latest}**.', f'Benchmark models in {latest}: {", ".join(benchmarks)}']
+    return [f'Versions: {", ".join(versions)} — latest **{latest}**.',
+            f'Benchmark models in {latest}: {", ".join(benchmark_model_names(napi, latest))}']
+
+
+def forum_announcement_topics() -> list[dict]:
+    return json.loads(fetch(f'{FORUM}/c/announcements/8.json'))['topic_list']['topics']
+
+
+def parse_forum_time(value: str) -> datetime:
+    return datetime.fromisoformat(value)
+
+
+def forum_topic_line(topic: dict, created: datetime) -> str:
+    first = json.loads(fetch(f"{FORUM}/t/{topic['id']}.json"))['post_stream']['posts'][0]
+    return (f"- {created:%Y-%m-%d} [{topic['title']}]({FORUM}/t/{topic['id']}) "
+            f"(replies {topic['posts_count'] - 1}, last {topic['last_posted_at'][:10]}): "
+            f"{html_to_plain_excerpt(first['cooked'])}")
 
 
 def forum(since: datetime) -> list[str]:
-    topics = json.loads(fetch(f'{FORUM}/c/announcements/8.json'))['topic_list']['topics']
     lines = []
-    for topic in sorted(topics, key=lambda t: t['created_at'], reverse=True):
-        created = datetime.fromisoformat(topic['created_at'].replace('Z', '+00:00'))
-        if created < since:
-            continue
-        first = json.loads(fetch(f"{FORUM}/t/{topic['id']}.json"))['post_stream']['posts'][0]
-        lines.append(f"- {created:%Y-%m-%d} [{topic['title']}]({FORUM}/t/{topic['id']}) "
-                     f"(replies {topic['posts_count'] - 1}, last {topic['last_posted_at'][:10]}): {text(first['cooked'])}")
+    for topic in sorted(forum_announcement_topics(), key=lambda t: t['created_at'], reverse=True):
+        created = parse_forum_time(topic['created_at'])
+        if created >= since:
+            lines.append(forum_topic_line(topic, created))
     return lines or ['- none']
+
+
+def parse_rss_item(item: str) -> tuple[str, str, datetime]:
+    title = re.search(r'<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>', item, re.DOTALL).group(1)
+    link = re.search(r'<link>(.*?)</link>', item).group(1)
+    pub_date = re.search(r'<pubDate>(.*?)</pubDate>', item).group(1)
+    published = datetime.strptime(pub_date, '%a, %d %b %Y %H:%M:%S %Z').replace(tzinfo=UTC)
+    return title, link, published
 
 
 def blog(since: datetime) -> list[str]:
     feed = fetch(BLOG_RSS).decode()
     lines = []
-    for item in re.findall(r'<item>(.*?)</item>', feed, re.S):
-        title = re.search(r'<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>', item, re.S).group(1)
-        link = re.search(r'<link>(.*?)</link>', item).group(1)
-        published = datetime.strptime(re.search(r'<pubDate>(.*?)</pubDate>', item).group(1), '%a, %d %b %Y %H:%M:%S %Z').replace(tzinfo=timezone.utc)
+    for item in re.findall(r'<item>(.*?)</item>', feed, re.DOTALL):
+        title, link, published = parse_rss_item(item)
         if published >= since:
             lines.append(f'- {published:%Y-%m-%d} [{html.unescape(title)}]({link})')
     return lines or ['- none']
 
 
-def numerapi_status(shrubbery: Path) -> list[str]:
-    lock = (shrubbery / 'uv.lock').read_text() if (shrubbery / 'uv.lock').exists() else ''
+def locked_numerapi_version(shrubbery: Path) -> str:
+    lock_file = shrubbery / 'uv.lock'
+    lock = lock_file.read_text() if lock_file.exists() else ''
     match = re.search(r'name = "numerapi"\nversion = "([^"]+)"', lock)
-    locked = match.group(1) if match else 'unknown'
+    return match.group(1) if match else 'unknown'
+
+
+def pypi_releases_by_date() -> list[tuple[str, str]]:
     releases = json.loads(fetch(PYPI))['releases']
-    dated = sorted((files[0]['upload_time'][:10], version) for version, files in releases.items() if files)
-    lines = [f'Locked in shrubbery: **{locked}**; latest on PyPI: **{dated[-1][1]}** ({dated[-1][0]}).',
-             'Recent releases: ' + ', '.join(f'{v} ({d})' for d, v in dated[-6:]), '', 'CHANGELOG entries newer than the locked version:']
-    changelog = fetch(CHANGELOG).decode()
-    for section in re.split(r'\n(?=## \[)', changelog):
+    return sorted((files[0]['upload_time'][:10], version) for version, files in releases.items() if files)
+
+
+def changelog_sections_newer_than(locked: str) -> list[str]:
+    sections = []
+    for section in re.split(r'\n(?=## \[)', fetch(CHANGELOG).decode()):
         version = re.match(r'## \[([^\]]+)\]', section)
         if not version:
             continue
         if version.group(1) == locked:
             break
-        lines.append(section.strip())
-    if lines[-1].endswith('locked version:'):
-        lines.append('- none')
-    return lines
+        sections.append(section.strip())
+    return sections
+
+
+def numerapi_status(shrubbery: Path) -> list[str]:
+    locked = locked_numerapi_version(shrubbery)
+    dated = pypi_releases_by_date()
+    newer = changelog_sections_newer_than(locked)
+    return [f'Locked in shrubbery: **{locked}**; latest on PyPI: **{dated[-1][1]}** ({dated[-1][0]}).',
+            'Recent releases: ' + ', '.join(f'{v} ({d})' for d, v in dated[-6:]), '',
+            'CHANGELOG entries newer than the locked version:', *(newer or ['- none'])]
+
+
+def model_files_in(models_dir: Path) -> list[Path]:
+    return [f for f in sorted(models_dir.glob('*')) if f.is_file()] if models_dir.exists() else []
+
+
+def model_file_row(file: Path) -> str:
+    written = datetime.fromtimestamp(file.stat().st_mtime, UTC)
+    return f'| {file.name} | {written:{TIMESTAMP}} | {file.stat().st_size / 1e9:.2f} GB |'
+
+
+def written_in_bulk(files: list[Path]) -> bool:
+    mtimes = [f.stat().st_mtime for f in files]
+    return len(files) > 1 and max(mtimes) - min(mtimes) < BULK_REWRITE_SECONDS
 
 
 def model_files(models_dir: Path) -> list[str]:
-    files = [f for f in sorted(models_dir.glob('*')) if f.is_file()] if models_dir.exists() else []
+    files = model_files_in(models_dir)
     if not files:
         return [f'No model files in {models_dir}']
-    rows = [f'| {f.name} | {datetime.fromtimestamp(f.stat().st_mtime, timezone.utc):%Y-%m-%dT%H:%M:%SZ} | {f.stat().st_size / 1e9:.2f} GB |'
-            for f in files]
-    lines = ['| file | last written (mtime, UTC) | size |', '|---|---|---|', *rows]
-    mtimes = [f.stat().st_mtime for f in files]
-    if len(files) > 1 and max(mtimes) - min(mtimes) < 600:
-        # Training the models takes hours each; all files written within minutes means a bulk rewrite
-        lines.append('\n**Warning:** all model files were written within 10 minutes of each other — likely a bulk '
-                     're-serialization/copy, not training. Do not use these times as training dates.')
+    lines = ['| file | last written (mtime, UTC) | size |', '|---|---|---|', *map(model_file_row, files)]
+    if written_in_bulk(files):
+        lines.append(BULK_REWRITE_WARNING)
     return lines
 
 
-def main() -> None:
+def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--since', help='Earliest announcement date (default: 180 days ago)')
     parser.add_argument('--shrubbery', type=Path, default=Path('../shrubbery'))
     parser.add_argument('--models-dir', type=Path, default=Path('workspace/models'))
-    args = parser.parse_args()
-    since = (datetime.fromisoformat(args.since).replace(tzinfo=timezone.utc) if args.since
-             else datetime.now(timezone.utc) - timedelta(days=180))
+    return parser.parse_args()
+
+
+def since_date(since: str | None) -> datetime:
+    if since:
+        return datetime.fromisoformat(since).replace(tzinfo=UTC)
+    return datetime.now(UTC) - timedelta(days=DEFAULT_LOOKBACK_DAYS)
+
+
+def digest_sections(args: argparse.Namespace, since: datetime) -> list[tuple[str, Callable[[], list[str]]]]:
     napi = NumerAPI()
-    sections = [
+    return [
         ('Payout and main-target history (API)', lambda: payout_history(napi)),
         ('Datasets (API)', lambda: datasets(napi)),
         (f'Forum announcements since {since:%Y-%m-%d}', lambda: forum(since)),
@@ -145,13 +228,22 @@ def main() -> None:
         ('numerapi', lambda: numerapi_status(args.shrubbery)),
         ('Model files', lambda: model_files(args.models_dir)),
     ]
-    output = [f'# Numerai update digest — {datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}']
-    for title, build in sections:
-        try:
-            body = build()
-        except Exception as error:  # one unreachable source must not hide the others
-            body = [f'**Failed:** {error!r} — check this source manually.']
-        output += ['', f'## {title}', '', *body]
+
+
+def render_section_or_its_failure(title: str, build: Callable[[], list[str]]) -> list[str]:
+    try:
+        body = build()
+    except Exception as error:  # noqa: BLE001
+        body = [f'**Failed:** {error!r} — check this source manually.']
+    return ['', f'## {title}', '', *body]
+
+
+def main() -> None:
+    args = parse_arguments()
+    since = since_date(args.since)
+    output = [f'# Numerai update digest — {datetime.now(UTC):{TIMESTAMP}}']
+    for title, build in digest_sections(args, since):
+        output += render_section_or_its_failure(title, build)
     print('\n'.join(output))
 
 
