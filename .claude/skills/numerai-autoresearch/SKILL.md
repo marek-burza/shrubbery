@@ -52,55 +52,20 @@ Once you are done with this, kick off the experimentation.
 
 ## Experimentation
 
-Each experiment runs individually in sequence to give it full computational power of this machine and to avoid mutual interference when editing files - do not run experiments in parallel. The training script runs for a fixed time budget of no more than 2 hours. Launch an experiment as `/app/venv/bin/numerai-run --model <timestamp> --retrain --diagnose local --diagnose-embargo 60`: it trains the script `<timestamp>.py` on disk, stores `workspace/models/<timestamp>.pkl` and computes the validation diagnostics locally (nothing is uploaded for them). No Numerai model `${NUMERAI_MODEL_PREFIX}<timestamp>` is registered, so `numerai-run` submits its live predictions to the placeholder model `NUMERAI_MODEL_PLACEHOLDER`, which is harmless. The pickle is a throwaway.
-
-For experimentation the object assigned to `ESTIMATOR` is wrapped by appending the following code to the end of the experiment's script for the run, which trains on every 10th row (the rows are ordered by date, so every date keeps about a tenth of its rows and the number of dates stays as in full training):
-
-```python
-class FitDownsamplerBySample(
-    BaseEstimator, MetaEstimatorMixin, PrintableModelMixin
-):
-    def __init__(self, estimator: Any, sample_stride: int) -> None:
-        self.estimator = estimator
-        self.sample_stride = sample_stride
-
-    def fit(
-        self,
-        x: np.ndarray,
-        y: np.ndarray,
-        **kwargs: dict[str, Any],
-    ) -> 'FitDownsamplerBySample':
-        x = x[:: self.sample_stride]
-        y = y[:: self.sample_stride]
-        result = self.estimator.fit(x, y, **kwargs)
-        self.fitted_ = True
-        return result
-
-    def predict(self, x: np.ndarray) -> np.ndarray:
-        return self.estimator.predict(x)
-
-
-ESTIMATOR = FitDownsamplerBySample(
-    sample_stride=10,
-    estimator=ESTIMATOR,
-)
-```
-
-`FitDownsamplerBySample` is the row downsampler of earlier `shrubbery` versions, so the insert carries its definition. Append it as exactly these 29 lines: two blank lines followed by the 27-line block. The wrapper exists only while the experiment runs: remove it with `head -n -29` before adding the note, and check that `grep -c 'FitDownsamplerBySample' <script>` then prints 0, so the script on disk and its note `text` stay the full-training model. It is an idea-screening budget, not full training, so only changes whose result carries over to full training are worth screening (see What you CANNOT do). The stride stays at 10 for the whole session so all comparisons stay internally consistent; state it in the description of the baseline notes.
+Each experiment runs individually in sequence to give it full computational power of this machine and to avoid mutual interference when editing files - do not run experiments in parallel. Every run is a full training with a time budget of no more than 5 hours (a full run of the medium-feature-set model has taken 3.6 to 4.3 hours). Launch an experiment as `/app/venv/bin/numerai-run --model <timestamp> --retrain --diagnose local --diagnose-embargo 60`: it trains the script `<timestamp>.py` on disk, stores `workspace/models/<timestamp>.pkl` and computes the validation diagnostics locally (nothing is uploaded for them). No Numerai model `${NUMERAI_MODEL_PREFIX}<timestamp>` is registered, so `numerai-run` submits its live predictions to the placeholder model `NUMERAI_MODEL_PLACEHOLDER`, which is harmless. Only the current best's pickle is kept (see step 9 of The Experiment Loop).
 
 What you CAN do:
 
-- Modify the experiment's script `<timestamp>.py` - this is the only file you edit. Everything passed to `estimator` argument of `FitDownsamplerBySample` given to `NumeraiRunner` is fair game: model architecture, optimizer, hyperparameters, batch size, model size, etc. You may add class or function definitions to the script for use as part of the `estimator` argument of `FitDownsamplerBySample` given to `NumeraiRunner`.
+- Modify the experiment's script `<timestamp>.py` - this is the only file you edit. Everything assigned to `ESTIMATOR` is fair game: model architecture, optimizer, hyperparameters, batch size, model size, etc. You may add class or function definitions to the script for use as part of `ESTIMATOR`.
 
 What you CANNOT do:
 
 - Modify `shrubbery` package. It is read-only. It contains the fixed evaluation, data loading, training execution.
 - Install new packages or add dependencies. You can only use what's already in `/app/venv`.
 - Modify the evaluation harness. The diagnostics from `--diagnose local --diagnose-embargo 60` are the ground truth. The harness stays frozen for the whole session so the objective remains comparable across experiments.
-- Try a change whose result may not carry over to training without the downsampler. With a fraction of the rows, smaller and more regularized models win, and the ensembler selects on a much thinner holdout. So these are out of scope while the wrapper is on: reducing model capacity or adding regularization (depth, leaves, width, minimum leaf size, dropout, weight decay), cutting the number of trees, iterations or epochs, changing early-stopping patience, and tuning a threshold or tolerance to the size of the ensembler's holdout. Changes that do not depend on the amount of data are fine: seeds, learning rates, targets, mixing, selection logic, neutralization, the inner CV metric. If in doubt, do not run it: add an `idea` note that says it needs full training.
 - Remove a component (an ensemble member, an embedder, a target) only because this session's runs do not select it or it does not help this time. If there is a reason to believe that it will be used with other data, another seed or after a later change, it stays.
 
-The goal is simple: get the highest objective. Since the time budget is fixed, you don't need to worry about training time - it's always below 2 hours. Everything is fair game: change the architecture, the optimizer, the hyperparameters, the batch size, the model size. The only constraint is that the code runs without crashing and finishes within the time budget.
+The goal is simple: get the highest objective. Since the time budget is fixed, you don't need to worry about training time - it's always below 5 hours. Everything is fair game: change the architecture, the optimizer, the hyperparameters, the batch size, the model size. The only constraint is that the code runs without crashing and finishes within the time budget.
 
 Locally available VRAM is a hard constraint.
 
@@ -219,7 +184,7 @@ With the 3-fold `splitter`, a grid over `C` combinations costs `3 * C + 1` fits.
 
 Write the resulting fit count into a comment next to the knob, e.g. `population_size=11,  # 214 fits against the 433 a grid search over 144 combinations would make`.
 
-Keep `C` per iteration in the 8 to 24 range (two parameters at two or three values each, optionally times a short target list). That is what makes the difference between an experiment that fits the 2 hour budget and one that does not.
+Keep `C` per iteration in the 8 to 24 range (two parameters at two or three values each, optionally times a short target list). That is what makes the difference between an experiment that fits the 5 hour budget and one that does not: in full training the searched learner's fits dominate the run time, so size `C` from that learner's fit time in the baseline's `run.log`.
 
 ### Choosing the subset
 
@@ -229,15 +194,11 @@ Search in slices, most promising first, and carry each keep forward as the learn
 2. The single strongest knob for that learner (see the menu below).
 3. A second knob, paired with whatever won in step 2 if the two plausibly interact (depth with leaf size, subsample with colsample).
 
-While training is downsampled, leave out the values that cut capacity or add regularization against the learner's current setting (see What you CANNOT do).
-
 Layer-shape values must be tuples, not lists, so they stay hashable for the search cache.
 
 ### Logging a search iteration
 
 Two things make a search experiment reproducible in the notes: which learner and which parameter slice was searched, and what the search picked. Put the winning values in the description of the `model` note (they are the actual change), and add an `idea` note for any parameter that landed on the edge of its list, since that is a signal to extend the list next time. A search that picks the values the learner already had is a legitimate `discard`: it says the current setting is at a local optimum for that slice.
-
-A search over `num_leaves`, `min_child_samples`, `max_depth` or layer sizes at `sample_stride=10` in `FitDownsamplerBySample` may only move towards more capacity or less regularization (see What you CANNOT do); label such a winner as stride-sensitive in the description.
 
 ## Output Format
 
@@ -285,7 +246,7 @@ The summary is a single line: the status first, then always the same fields in t
 - delta: the mean over the paired seeds of `objective - current best objective at that seed`, signed, 6 decimals (e.g. `+0.002181`, `-0.000410`)
 - hours: wall-clock run time in hours, 2 decimals, from the first to the last timestamped line of `run.log` (for a crash, until it died; for several seeds, the longest run)
 - parent: timestamp of the model this experiment's script was copied from (the current best when it started, the starting model for baselines)
-- description: short text description of what this experiment tried, including a link (if based on idea found online), with the target audience of a software engineer with some ML engineering experience but not deep ML research background. Give the objective and `sharpe` for each paired seed, say how the delta compares to the keep threshold and how `sharpe` and `nbmc` each moved against the current best on each seed, whatever the objective is; when the objective is not the Metric, give its value too. Label a keep by the every-seed rule as a flagged keep, and a keep that raises capacity as stride-sensitive. It is the only free text, so it goes last, after the first ` | `.
+- description: short text description of what this experiment tried, including a link (if based on idea found online), with the target audience of a software engineer with some ML engineering experience but not deep ML research background. Give the objective and `sharpe` for each paired seed, say how the delta compares to the keep threshold and how `sharpe` and `nbmc` each moved against the current best on each seed, whatever the objective is; when the objective is not the Metric, give its value too. Label a keep by the every-seed rule as a flagged keep. It is the only free text, so it goes last, after the first ` | `.
 
 A field that does not apply is `-`: `sigma` on the first two baseline replicates, `delta` on baselines and crashes, `sigma`, `delta` and `hours` on `manual` notes. Follow-up ideas the run suggested go into separate `idea` notes, e.g. `notes add idea 'try LR 0.06 for the FNN from=20261005134705'` with the details on stdin.
 
@@ -313,16 +274,16 @@ LOOP FOREVER until the user instructs to stop, then run Wrap-up:
 1. Find the current best and its script `<timestamp>.py` on disk.
 2. Take the experiment's timestamp as now (`date -u +%Y%m%d%H%M%S`) and copy the current best's script to `<timestamp>.py`.
 3. Tune that script with an experimental idea by directly hacking the code.
-4. Run the experiment at each paired seed in turn, starting with the script's own `RANDOM_SEED`: set `RANDOM_SEED` in `<timestamp>.py` to the seed, append the `FitDownsamplerBySample` wrapper (see Experimentation) unless it is already there from a previous attempt, then `timeout 2h /app/venv/bin/numerai-run --model <timestamp> --retrain --diagnose local --diagnose-embargo 60 > run.log 2>&1` (redirect everything - do NOT use tee or let output flood your context). Launch it in the background (the Bash tool's `run_in_background`): a foreground call times out long before the run ends. Its completion wakes you, so you may end the turn while it runs (see How Your Turns End).
-5. After each run, read out the results: `grep -E "validationCorrV4Mean:|validationCorrV4Sharpe:|validationBmcMean:" run.log`, compute the Metric and the run time, then start the next seed (each run overwrites `run.log`). After the last seed, set `RANDOM_SEED` back to the script's own seed.
+4. Run the experiment at each paired seed in turn, ending with the script's own `RANDOM_SEED`, so that the `workspace/models/<timestamp>.pkl` each run overwrites is left as the training at the script's own seed: set `RANDOM_SEED` in `<timestamp>.py` to the seed, then `timeout 5h /app/venv/bin/numerai-run --model <timestamp> --retrain --diagnose local --diagnose-embargo 60 > run.log 2>&1` (redirect everything - do NOT use tee or let output flood your context). Launch it in the background (the Bash tool's `run_in_background`): a foreground call times out long before the run ends. Its completion wakes you, so you may end the turn while it runs (see How Your Turns End).
+5. After each run, read out the results: `grep -E "validationCorrV4Mean:|validationCorrV4Sharpe:|validationBmcMean:" run.log`, compute the Metric and the run time, then start the next seed (each run overwrites `run.log`).
 6. If the grep output is empty, the run crashed. Run tail -n 50 run.log to read the Python stack trace and attempt a fix in the experiment's script, then re-run. If you can't get things to work after more than a few attempts, give up and treat this as a failure ("crash").
 7. Compute `delta`, the mean over the paired seeds of `objective - current best objective at that seed`. The status is `keep` if `delta > 2 * sigma`, if the objective rose on every paired seed (a flagged keep), or if the Simplicity criterion keeps a change that makes the code simpler although it passes neither (a simplification keep, labelled as such in the description); otherwise `discard`. A keep becomes the new current best.
-8. Remove the wrapper from the script (see Experimentation), then add the `model` note (see Logging Results), plus `idea` notes for follow-ups, and delete or rewrite the `idea` note that the experiment tried.
-9. Clean up: `rm -f workspace/models/<timestamp>.pkl`, the experiment's own pickle (left behind, `tournament.cron` would submit it daily to the placeholder). Never delete any other pickle in `workspace/models/`: those are production models submitted daily by `tournament.cron`. Then keep only the current best's script on disk: delete the experiment's script after a `discard` or `crash`, and the previous best's script after a `keep`. Only delete a script whose `model` note exists, and never a file tracked by git (`git ls-files --error-unmatch <file>` succeeds).
+8. Add the `model` note (see Logging Results), plus `idea` notes for follow-ups, and delete or rewrite the `idea` note that the experiment tried.
+9. Clean up, so that only the current best's script and pickle are left on disk. After a baseline, a `discard` or a `crash`, delete the experiment's pickle (`rm -f workspace/models/<timestamp>.pkl`; left behind, `tournament.cron` would submit it daily to the placeholder) and, except for a baseline replicate that is still the current best, its script. After a `keep`, keep its pickle (the full training at the script's own seed that deployment needs) and delete the previous best's script, and its pickle if this session created it and it is not registered on the account (the user may have deployed it mid-session): `/app/venv/bin/python -c "import os,sys; from shrubbery.numerai.napi import numerai_models; sys.exit(os.environ['NUMERAI_MODEL_PREFIX'] + sys.argv[1] in numerai_models())" <timestamp>` exits 1 for a registered model. Never delete any other pickle in `workspace/models/`: those are production models submitted daily by `tournament.cron`, the starting model's among them. For the same reason, never run `--retrain` under a timestamp this session did not create: it overwrites that model's pickle. Only delete a script whose `model` note exists, and never a file tracked by git (`git ls-files --error-unmatch <file>` succeeds).
 
 The idea is that you are a completely autonomous researcher trying things out. If they work, keep. If they don't, discard. And you're advancing the current best so that you can iterate. If you feel like you're getting stuck in some way, you can rewind to an earlier model (its script is in its note) but you should probably do this very very sparingly (if ever).
 
-Timeout: Each experiment should take not more than 2 hours total. `timeout 2h` kills a run that exceeds it (exit status 124); treat that as a failure ("crash").
+Timeout: Each run should take not more than 5 hours. `timeout 5h` kills a run that exceeds it (exit status 124); treat that as a failure ("crash").
 
 Crashes: If a run crashes (OOM, a bug, etc.), use your judgment: If it's something simple and easy to fix (e.g. a typo, a missing import), fix it and re-run. If the idea itself is fundamentally broken, just skip it, log "crash" as the status in the note, and move on.
 
@@ -343,9 +304,9 @@ The stops the user does want:
 
 - An experiment is running in the background. End the turn; its completion wakes you. Work that does not depend on its result, such as researching the next idea, may come first.
 - Nothing can move without the user, or what blocks you is outside what you may change: `shrubbery` broken, the GPU unavailable, the data download or the Numerai API failing, the notes store unreadable. End the turn with a line starting `BLOCKED:` that says what it is.
-- The user asks you to stop. Run Wrap-up: its question about the Confirmation ends the turn.
+- The user asks you to stop. Run Wrap-up and end the turn with its report.
 
-None of this overrides the need to confirm a risky or destructive action with the user, such as deleting anything in `workspace/models/` other than the running experiment's own pickle.
+None of this overrides the need to confirm a risky or destructive action with the user, such as deleting anything in `workspace/models/` other than the pickles step 9 of The Experiment Loop deletes.
 
 The skill's Stop hook holds you to this: while `workspace/autoresearch.session` names this session, a turn that ends with no run in flight and no `BLOCKED:` line is sent back to you, at most three times in a row without a new `run.log`.
 ## Wrap-up
@@ -354,23 +315,12 @@ When the user interrupts you or asks you to stop:
 
 1. Mark the loop as stopped, so the Stop hook lets the turn end: `rm -f workspace/autoresearch.session workspace/autoresearch.nudges`.
 2. Finish logging the in-flight result as a `model` note (with status `crash` if it died) and clean up as in step 9 of the loop.
-3. Ensure the current best's script is the only experiment script left on disk, and tell the user its timestamp so the next session can start from it.
+3. Ensure the current best's script and its pickle are the only experiment files left on disk, and tell the user its timestamp so the next session can start from it or deploy it.
 4. Propose eval-harness improvements. During the loop the harness stays frozen so the metric stays comparable; at wrap-up you may suggest changes to it, because the next session re-baselines anyway. Add them as `idea` notes; if a proposal is trivially small you may also apply it, in a separate, clearly-labelled commit that touches nothing else.
-5. If the current best is not the starting model, ask the user whether to run the Confirmation, and end the turn with that question. Give the current best's timestamp, its delta against `2 * sigma` and its per-seed results, and recommend yes or no: an improvement far above `2 * sigma` on every seed may not need one, while a flagged keep, a stride-sensitive keep or a change of the kind that has flipped at full training before (target choice, ensembler choice) does. On yes, run the Confirmation and report its verdict.
-
-## Confirmation
-
-The loop screens with `FitDownsamplerBySample(sample_stride=10)`, and stride-10 winners have lost at full training before. The Confirmation trains the current best and the starting model in full, on the same day's data, at the script's own `RANDOM_SEED`. It takes two full trainings of several hours each, so it runs only when the user says yes at Wrap-up. Run each training in the background, as in the loop.
-
-1. Reference: skip this step if the notes already hold a full training of the starting model on today's data. Otherwise take a timestamp `<R>` as now, recreate the starting model's script as `<R>.py` (`notes show <start> > <R>.py`) and run `timeout 6h /app/venv/bin/numerai-run --model <R> --retrain --diagnose local --diagnose-embargo 60 > run.log 2>&1`. Never train the starting model under its own timestamp: if it is deployed, `--retrain` overwrites its production pickle. Add a `baseline` note at `<R>` with `parent=<start>` and a description starting `FULL TRAINING same-day reference`, then delete `workspace/models/<R>.pkl` and `<R>.py`.
-2. Candidate: take a timestamp `<C>` as now and train the current best's script `<best>.py` (no wrapper) under its own timestamp: `timeout 6h /app/venv/bin/numerai-run --model <best> --retrain --diagnose local --diagnose-embargo 60 > run.log 2>&1`, so that `workspace/models/<best>.pkl` is the full training that deployment needs. Add the `model` note at `<C>` with the text of `<best>.py` and `parent=<best>`; there is no `<C>.py`.
-3. Same day: the members the session did not change must have the same ensembler-holdout scores in both runs. If they differ, the data changed between the runs: run the reference again.
-4. Verdict: the candidate is `keep` if its objective and `sharpe` both at least match the reference's, otherwise `discard`. Its `delta` is its objective minus the reference's, and `sigma` is `-`. The description starts `FULL TRAINING`, names the reference and says the check is at one seed (a change in the ensembler's pick has moved full-training scores by 0.014).
-5. Pickle: after a `discard`, delete `workspace/models/<best>.pkl`; after a `keep`, leave it for deployment (until the model is registered, `tournament.cron` submits it to the placeholder, which is harmless). Never delete any other pickle.
 
 ## Deployment
 
-The user deploys a model, not the loop: usually the best `keep` at timestamp `<T>`, after the session. They register a Numerai model named `${NUMERAI_MODEL_PREFIX}<T>` first (until then its submissions go to the placeholder) and train it in full (the script has no `FitDownsamplerBySample` wrapper) with `numerai-run --model <T> --retrain`: `numerai-run` trains `<T>.py` on disk, or first writes the note's text to it (left on disk) if it is absent, and fails if there is no note at `<T>` either. Deployment adds no note: the model's name binds it to its note, and the `parent=` chain gives its provenance. Deployed models are never retrained, and their scripts are not committed.
+The user deploys a model, not the loop: usually the best `keep` at timestamp `<T>`, after the session. They register a Numerai model named `${NUMERAI_MODEL_PREFIX}<T>` (until then its submissions go to the placeholder). If the loop left `workspace/models/<T>.pkl` (the current best's full training at the script's own seed), it is the deployed artifact as it is; otherwise they train it with `numerai-run --model <T> --retrain`: `numerai-run` trains `<T>.py` on disk, or first writes the note's text to it (left on disk) if it is absent, and fails if there is no note at `<T>` either. Deployment adds no note: the model's name binds it to its note, and the `parent=` chain gives its provenance. Deployed models are never retrained, and their scripts are not committed.
 
 ## Sources for Experiment Ideas
 

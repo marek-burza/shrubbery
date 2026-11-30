@@ -6,7 +6,7 @@ You tidy the `idea` notes of the experiments log in `data/numerai.data`. An idea
 
 ## Read
 
-1. The Experiments Log and Logging Results sections of `.claude/skills/numerai-autoresearch/SKILL.md` (the formats of `model` and `idea` notes, the Metric), and its What you CANNOT do list (what may be screened at `sample_stride=10` and what needs full training).
+1. The Experiments Log and Logging Results sections of `.claude/skills/numerai-autoresearch/SKILL.md` (the formats of `model` and `idea` notes, the Metric), and its What you CANNOT do list.
 2. `notes list idea`, then `notes show <timestamp>` of every idea note. A note whose summary says `consolidated by numerai-sleeping` is the list of an earlier sleep; its entries are ideas like the others.
 3. `notes list model` holds one line per trained model and is large: search it with `grep` instead of reading it whole. A model script names the idea it tries in a comment at its top, `# Idea <timestamp>: ...` (older model notes cite it in their description as `idea <timestamp>`, or not at all). `notes show <timestamp>` gives a model's script, and `diff <(notes show <parent>) <(notes show <timestamp>)` the change it made.
 4. For an idea about shrubbery code or a skill: `git log --oneline --since=<idea date> -- src .claude/skills`, and `git log -S'<name>' --oneline` for a named function or setting.
@@ -39,14 +39,10 @@ Carry an entry of an earlier list over word for word unless its decision changed
 
 Consolidated by numerai-sleeping on <YYYY-mm-dd>. Ranked within each section by expected gain in the Metric per hour of compute. When an experiment tries an entry, its model note records the attempt and its outcome: remove the entry from this list.
 
-## Screen at stride 10
+## Experiments
 
 1. <the idea in one line> (from=<timestamp>, ...)
    <what to change; why, with the model timestamps and numbers behind it; the cost in runs and hours; for a partly tried idea, what was tried in which model notes and what remains>
-
-## Needs full training
-
-(changes the loop may not screen: capacity, regularization, stride-sensitive results, choices that flipped at full training before; several hours per run)
 
 ## Evaluation harness
 
