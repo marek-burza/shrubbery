@@ -84,7 +84,7 @@ Write the report:
 4. Divergences by class, each with its location (`file:line`, or `note <timestamp>:line` for a model script), what it says, what is true now, and the recommended change. Note when a change needs:
    - a new model (see step 3 for which changes reach a model only through training): a change to a model script, or one that needs training on new data, targets or code, becomes a new `model` note copied from the deployed one, since a note records the script as it was run; the new timestamp gives a new Numerai model name, which receives submissions only once it is registered on the account (until then they go to `NUMERAI_MODEL_PLACEHOLDER`);
    - a push to `main` (shrubbery dependency or code changes, which CI builds into the image);
-   - a re-baseline of the `numerai-autoresearch` noise floor (a changed experiment metric makes old `model` notes incomparable).
+   - a re-baseline of the `numerai-autoresearch` experiments (a changed experiment metric makes old `model` notes incomparable).
 5. Channels not checked, questions for the user.
 
 If you found a change through a channel not described in `references/channels.md`, recommend adding it there.

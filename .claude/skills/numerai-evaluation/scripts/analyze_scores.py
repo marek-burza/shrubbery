@@ -175,7 +175,7 @@ def before_after_test(
     span = timedelta(days=window)
     before, n_before = window_mean(series, when - span, when)
     after, n_after = window_mean(series, when, when + span)
-    blocks = max(window / block_days, 1.0)
+    blocks = window / block_days
     se = np.sqrt(2) * sigma / np.sqrt(blocks)
     delta = after - before
     return {
