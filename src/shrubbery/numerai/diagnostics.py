@@ -105,6 +105,14 @@ def per_date_scores(
     )
 
 
+def log_per_date_scores(scores: pd.DataFrame) -> None:
+    for date, row in scores.iterrows():
+        logger.info(
+            f'Numerai Diagnostics per date - {date}:'
+            f' {COLUMN_CORRV4}={row[COLUMN_CORRV4]} {COLUMN_BMC}={row[COLUMN_BMC]}'
+        )
+
+
 def compute_local_diagnostics(
     prediction_data: pd.DataFrame, embargo_business_days: int = 0
 ) -> dict[str, float]:
@@ -116,10 +124,12 @@ def compute_local_diagnostics(
     the hosted ones. Only dates more than `embargo_business_days` after
     the last date of `train.parquet` are scored, so that their targets do
     not overlap the training targets (the hosted diagnostics apply no
-    embargo; 60 matches 60-day targets).
+    embargo; 60 matches 60-day targets). Every scored date is logged with
+    its scores, so that runs can be compared date by date from their logs.
     """
     logger.info('Diagnostics mode: local')
     scores = per_date_scores(prediction_data, embargo_business_days)
+    log_per_date_scores(scores)
     metrics = {
         'erasAcceptedCount': float(len(scores)),
         **summarize('validationCorrV4', scores[COLUMN_CORRV4]),

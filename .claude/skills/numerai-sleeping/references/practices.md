@@ -24,6 +24,7 @@ Researched 2026-11-26. Each section says what the sources found, then how `numer
 20. Test on a copy, prune what is consolidated
 21. Hold out the test, scope the lessons
 22. Check the contracts between agents
+23. Name the source of each uncertainty
 
 ## 1. Dreaming is offline reflection on transcripts
 
@@ -157,6 +158,12 @@ MASS [21] improves a text workflow for a team of subagents (each subagent's role
 
 Applied: the reviewer checks the contracts between the skills, between a skill and its subagent briefs, and with the code in `src/`: what one side writes and another reads must be described alike, with the writer's definition as the reference. The live case at the time: `numerai-evaluation` described the `model` note without the `sharpe=` and `hours=` fields `numerai-autoresearch` writes. The cap of three edits per skill is a choice for reviewability, not a performance claim, which this paper's edit-size finding does not support either way. Not adopted: repeated probe draws against judging noise (cost), a check that later sessions adopt a fix rather than only lose its problem, and a validator from another model family (none is available, and the user's approval is the independent judge).
 
+## 23. Name the source of each uncertainty
+
+Henning [22] separates aleatoric uncertainty, from what the inputs cannot observe and more data of the same kind does not remove, from epistemic uncertainty, from what has not been learned yet: which hypothesis of the model is best (reduced by more data) and whether the truth lies in the model at all (misspecification, not reduced by more data). Low validation error can come from autocorrelation rather than predictive power ("predicting vs forecasting"); averages hide rare inputs and tails; a calibrated or covered quantity holds on average, not for a given case; and faithful uncertainty is worth its cost only where a decision uses it ("before investing in faithful uncertainty, ask what you gain from it"). Read 2026-11-30, a standalone introduction last updated 2026-11-01; its follow-up posts were not read.
+
+Applied, in the skills the sleeps maintain: numerai-autoresearch's 60-business-day embargo keeps overlapping targets from passing memorization off as prediction; its keep rule judges each comparison by a block bootstrap over the dates of the per-date scores, paired by seed, so that both seed noise and the sampling of market regimes enter one interval, instead of an unpaired noise floor from three seeds; the latest 52 scored dates are held out from the loop and checked once at Wrap-up, against the winner's curse of choosing among many tries on the same dates; the max drawdown is reported next to the mean. Predictions are ranked per era and scored by correlation, so only their order matters and no per-row predictive uncertainty is estimated. numerai-evaluation keeps its window at two independent blocks and treats an isolated |z| ≥ 2 among many tests as suggestive. In the sleep itself, the replay probe draws three answers per skill text and decides by majority, since one answer is one draw.
+
 ## Sources
 
 1. Lance Martin, "The components of agent memory", Anthropic Engineering, 2026-11-06. https://www.anthropic.com/engineering/components-of-agent-memory
@@ -180,3 +187,4 @@ Applied: the reviewer checks the contracts between the skills, between a skill a
 19. Ali Behrouz, Farnoosh Hashemi, Adel Javanmard, Vahab Mirrokni, "Language Models Need Sleep: Learning to Self-Modify and Consolidate Memories", arXiv 2606.03979, 2026. https://arxiv.org/abs/2606.03979
 20. Tong Zheng et al. (University of Maryland, Google DeepMind and others), "Dream-RSI: Recursive Self-Improvement through Evolving Worlds", arXiv 2609.14858, v2 2026-10-06. https://arxiv.org/abs/2609.14858
 21. Hyunin Lee, Jinglue Xu, Jeffrey Seely, Donghyun Lee, Somayeh Sojoudi, Matei Zaharia, Yujin Tang, "Recursive Self-Improvement through Multi-Agent Self-Supervision" (MASS), arXiv 2610.12176, 2026-10-08. https://arxiv.org/abs/2610.12176 ; Sakana AI's page on it: https://pub.sakana.ai/mass/
+22. Christian Henning, "An Introduction to Uncertainty in Machine Learning", last updated 2026-11-01, read 2026-11-30. https://chrhenning.com/blog/2026/introduction-to-uncertainty/

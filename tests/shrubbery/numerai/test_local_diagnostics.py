@@ -126,3 +126,19 @@ def test_aggregates_like_the_hosted_diagnostics() -> None:
     assert summary['xStd'] == pytest.approx(scores.std(ddof=1))
     assert summary['xSharpe'] == pytest.approx(-0.0375 / scores.std(ddof=1))
     assert summary['xMaxDrawdown'] == pytest.approx(-0.25)
+
+
+def test_logs_the_scores_of_every_scored_date(
+    validation: pd.DataFrame, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level('INFO', logger='shrubbery'):
+        compute_local_diagnostics(predictions(validation, COLUMN_TARGET))
+    lines = [
+        record.getMessage()
+        for record in caplog.records
+        if record.getMessage().startswith('Numerai Diagnostics per date - ')
+    ]
+    assert [
+        line.split(' - ')[1].split(':')[0] for line in lines
+    ] == SCORED_DATES
+    assert all(' corrV4=' in line and ' bmc=' in line for line in lines)
