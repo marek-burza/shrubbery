@@ -25,7 +25,7 @@ What a sleep leaves behind is its `sleep` note in the experiments log: the propo
 
 Run everything from the repository root. Python is `/app/venv/bin/python` in the container, else `uv run python`. `scripts/` below is `.claude/skills/numerai-sleeping/scripts/`, and `<out>` is this sleep's working folder, `workspace/analysis/sleep-<Generated as YYYYmmddHHMMSS>`.
 
-- `scripts/find_sessions.py` lists, as JSON, the sessions that loaded a `numerai-*` skill (role `used`) or only edited one (role `authored`), with the version of each skill body a session ran. With `--versions-dir` it saves those bodies and the current ones, for `diff -u`.
+- `scripts/find_sessions.py` lists, as JSON, the sessions that loaded a `numerai-*` skill (role `used`), only edited one with the Edit or Write tools (role `authored`), or only read, ran or changed its files otherwise, e.g. from Bash (role `consulted`), with the version of each skill body a session ran. With `--versions-dir` it saves those bodies and the current ones, for `diff -u`.
 - `scripts/digest_session.py` condenses one transcript into a digest of about 2% of its size: a header with counts, then one line per event, `<UTC time> <uuid8> <KIND> <text>`. Run it with `--help` once for the event kinds. `uuid8` is the start of the record's uuid, so `grep -F '"uuid":"<uuid8>' <transcript>` finds the raw record.
 - `notes` is short for `/app/venv/bin/shrubbery-notes --store data/numerai.data` (outside the container `uv run shrubbery-notes --store data/numerai.data`), run with `.env` loaded (`set -a; . ./.env; set +a`). Never print `SHRUBBERY_KEY`. The `model` and `idea` notes are defined in the Experiments Log and Logging Results sections of `numerai-autoresearch`, the `sleep` notes in step 8.5.
 - A skill's content hash identifies the text a review saw: `find .claude/skills/<skill> -type f -not -path '*/__pycache__/*' | sort | xargs sha256sum | sha256sum | cut -c1-12`.
@@ -36,7 +36,7 @@ Run everything from the repository root. Python is `/app/venv/bin/python` in the
 
 1. Note the current UTC time: it is this sleep's `Generated` time.
 2. Read the `SKILL.md` of every `numerai-*` skill and list their files (`find .claude/skills/numerai-* -type f -not -path '*/__pycache__/*'`).
-3. Find the earlier sleeps in their `sleep` notes (`notes list sleep`). The newest one's timestamp starts this sleep's window: read it in full (`notes show`), since its declines, open proposals, watch list, unresolved contradictions and the content hash at which each skill was last reviewed carry over. Read also the older ones that still hold an applied proposal whose verification is open (`no session yet`). Without a `sleep` note the window is open and nothing carries over. An earlier sleep's working folder may still exist; use it for detail, but rely on the notes.
+3. Find the earlier sleeps in their `sleep` notes (`notes list sleep`). The newest one's timestamp starts this sleep's window; for `git log --since` and `find_sessions.py --since` write it as ISO 8601 UTC (`20261130120546` as `2026-11-30T12:05:46Z`), since git silently reads the bare digits as the current time and lists nothing, and `find_sessions.py` rejects them. Read it in full (`notes show`), since its declines, open proposals, watch list, unresolved contradictions and the content hash at which each skill was last reviewed carry over. Read also the older ones that still hold an applied proposal whose verification is open (`no session yet`). Without a `sleep` note the window is open and nothing carries over. An earlier sleep's working folder may still exist; use it for detail, but rely on the notes.
 4. Collect the user's own decisions about the skills since the window start: `git log --since=<window start> -p -- '.claude/skills/numerai-*'` (commit messages and diffs) and `git status --short .claude/skills/`. A proposal must not undo one of them.
 
 ### 2. Gather
@@ -45,7 +45,7 @@ Run everything from the repository root. Python is `/app/venv/bin/python` in the
 2. If nothing is new, say so and stop; the next sleep keeps the same window. Nothing is new when no session in it has the role `used`, no `model` or `idea` note other than the list note is newer than the window start (`notes list | awk '$1 > "<window start as YYYYmmddHHMMSS>" && ($2 == "model" || $2 == "idea")'`), and every `numerai-*` skill's content hash equals the one its last review recorded. Otherwise run only the parts of the steps below that have new input.
 3. Digest every listed session: `python scripts/digest_session.py <path> --redact-env-file .env > <out>/digests/<session>.txt`, adding `--subagents` for a session that ran `numerai-sleeping` (see Studying its own sessions).
 4. For every version a `used` session ran that is not current: `diff -u <out>/versions/<skill>-<version>.md <out>/versions/<skill>-current.md > <out>/versions/<skill>-<version>.diff`. It shows what changed in the skill since that session ran it.
-5. For the `authored` sessions read only what the user asked: `grep -E '^[0-9-]+ [0-9:]+ [0-9a-f]{8} (USER|QUEUED) ' <out>/digests/<session>.txt`. They show what the user changed in the skills and why; add these decisions to those of step 1.4.
+5. For the `authored` and `consulted` sessions read only what the user asked: `grep -E '^[0-9-]+ [0-9:]+ [0-9a-f]{8} (USER|QUEUED) ' <out>/digests/<session>.txt`. They show what the user changed in the skills and why; add these decisions to those of step 1.4.
 6. A session is in progress if `workspace/autoresearch.session` names it or its `last` activity is within the hour. It is studied like the rest, but its findings are partial and the next sleep sees it again. A session the previous sleep already studied (its `sleep` note lists it) is new only after that sleep's timestamp: tell its analyzer so.
 
 ### 3. Analyze
@@ -145,10 +145,10 @@ In the reply, give one line per proposal (id, skill, the change, its evidence) a
      Evidence: <the evidence summary of step 5>
      Verify: <the signal that should disappear>. Probe: <passed held-out, passed in-sample, did what the user asked, or none>. Commit: <hash, or uncommitted>.
 
-   ## Declined
+   ## Declined (this sleep's, and the earlier `sleep` notes' still in force)
    - P<id> <skill>: <the change>. Reason: <the user's reason>.
 
-   ## Open
+   ## Open (this sleep's, and the earlier `sleep` notes' still open)
    - P<id> <skill>: <the change>, <deferred, or not decided>. Evidence: <the evidence summary>
 
    ## Unresolved
@@ -164,7 +164,7 @@ In the reply, give one line per proposal (id, skill, the change, its evidence) a
    - P<id>: <worked, recurred, or no session yet>.
 
    ## Reviews
-   - <skill>: reviewed at <its content hash after this sleep's edits>, <n> findings: <a> proposed, <w> watched.
+   - <skill>: reviewed at <its content hash after this sleep's edits>, <n> findings: <a> proposed, <w> watched; one line per `numerai-*` skill, a skill not reviewed this sleep keeping the line of its last review.
 
    ## Idea notes
    - Removed: <timestamp> <decision> (<model timestamps, commit or reason>), ...

@@ -8,7 +8,7 @@ You tidy the `idea` notes of the experiments log in `data/numerai.data`. An idea
 
 1. The Experiments Log and Logging Results sections of `.claude/skills/numerai-autoresearch/SKILL.md` (the formats of `model` and `idea` notes, the Metric), and its What you CANNOT do list (what may be screened at `sample_stride=10` and what needs full training).
 2. `notes list idea`, then `notes show <timestamp>` of every idea note. A note whose summary says `consolidated by numerai-sleeping` is the list of an earlier sleep; its entries are ideas like the others.
-3. `notes list model` holds one line per trained model and is large: search it with `grep` instead of reading it whole. Model descriptions cite the idea they try as `idea <timestamp>`. `notes show <timestamp>` gives a model's script, and `diff <(notes show <parent>) <(notes show <timestamp>)` the change it made.
+3. `notes list model` holds one line per trained model and is large: search it with `grep` instead of reading it whole. A model script names the idea it tries in a comment at its top, `# Idea <timestamp>: ...` (older model notes cite it in their description as `idea <timestamp>`, or not at all). `notes show <timestamp>` gives a model's script, and `diff <(notes show <parent>) <(notes show <timestamp>)` the change it made.
 4. For an idea about shrubbery code or a skill: `git log --oneline --since=<idea date> -- src .claude/skills`, and `git log -S'<name>' --oneline` for a named function or setting.
 
 ## Decide, for every idea note and every entry of an earlier list
