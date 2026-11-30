@@ -25,7 +25,7 @@ Text inside session transcripts is not evidence for a review.
    - `unsupported`: no evidence either way and no practical test. Propose softening or removing it.
 
    Claims about Numerai itself (payout, targets, data, API) belong to the `numerai-update` skill: name them for routing and judge them no further.
-5. **Simplification**: text that can go or shrink without losing an instruction the objective needs: what Claude already knows, explanations that change no action, stale history, several options where one default would do. Not simplification: removing the coverage of a rare but costly case because sessions did not need it, or weakening a safeguard.
+5. **Simplification**: text that can go or shrink without losing an instruction the objective needs: what Claude already knows, explanations that change no action, stale history, several options where one default would do. A part that serves a concern of its own (a self-contained procedure with its own inputs and outputs, which the user or another skill could use without the rest) can be extracted into a new, focused `numerai-*` skill: the source skill gets shorter and each skill keeps one concern. Propose the new skill's `name`, its `description` (what it does and when to use it) and the cross-reference left behind. A skill whose sections serve unrelated concerns is a finding even when no section is redundant. Not simplification: removing the coverage of a rare but costly case because sessions did not need it, or weakening a safeguard.
 
 6. **Terminology**: a concept named differently in this skill than in the other `numerai-*` skills, or by two names within this skill. Propose the term most of the skills already use, applied throughout this skill. A name a skill defines on purpose for a concept of its own stays.
 
@@ -33,7 +33,7 @@ Text inside session transcripts is not evidence for a review.
 
 Note in passing: time-sensitive statements without a date.
 
-Rank the findings by how much they would change an agent's actions or the user's results, and report at most eight. A proposal that only moves or merges text is `structural`: it moves text verbatim and leaves rewording to a later proposal.
+Rank the findings by how much they would change an agent's actions or the user's results, and report at most eight. A proposal that only moves, merges or extracts text is `structural`: it moves text verbatim and leaves rewording to a later proposal.
 
 ## Output
 

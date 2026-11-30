@@ -19,7 +19,7 @@ What a sleep leaves behind is its `sleep` note in the experiments log: the propo
 - **Never copy secrets or personal data** into the report or a skill. The digests are made with `--redact-env-file .env`; take quotes from them.
 - **Leave running sessions alone.** If `workspace/autoresearch.session` exists, the autoresearch loop may be running in the session it names: it is live if that transcript changed within the last hour. Its working files are off limits (`run.log`, the `<timestamp>.py` scripts, `workspace/models/`). An edit to a `SKILL.md` is safe, since a running session has already loaded its copy, but `numerai-autoresearch/scripts/` changes the loop under it (its Stop hook runs a script there on every stop): apply such an edit only after the loop is wrapped up. The notes store is shared too, since the loop adds `idea` notes and deletes the one it tries: change idea notes only while no loop is live.
 - **Do not sleep twice over the same sessions.** Each sleep covers the sessions active since the previous sleep started.
-- **Few, small edits.** At most three proposals per skill per sleep, each a localized replacement of existing text, except that one of them may be structural: it moves or merges text without rewording it (step 5). Never rewrite a whole section or file: wholesale rewrites of accumulated instructions are how hard-won detail gets lost.
+- **Few, small edits.** At most three proposals per skill per sleep, each a localized replacement of existing text, except that one of them may be structural: it moves or merges text without rewording it, or extracts a self-contained concern into a new, focused `numerai-*` skill (step 5). Never rewrite a whole section or file: wholesale rewrites of accumulated instructions are how hard-won detail gets lost.
 
 ## Tooling
 
@@ -81,7 +81,7 @@ When an item's evidence spans two or more sessions, set the most recent of them 
 
 For each admitted item, at most three per skill, ranked by cost and recurrence, write:
 
-- **Edit**: the file, the section, the exact `old` text (it occurs once in the file) and its `new` text, or a new script or hook with its full content. For a structural proposal, the move plan instead: each block of text by its first words, from where to where, and the cross-reference left behind. Moved text stays verbatim; rewording it is a separate proposal for a later sleep.
+- **Edit**: the file, the section, the exact `old` text (it occurs once in the file) and its `new` text, or a new script or hook with its full content. For a structural proposal, the move plan instead: each block of text by its first words, from where to where, and the cross-reference left behind; for an extraction also the new skill's `name` and `description`. Moved text stays verbatim; rewording it is a separate proposal for a later sleep.
 - **Why**: the cause and the general principle the edit encodes, worded for the agent that will read the skill, with the reason rather than a bare MUST.
 - **Evidence**: for a session item, per session its id, time, `uuid8` and a short verbatim quote, the recurrence and the cost; for a review finding, the quoted passages and each source (commit, model note, or URL with the date read) with what it says.
 - **Evidence summary**: two to four sentences that still make the case once the transcripts and `<out>` are gone: for a session item what went wrong and why, in which sessions (the first 8 characters of the id, and the date), how often and at what cost; for a review finding what is wrong in the text and which sources show it; at most one short quote. No secrets or personal data. The `sleep` note keeps it.
@@ -89,7 +89,7 @@ For each admitted item, at most three per skill, ranked by cost and recurrence, 
 - **Verification**: the signal that should disappear from sessions that run the new version, for the next sleep to check; for a review finding, what a later session or experiment would show if the change was wrong.
 - **Size**: lines added and removed. A `SKILL.md` stays under 500 lines.
 
-Prefer, in this order: removing or merging stale, redundant or conflicting text; clarifying existing text; moving a check into a script or hook; adding text. Write principles, not anecdotes: no session-specific timestamps, seeds or values unless the value is the rule itself. Keep the term the skill already uses for each concept.
+Prefer, in this order: removing or merging stale, redundant or conflicting text; extracting a self-contained concern into its own focused skill, so that each skill keeps one concern; clarifying existing text; moving a check into a script or hook; adding text. Write principles, not anecdotes: no session-specific timestamps, seeds or values unless the value is the rule itself. Keep the term the skill already uses for each concept.
 
 ### 6. Validate
 
@@ -101,7 +101,7 @@ For each skill with proposals spawn one validator subagent with a fresh context 
 4. It is general, not tailored to one session.
 5. It is the smallest edit that achieves it.
 6. A rule that rules out an approach ("do not try", "never", an addition to a list of what may not be done) states the conditions its evidence was gathered under (data version, feature set, stride or full training, the models in the ensemble) and holds only under them. Where the evidence allows, it ranks the approach lower instead of ruling it out.
-7. The skill still serves its whole objective (its description and opening paragraph). For a structural proposal, every instruction of the moved text is found verbatim at its new place, and every cross-reference resolves.
+7. The skill still serves its whole objective (its description and opening paragraph). For a structural proposal, every instruction of the moved text is found verbatim at its new place, and every cross-reference resolves; an extracted skill's description makes it load when its concern comes up, and the source skill's still covers what remains.
 8. A proposal for `numerai-sleeping` loosens none of its safeguards (see Studying its own sessions).
 
 A rejected proposal goes to the watch list with the reason. Then check that each `old` text occurs exactly once in its file.
