@@ -2,12 +2,13 @@
 
 Scans the main transcripts `<projects-dir>/*/<session>.jsonl` (subagent transcripts are counted,
 not scanned) and prints a JSON array, oldest session first, of the sessions active at or after
-`--since` that loaded a skill named `<prefix>*` (role `used`) or only edited files under
-`.claude/skills/<prefix>*` with the Edit or Write tools (role `authored`). Each skill load
-carries the version of the body the session ran and whether it is the current SKILL.md (see
-transcripts.py). `--versions-dir` saves every distinct body as `<skill>-<version>.md` and the
-current ones as `<skill>-current.md`, so that `diff -u` of the two shows what changed in a skill
-since a session ran it.
+`--since` that loaded a skill named `<prefix>*` (role `used`), only edited files under
+`.claude/skills/<prefix>*` with the Edit or Write tools (role `authored`), or only named such
+files in another tool call, e.g. read, ran or changed them from Bash (role `consulted`). Each
+skill load carries the version of the body the session ran and whether it is the current
+SKILL.md (see transcripts.py). `--versions-dir` saves every distinct body as
+`<skill>-<version>.md` and the current ones as `<skill>-current.md`, so that `diff -u` of the
+two shows what changed in a skill since a session ran it.
 
 Run from the repository root:
   python .claude/skills/numerai-sleeping/scripts/find_sessions.py --since 2026-11-20 \
@@ -53,6 +54,7 @@ class Scan:
     loads: list[dict] = field(default_factory=list)
     bodies: dict[tuple[str, str], str] = field(default_factory=dict)
     edits: set[str] = field(default_factory=set)
+    touches: set[str] = field(default_factory=set)
 
 
 def parse_args() -> argparse.Namespace:
@@ -138,8 +140,27 @@ def note_skill_edits(scan: Scan, record: dict, prefix: str) -> None:
             scan.edits.add(target)
 
 
+def skill_path_pattern(prefix: str) -> re.Pattern:
+    return re.compile(
+        rf'\.claude/skills/{re.escape(prefix)}[\w.-]*(?:/[\w.-]+)*'
+    )
+
+
+def note_skill_touches(scan: Scan, record: dict, pattern: re.Pattern) -> None:
+    if record.get('type') != 'assistant':
+        return
+    for block in content_blocks(record):
+        if (
+            block.get('type') == 'tool_use'
+            and block.get('name') not in EDIT_TOOLS
+        ):
+            tool_input = json.dumps(block.get('input') or {})
+            scan.touches.update(pattern.findall(tool_input))
+
+
 def scan_transcript(path: Path, prefix: str) -> Scan:
     scan = Scan()
+    pattern = skill_path_pattern(prefix)
     with path.open(errors='replace') as lines:
         for line in lines:
             note_timestamp(scan, line)
@@ -148,6 +169,7 @@ def scan_transcript(path: Path, prefix: str) -> Scan:
                 note_title(scan, record)
                 note_skill_load(scan, record, prefix)
                 note_skill_edits(scan, record, prefix)
+                note_skill_touches(scan, record, pattern)
     return scan
 
 
@@ -179,6 +201,12 @@ def mark_current_loads(scan: Scan, current: dict[str, str]) -> list[dict]:
     ]
 
 
+def session_role(scan: Scan) -> str:
+    if scan.loads:
+        return 'used'
+    return 'authored' if scan.edits else 'consulted'
+
+
 def describe_session(path: Path, scan: Scan, current: dict[str, str]) -> dict:
     return {
         'session': path.stem,
@@ -186,9 +214,10 @@ def describe_session(path: Path, scan: Scan, current: dict[str, str]) -> dict:
         'title': scan.custom_title or scan.ai_title,
         'first': scan.first,
         'last': scan.last,
-        'role': 'used' if scan.loads else 'authored',
+        'role': session_role(scan),
         'loads': mark_current_loads(scan, current),
         'skill_edits': sorted(scan.edits),
+        'skill_touches': sorted(scan.touches),
         'subagent_transcripts': count_subagent_transcripts(path),
         'megabytes': round(path.stat().st_size / 1e6, 1),
     }
@@ -201,7 +230,7 @@ def find_sessions(
     sessions = []
     for path in candidate_transcripts(args.projects_dir, since, args.exclude):
         scan = scan_transcript(path, args.prefix)
-        if (scan.loads or scan.edits) and scan.last >= since:
+        if (scan.loads or scan.edits or scan.touches) and scan.last >= since:
             sessions.append(describe_session(path, scan, current))
             if args.versions_dir:
                 save_versions(args.versions_dir, name_versions(scan))

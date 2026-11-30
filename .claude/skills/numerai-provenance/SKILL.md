@@ -10,16 +10,17 @@ You draw a faithful family tree of the user's Numerai models from primary source
 The diagram reveals how the models are built, so nothing model-specific may enter a tracked file.
 
 - This skill (`SKILL.md`, `scripts/`) stays generic. Never add class names, attribute names, learner codes, metric formulas, weighting schemes or any other model internals to it. They exist only in the config, which every run derives afresh from the model code (see Config), and in the outputs.
-- Never keep the config. Write it to the session scratchpad, never to the repository, `data/`, `workspace/`, memory or notes. Delete it when the run ends.
+- Never keep the config. Write it to `scratch/` (see Tooling), never to a tracked file, `data/`, memory or notes. Delete it when the run ends.
 - Outputs go to `model_provenance.json` (the spec) and `model_provenance.png` in the repository root, unless the user names another place. Before writing them, check that git ignores them (`git check-ignore model_provenance.png model_provenance.json`); if not, add them to `.git/info/exclude` (local, never committed). Never `git add` them or the extracted scripts, and never paste their content into tracked files, commit messages, PRs or external services.
-- Extract model scripts only to the session scratchpad, never into the repository.
+- Extract model scripts only to `scratch/`, never elsewhere in the repository.
 
 ## Tooling
 
 Run from the repository root with `.env` loaded into the environment only (`set -a; . ./.env; set +a`); never print its values, including `NUMERAI_MODEL_PREFIX`.
 
 - `notes` is short for `/app/venv/bin/shrubbery-notes --store data/numerai.data`; `notes list model` lists the model notes (format in the `numerai-autoresearch` skill), `notes show TIMESTAMP` prints a model's script.
-- Python: `/app/venv/bin/python` (it has `matplotlib`, `numpy` and `shrubbery`; `uv run` needs the network). Set `MPLCONFIGDIR` to a scratchpad folder.
+- Python: `/app/venv/bin/python` (it has `matplotlib`, `numpy` and `shrubbery`; `uv run` needs the network), written `python` below. Set `MPLCONFIGDIR` to a folder in `scratch/`.
+- `scratch/` below is `workspace/scratch/` in the repository root, which git ignores (check with `git check-ignore workspace/scratch/x`).
 - `scripts/` is short for `.claude/skills/numerai-provenance/scripts/`:
   - `lineage.py`: root-to-model `parent=` chains from `notes list model` on stdin.
   - `inspect_models.py --config CONFIG`: per model, the configured learners, ensembler kind, mix function, metric constant and whether it is used, selection metric (from the script), and the picked learners with normalized weights or the stacking coefficients (from the artifact). It loads pickles, so only run it on this repository's own artifacts.
@@ -29,13 +30,13 @@ Run from the repository root with `.env` loaded into the environment only (`set 
 ## Procedure
 
 1. **Collect the models.**
-   - Registered: the account's model names (`NumerAPI(public_id, secret_key).get_models()`) that start with `NUMERAI_MODEL_PREFIX`; the rest of each name is the note timestamp. Cross-check with `workspace/models/*.pkl`.
-   - In training: ask the user which ones, or take the `<timestamp>.py` scripts in the repository root without a pickle, and the `Model Name:` line of the current `run.log`.
+   - Registered: the account's model names (`NumerAPI(public_id, secret_key).get_models()`) that start with `NUMERAI_MODEL_PREFIX` and continue with exactly 14 digits; those digits are the note timestamp, and only they are printed, never the full names. Cross-check with `workspace/models/*.pkl`.
+   - In training: the ones the user names, and the `--model` of any `numerai-run ... --retrain` running now (`pgrep -af '[n]umerai-run'`). A `<timestamp>.py` in the repository root without a pickle, or the `Model Name:` of `run.log` with no such process, is usually a finished experiment (`numerai-autoresearch` keeps the current best's script and deletes its pickle): ask the user before drawing it as `training`.
 2. **Trace the lineage.** Pipe the full listing, never a truncated one: `notes list model | python scripts/lineage.py TIMESTAMP ...`. Then:
    - A model with no note (`MISSING`), usually a script still in training: diff its script against the candidate parent notes (`notes show P > scratch/P.py; diff scratch/P.py <timestamp>.py`) and take the parent with the smallest diff. Label the parent as inferred.
    - Scripts on disk can differ from their notes. Diff them and report every difference.
    - Roots are notes with `parent=-`. Descriptions like "as X but ..." mark a variant relation that has no `parent=` link.
-3. **Inspect each model.** Extract every script into the scratchpad (`notes show T > scratch/scripts/T.py`; for models in training, copy the script on disk). Derive the config into `scratch/provenance.json` (see Config). Then run `python scripts/inspect_models.py --config scratch/provenance.json --scripts-dir scratch/scripts T ... | python scripts/ensemble_labels.py --config scratch/provenance.json`.
+3. **Inspect each model.** Extract every script into `scratch/` (`notes show T > scratch/scripts/T.py`; for models in training, copy the script on disk). Derive the config into `scratch/provenance.json` (see Config). Then run `python scripts/inspect_models.py --config scratch/provenance.json --scripts-dir scratch/scripts T ... | python scripts/ensemble_labels.py --config scratch/provenance.json`.
    - Check that the picks of one registered model match the last `Ensemble:` line of its newest inference log in `workspace/logs/` (the cron run loads the same pickle).
    - Picks from training-time logs of downsampled runs are not the deployed ensemble. Use the artifact.
 4. **Choose the nodes.**
