@@ -2,7 +2,8 @@ version = 1
 revision = 5
 requires-python = ">=3.13"
 resolution-markers = [
-    "python_full_version >= '3.14' and sys_platform == 'linux'",
+    "python_full_version >= '3.15' and sys_platform == 'linux'",
+    "python_full_version == '3.14.*' and sys_platform == 'linux'",
     "python_full_version < '3.14' and sys_platform == 'linux'",
 ]
 supported-markers = [
@@ -2415,7 +2416,7 @@ requires-dist = [
     { name = "scikit-learn", specifier = ">=1.9.1" },
     { name = "scipy", specifier = ">=1.17.1" },
     { name = "skfolio", specifier = ">=1.14.3" },
-    { name = "sklearn-genetic-opt", specifier = ">=0.15.0" },
+    { name = "sklearn-genetic-opt", specifier = ">=0.17.0" },
     { name = "tabulate", specifier = ">=0.10.0" },
     { name = "torch", specifier = ">=2.14.1", index = "https://download.pytorch.org/whl/cu132" },
     { name = "tqdm", specifier = ">=4.70.1" },
@@ -2457,18 +2458,19 @@ wheels = [
 
 [[package]]
 name = "sklearn-genetic-opt"
-version = "0.15.0"
+version = "0.17.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "deap" },
     { name = "numpy" },
     { name = "pandas" },
     { name = "scikit-learn" },
+    { name = "scipy", marker = "python_full_version >= '3.15'" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1b/e5/2547b8ecb8c31bd08c35075f8325f14b9af3051373232eaad9379ee0713c/sklearn_genetic_opt-0.15.0.tar.gz", hash = "sha256:d4295922fb7c12040a25c072414c85a02a7df085cad891274262acea822123d3", size = 95513, upload-time = "2026-11-18T03:57:13.488Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8f/a3/6827bdfca669e278c994111c9c7ee495bf3d35d60f108f5ea517b1c93c65/sklearn_genetic_opt-0.17.0.tar.gz", hash = "sha256:99600554e33b7b274896f919ff8aeb4b46961dd96ed27c4dad14f7eda2fe8513", size = 150558, upload-time = "2026-11-25T04:01:25.198Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f9/ed/49ced3e85575123579dd75e70b1dc3b1ad89b52e7163c9646515c2144fea/sklearn_genetic_opt-0.15.0-py3-none-any.whl", hash = "sha256:6a46984b55f8d9d60e33612d8bc9250cf318b9de817639bdc83d1c29d84a953b", size = 98766, upload-time = "2026-11-18T03:57:11.949Z" },
+    { url = "https://files.pythonhosted.org/packages/45/f9/32231102858e81e25dd7035f7261a1df7c5c182476252b4ad4c7a13aed61/sklearn_genetic_opt-0.17.0-py3-none-any.whl", hash = "sha256:799798c24aadbcff611f512b504383d47b4693b430f24c1551517c755bba292c", size = 164276, upload-time = "2026-11-25T04:01:23.517Z" },
 ]
 
 [[package]]
