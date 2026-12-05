@@ -2415,7 +2415,7 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17.6" },
     { name = "scikit-learn", specifier = ">=1.9.1" },
     { name = "scipy", specifier = ">=1.17.1" },
-    { name = "skfolio", specifier = ">=1.14.3" },
+    { name = "skfolio", specifier = ">=1.15.2" },
     { name = "sklearn-genetic-opt", specifier = ">=0.17.0" },
     { name = "tabulate", specifier = ">=0.10.0" },
     { name = "torch", specifier = ">=2.14.1", index = "https://download.pytorch.org/whl/cu132" },
@@ -2440,7 +2440,7 @@ wheels = [
 
 [[package]]
 name = "skfolio"
-version = "1.14.3"
+version = "1.15.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "clarabel" },
@@ -2451,9 +2451,9 @@ dependencies = [
     { name = "scikit-learn" },
     { name = "scipy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ff/4f/164b9cb4350b6f9af56f666ec7acfd6a9c08f2c48d2328a317673b1e069c/skfolio-1.14.3.tar.gz", hash = "sha256:30e6c997e93be6ba1f142bac255b44e5c6c1c731a15c64043290f84199f3c675", size = 1293867, upload-time = "2026-11-20T14:48:51.722Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e4/bc/c9d5f44824d59b68b121297caca493f19b90af74c2bac26b2e76fbc54ca1/skfolio-1.15.2.tar.gz", hash = "sha256:6d449ecdd388b83b7a9027e3bfab342007154f08b08d07a539edea1a370767b8", size = 1294833, upload-time = "2026-11-27T22:32:36.01Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b8/27/83ea0ceeb3975c271e788ea4d8852b4405320a91fb6d8cc6f32bead2508d/skfolio-1.14.3-py3-none-any.whl", hash = "sha256:eab19b43f19f218e4d9ba76942acf8c067d25fb8a0d1c976fdd0c532c4292999", size = 1518215, upload-time = "2026-11-20T14:48:49.52Z" },
+    { url = "https://files.pythonhosted.org/packages/84/a0/4355a7209b28e9f003a7d67c4b455598285d88715f6a23f1e576aa49a926/skfolio-1.15.2-py3-none-any.whl", hash = "sha256:abde508099bbf899543f7ba7787d3564fe62a3bd287cf7ceea6e51be27013f2c", size = 1519362, upload-time = "2026-11-27T22:32:33.918Z" },
 ]
 
 [[package]]
