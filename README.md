@@ -37,7 +37,7 @@ numerai-run --model <model>
 numerai-run --model <model> --retrain
 ```
 
-All models also run automatically via cron (see `tournament.cron`) Tuesday-Saturday at 15:30. The cron job runs every `workspace/models/*.pkl` file in the repo.
+All models also run automatically via cron (see `tournament.cron`) Tuesday-Saturday. The cron job runs every `workspace/models/*.pkl` file in the repo.
 
 **Linting**:
 ```bash
