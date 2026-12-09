@@ -1,4 +1,4 @@
-# Shrubbery
+# Shrubbery ⦚⦚⦚⦚
 
 Shrubbery is a repo where I experiment with learning about financial markets and Numerai and how to apply machine learning and AI agents to these topics. GPU-accelerated models are used here also in the context of expanding knowledge/skills related to AI/ML engineering.
 
