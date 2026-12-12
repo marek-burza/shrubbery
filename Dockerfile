@@ -1,4 +1,4 @@
-FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.14 AS uv
 
 # Sync NVIDIA Driver & CUDA versions (`nvidia-smi`)
 FROM nvidia/cuda:13.5.0-devel-ubuntu24.04
