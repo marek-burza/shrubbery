@@ -48,10 +48,10 @@ COLUMN_INDEX_TARGET|COLUMN_TARGET|v2_corr20|corr60|mmc60|bmc|neutral_|jupiter|\
 neutralizer|validation[A-Z][A-Za-z0-9]+|diagnose|payout|multiplier|feature_set_name|\
 round_model_performances|napi\.[a-z_]+"
 grep -rn -I -E "$PATTERN" --include=*.py --include=*.md --include=*.toml \
-  --exclude-dir=.venv --exclude-dir=workspace --exclude-dir=data .
+  --exclude-dir=.venv --exclude-dir=workspace --exclude-dir=data . | grep -v -E '^(\./)?[0-9]{14}\.py:[0-9]+: *#'
 for FILE in workspace/models/*.pkl; do
   MODEL=$(basename "${FILE%.pkl}")
-  notes show "$MODEL" | grep -n -I -E "$PATTERN" | sed "s/^/note $MODEL:/"
+  notes show "$MODEL" | grep -n -I -E "$PATTERN" | grep -v -E '^[0-9]+: *#' | sed "s/^/note $MODEL:/"
 done
 ```
 
