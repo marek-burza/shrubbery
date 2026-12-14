@@ -2,13 +2,6 @@
 
 Shrubbery is a repo where I experiment with application of machine learning and AI agents to Numerai. [Numerai](https://numer.ai/) is a hedge fund where stock market trades are determined based on predictions crowdsourced from data scientists given anonymized financial data.
 
-Other interesting challenges:
-
-- **[Codabench](https://www.codabench.org/):** an open hosting platform used mostly by academic organisers.
-- **[AIcrowd](https://www.aicrowd.com/):** hosts sponsored and conference-linked challenges.
-- **[Grand Challenge](https://grand-challenge.org/):** medical-imaging challenges, often tied to conferences.
-- **[Sovereign Tech Agency](https://www.sovereign.tech/):** funds open-source infrastructure work.
-
 ## Living Document
 
 This file provides guidance to the user and coding agent when working with code in this repository.
