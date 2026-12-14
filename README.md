@@ -112,30 +112,6 @@ To run the code create `.env` script which sets the necessary environment variab
 
 GitHub Actions (`.github/workflows/ci.yaml`): On every push, it runs linting, builds and pushes a Docker container image to GHCR (`ghcr.io/{owner}/shrubbery`, reusing the layers of `:latest` as build cache), and prunes old images (keeps latest 10).
 
-## Profiling
-
-Instructions in this section are meant for manual use by the user.
-
-Profiling Compute:
-
-```shell
-# From: https://developer.nvidia.com/nsight-systems/get-started
-curl -fsSL https://developer.nvidia.com/downloads/assets/tools/secure/nsight-systems/2026_2/NsightSystems-linux-cli-public-2026.2.1.210-3763964.deb -o NsightSystems-linux-cli-public-2026.2.1.210-3763964.deb
-sudo dpkg -i NsightSystems-linux-cli-public-2026.2.1.210-3763964.deb
-nsys profile -o trace --trace=cuda,nvtx,osrt numerai-run --model <model> --retrain
-nsys export --type=perfetto --output=trace.pftrace trace.nsys-rep
-curl -fsSL https://raw.githubusercontent.com/chenyu-jiang/nsys2json/main/nsys2json.py -o nsys2json.py
-python3 nsys2json.py -f trace.sqlite -o trace.json
-# Upload to: https://ui.perfetto.dev/
-```
-
-Profiling Memory:
-
-```shell
-uv run --with memray python -m memray run -o output.bin -m shrubbery.numerai.main --model <model> --retrain
-uv run --with memray python -m memray flamegraph output.bin
-```
-
 ## Useful Commands (intended for human operator)
 
 Browsing numerai logs:
