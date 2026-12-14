@@ -28,7 +28,7 @@ FEATURE_NAMES = ['feature_a', 'feature_b', 'feature_c']
 
 
 class PerEraRanker(BaseEstimator, RegressorMixin):
-    def fit(self, x: np.ndarray, y: np.ndarray) -> 'PerEraRanker':
+    def fit(self, x: np.ndarray, _y: np.ndarray) -> 'PerEraRanker':
         return self
 
     def predict(self, x: np.ndarray) -> np.ndarray:
@@ -151,7 +151,7 @@ def test_upload_rejects_a_prediction_outside_the_unit_interval() -> None:
 
 def test_estimator_receives_the_era_as_the_first_column() -> None:
     class Recorder(BaseEstimator, RegressorMixin):
-        def fit(self, x: np.ndarray, y: np.ndarray) -> 'Recorder':
+        def fit(self, x: np.ndarray, _y: np.ndarray) -> 'Recorder':
             return self
 
         def predict(self, x: np.ndarray) -> np.ndarray:
@@ -180,7 +180,7 @@ def test_prediction_ranks_within_era_not_across_eras() -> None:
 
 def test_live_era_follows_the_training_eras() -> None:
     class Recorder(BaseEstimator, RegressorMixin):
-        def fit(self, x: np.ndarray, y: np.ndarray) -> 'Recorder':
+        def fit(self, x: np.ndarray, _y: np.ndarray) -> 'Recorder':
             return self
 
         def predict(self, x: np.ndarray) -> np.ndarray:
