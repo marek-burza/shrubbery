@@ -28,25 +28,20 @@ dependencies = [
     "psutil>=7.2.2",
     "pyarrow>=26.0.1",
     "pynacl>=1.6.2",
-    "quantlib>=1.44",
-    "quantstats>=0.0.64",
     "requests>=2.33.1",
     "scikit-learn>=1.9.1",
     "scipy>=1.17.1",
-    "skfolio>=1.15.2",
     "sklearn-genetic-opt>=0.17.0",
     "tabulate>=0.10.0",
     "torch>=2.14.1",
     "tqdm>=4.70.1",
     "typer>=0.29.2",
     "xgboost>=3.4.0",
-    "yfinance>=1.8.0",
 ]
 
 [project.scripts]
 numerai-run = "shrubbery.numerai.main:app"
 numerai-scores = "shrubbery.numerai.scores:app"
-financial-semantics = "shrubbery.financial.semantics:app"
 shrubbery-notes = "shrubbery.notes:app"
 shrubbery-qwaude = "shrubbery.qwaude:app"
 
