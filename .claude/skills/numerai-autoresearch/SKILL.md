@@ -38,7 +38,7 @@ set -a; . ./.env; set +a
 
 To set up a new experiment session:
 
-1. The user names the `timestamp` of the starting model. If its script `<timestamp>.py` is not on disk, recreate it with `notes show <timestamp> > <timestamp>.py`.
+1. The user names the `timestamp` of the starting model. If its script `<timestamp>.py` is not on disk, recreate it without the note's description line (see Logging Results) with `notes show <timestamp> | tail -n +2 > <timestamp>.py`.
 2. Read the in-scope files for full context:
 - the starting model script - the template every experiment of this session is copied from (model architecture, execution of training & evaluation loop).
 - `shrubbery` Python package - fixed core library (constants, data download, data preparation, evaluation) - do not modify.
@@ -225,16 +225,16 @@ Each line appears exactly once. Compute the Metric from the first and the last. 
 
 ## Logging Results
 
-When an experiment is done (or has crashed), add a `model` note: the timestamp is the moment the experiment started, the text is the experiment's script as it was run.
+When an experiment is done (or has crashed), add a `model` note: the timestamp is the moment the experiment started, the text is the description as a one-line comment followed by the experiment's script as it was run.
 
 ```shell
-notes add model '<summary>' --timestamp <timestamp> < <timestamp>.py
+{ printf '# %s\n' '<description>'; cat <timestamp>.py; } | notes add model '<summary>' --timestamp <timestamp>
 ```
 
-The summary is a single line: the status first, then always the same fields in the same order, then ` | ` and the description:
+The summary is a single line: the status first, then always the same fields in the same order:
 
 ```
-<status> ncorr=<ncorr> nbmc=<nbmc> sharpe=<sharpe> metric=<metric> sigma=<sigma> delta=<delta> hours=<hours> parent=<timestamp> | <description>
+<status> ncorr=<ncorr> nbmc=<nbmc> sharpe=<sharpe> metric=<metric> sigma=<sigma> delta=<delta> hours=<hours> parent=<timestamp>
 ```
 
 - status: `baseline`, `keep`, `discard`, or `crash`; `manual` marks models the user made by hand outside a session
@@ -246,9 +246,9 @@ The summary is a single line: the status first, then always the same fields in t
 - delta: the `delta` `compare_runs.py` prints: the mean over the paired seeds of `objective - current best objective at that seed`, on the session's in-loop dates, signed, 6 decimals (e.g. `+0.002181`, `-0.000410`); `ncorr`, `nbmc`, `sharpe` and `metric` are over all scored dates, as `numerai-run` prints them
 - hours: wall-clock run time in hours, 2 decimals, from the first to the last timestamped line of `run.log` (for a crash, until it died; for several seeds, the longest run)
 - parent: timestamp of the model this experiment's script was copied from (the current best when it started, the starting model for baselines)
-- description: short text description of what this experiment tried, including a link (if based on idea found online), with the target audience of a software engineer with some ML engineering experience but not deep ML research background. Give the objective, `sharpe` and the max drawdown (`validationCorrV4MaxDrawdown`) for each paired seed, the 90% interval and `p_positive` of `delta`, say how they compare to the keep rule and how `sharpe` and `nbmc` each moved against the current best on each seed, whatever the objective is; when the objective is not the Metric, give its value too. Label a keep by the every-seed rule as a flagged keep. It is the only free text, so it goes last, after the first ` | `.
+- description: short text description of what this experiment tried, including a link (if based on idea found online), with the target audience of a software engineer with some ML engineering experience but not deep ML research background. Give the objective, `sharpe` and the max drawdown (`validationCorrV4MaxDrawdown`) for each paired seed, the 90% interval and `p_positive` of `delta`, say how they compare to the keep rule and how `sharpe` and `nbmc` each moved against the current best on each seed, whatever the objective is; when the objective is not the Metric, give its value too. Label a keep by the every-seed rule as a flagged keep. It is the only free text, so it is not in the summary: it is the first line of the note's text, `# <description>`, above the script; `notes show <timestamp> | head -1` prints it.
 
-A field that does not apply is `-`: `sigma` and `delta` on baselines and crashes, `sigma`, `delta` and `hours` on `manual` notes. Follow-up ideas the run suggested go into separate `idea` notes, e.g. `notes add idea 'try LR 0.06 for the FNN from=20261005134705'` with the details on stdin.
+The summary is at most 118 characters: when it is longer, drop one decimal at a time from the float field with the most significant digits left (a zero first, keeping at least one decimal) until it fits, e.g. `discard ncorr=0.02771 nbmc=0.002705 sharpe=1.4483 metric=0.30823 sigma=0.0 delta=-0.0 hours=1.45 parent=20261213223012`. A field that does not apply is `-`: `sigma` and `delta` on baselines and crashes, `sigma`, `delta` and `hours` on `manual` notes. Follow-up ideas the run suggested go into separate `idea` notes, e.g. `notes add idea 'try LR 0.06 for the FNN from=20261005134705'` with the details on stdin.
 
 An experiment is one note, not one note per paired seed: its text is the script with the script's own `RANDOM_SEED`, and its fields are the means over the seeds. Only the baseline replicates are one note each.
 
@@ -259,12 +259,18 @@ The current best is the newest `keep` of the session, or the three baseline repl
 Example `notes list model`:
 
 ```
-20261113091237 model baseline ncorr=0.010400 nbmc=0.001200 sharpe=0.652000 metric=0.121600 sigma=- delta=- hours=1.52 parent=20261101080000 | baseline run 1/3, seed 1337
-20261113105012 model baseline ncorr=0.010100 nbmc=0.001150 sharpe=0.631000 metric=0.117600 sigma=- delta=- hours=1.49 parent=20261101080000 | baseline run 2/3, seed 2024
-20261113122510 model baseline ncorr=0.009800 nbmc=0.000700 sharpe=0.610000 metric=0.100800 sigma=- delta=- hours=1.55 parent=20261101080000 | baseline run 3/3, seed 4242; held-out dates from 2025-11-28
-20261113134705 model keep ncorr=0.011033 nbmc=0.001333 sharpe=0.670000 metric=0.130933 sigma=0.004310 delta=+0.017600 hours=1.61 parent=20261113091237 | KEEP: increase LR to 0.04 for FeedforwardNeuralNetworkRegressor; Metric 0.1392/0.1344/0.1192 (+0.0176/+0.0168/+0.0184), interval90 [+0.0105, +0.0247], p_positive 1.000; sharpe +0.038/+0.041/+0.038; nbmc up on every seed
-20261113185530 model discard ncorr=0.011233 nbmc=0.001317 sharpe=0.672000 metric=0.132000 sigma=0.003870 delta=+0.001067 hours=1.58 parent=20261113134705 | lowered the neutralization to 0.25; Metric 0.1376/0.1328/0.1256 (-0.0016/-0.0016/+0.0064), interval90 [-0.0053, +0.0074], p_positive 0.590; sharpe +0.011/-0.012/+0.007; nbmc -0.0001/-0.0001/+0.0002
-20261114003012 model crash ncorr=0.000000 nbmc=0.000000 sharpe=0.000000 metric=0.000000 sigma=- delta=- hours=0.40 parent=20261113134705 | double FeedforwardNeuralNetworkRegressor model depth (OOM at seed 1337)
+20261113091237 model baseline ncorr=0.010400 nbmc=0.001200 sharpe=0.652000 metric=0.121600 sigma=- delta=- hours=1.52 parent=20261101080000
+20261113105012 model baseline ncorr=0.010100 nbmc=0.001150 sharpe=0.631000 metric=0.117600 sigma=- delta=- hours=1.49 parent=20261101080000
+20261113122510 model baseline ncorr=0.009800 nbmc=0.000700 sharpe=0.610000 metric=0.100800 sigma=- delta=- hours=1.55 parent=20261101080000
+20261113134705 model keep ncorr=0.0110 nbmc=0.00133 sharpe=0.670 metric=0.1309 sigma=0.00431 delta=+0.0176 hours=1.61 parent=20261113091237
+20261113185530 model discard ncorr=0.0112 nbmc=0.0013 sharpe=0.672 metric=0.132 sigma=0.0039 delta=+0.0011 hours=1.58 parent=20261113134705
+20261114003012 model crash ncorr=0.000000 nbmc=0.000000 sharpe=0.000000 metric=0.000000 sigma=- delta=- hours=0.40 parent=20261113134705
+```
+
+and `notes show 20261113134705 | head -1`:
+
+```
+# KEEP: increase LR to 0.04 for FeedforwardNeuralNetworkRegressor; Metric 0.1392/0.1344/0.1192 (+0.0176/+0.0168/+0.0184), interval90 [+0.0105, +0.0247], p_positive 1.000; sharpe +0.038/+0.041/+0.038; nbmc up on every seed
 ```
 
 ## The Experiment Loop
@@ -318,7 +324,7 @@ When the user interrupts you or asks you to stop:
 3. Ensure the current best's script and its pickle are the only experiment files left in place, and tell the user its timestamp so the next session can start from it or deploy it.
 4. Ask the user which of the set-aside pickles to keep: list each line of `workspace/autoresearch.discard` with its status and Metric, and recommend which to drop. The user may have open model slots on Numerai: also recommend which promising pickles (near misses, keeps whose interval came close to 0) to submit live, so their tournament performance can be observed. Delete only the pickles the user releases, move back to `workspace/models/` only those the user asks to have submitted again, leave the rest in `workspace/pickles/`, and then delete `workspace/autoresearch.discard`. Never delete a set-aside pickle without the user's answer.
 5. If the current best is not the starting model, check it once on the held-out dates: `python .claude/skills/numerai-autoresearch/scripts/compare_runs.py --experiment <current best> --reference <the three baseline replicates> --holdout-from <the session's date> --holdout`, and the same without `--holdout` for the in-loop dates. Report both. A gain that holds in-loop but not on the held-out dates is likely a product of choosing among many tries on the same dates.
-6. Describe in the current best's script how it differs from its parent, the session's starting model (named by timestamp), as a comment block at its top below the `# Idea` line and above any block it inherited, which stays as the record of the earlier sessions, so that the script carries the reasons for its shape wherever it is copied or deployed. One line per difference: what changed (component, parameter, old value to new value) and the evidence for it (the experiment or search trial timestamps, `delta` with its `se` or interval, the seeds it held on, and the held-out check of step 5 where it applies). Add a line for each part that was tested and deliberately left as in the parent, with the evidence. Leave out the course of the session (order of experiments, failures, restarts): that is in the `model` notes. Comments do not change what is trained, so the script stays the one that was run: rewrite the current best's `model` note with the commented script as its text (write it to a scratchpad file, `notes delete <timestamp>`, then `notes add --timestamp <timestamp> model '<its summary>' < <file>`).
+6. Describe in the current best's script how it differs from its parent, the session's starting model (named by timestamp), as a comment block at its top below the `# Idea` line and above any block it inherited, which stays as the record of the earlier sessions, so that the script carries the reasons for its shape wherever it is copied or deployed. One line per difference: what changed (component, parameter, old value to new value) and the evidence for it (the experiment or search trial timestamps, `delta` with its `se` or interval, the seeds it held on, and the held-out check of step 5 where it applies). Add a line for each part that was tested and deliberately left as in the parent, with the evidence. Leave out the course of the session (order of experiments, failures, restarts): that is in the `model` notes. Comments do not change what is trained, so the script stays the one that was run: rewrite the current best's `model` note with the commented script as its text (write its description line and then the commented script to a scratchpad file, `notes delete <timestamp>`, then `notes add --timestamp <timestamp> model '<its summary>' < <file>`).
 7. Propose eval-harness improvements. During the loop the harness stays frozen so the metric stays comparable; at wrap-up you may suggest changes to it, because the next session re-baselines anyway. Add them as `idea` notes; if a proposal is trivially small you may also apply it, in a separate, clearly-labelled commit that touches nothing else.
 
 ## Deployment

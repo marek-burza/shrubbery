@@ -3,23 +3,24 @@
 # requires-python = ">=3.10"
 # dependencies = ["typer>=0.12", "huggingface_hub>=0.25"]
 # ///
-"""Local LLM toolkit for llama.cpp — sizes everything from the hardware it finds.
+# Sized for one machine instead of probing it:
+#   GPU  NVIDIA GeForce RTX 3090 Ti, 24 GiB VRAM
+#   RAM  96 GiB, of which 10 GiB is always busy; no swap file
+#   CPU  AMD Ryzen 9 7950X, 16 cores / 32 threads
+"""Local LLM toolkit for llama.cpp, sized for an RTX 3090 Ti, 96 GiB RAM and a Ryzen 9 7950X.
 
-llm probe                  show detected GPU/VRAM/RAM/CPU and the derived settings
 llm get                    download the best quant of the default model (bonsai) that fits this box
 llm check                  preflight: will it run without paging?
 llm serve                  OpenAI-compatible server on 127.0.0.1:8080
 llm tune threads           llama bench sweep of threads or micro-batch size (--fit places layers)
-llm code                   probe, get, check and serve, then an agent (opencode or claude) on the server
+llm code                   get, check and serve, then an agent (opencode or claude) on the server
 """
 
 from __future__ import annotations
 
-import functools
 import json
 import os
 import re
-import resource
 import shutil
 import struct
 import subprocess
@@ -45,102 +46,13 @@ OUTPUT_TOKENS = 16384
 FIT_TARGET_MIB = 1536
 VRAM_OVERHEAD = 2 * GiB
 
-
-# =========================================================================== hardware probe
-
-
-@dataclass(frozen=True)
-class Gpu:
-    name: str
-    vram_total: int
-    vram_free: int
-
-
-@dataclass(frozen=True)
-class Hardware:
-    gpus: tuple[Gpu, ...]
-    ram_total: int
-    ram_available: int
-    swap_total: int
-    memlock_unlimited: bool
-
-    @property
-    def vram_free(self) -> int:
-        return sum(g.vram_free for g in self.gpus)
-
-
-def _meminfo() -> dict[str, int]:
-    out: dict[str, int] = {}
-    try:
-        for line in Path('/proc/meminfo').read_text().splitlines():
-            k, v = line.split(':', 1)
-            out[k] = int(v.split()[0]) * 1024
-    except OSError:
-        pass
-    return out
-
-
-DEVICE_LINE = re.compile(r'^\s*\S+: (.+) \((\d+) MiB, (\d+) MiB free\)$')
-
-
-def _gpus() -> tuple[Gpu, ...]:
-    llama = shutil.which('llama')
-    if llama is None:
-        return ()
-    try:
-        out = subprocess.run(
-            [llama, 'serve', '--list-devices'],
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=60,
-        ).stdout
-    except (subprocess.SubprocessError, OSError):
-        return ()
-    matches = (DEVICE_LINE.match(line) for line in out.splitlines())
-    return tuple(
-        Gpu(m[1], int(m[2]) * MiB, int(m[3]) * MiB) for m in matches if m
-    )
-
-
-@functools.lru_cache(maxsize=1)
-def probe_hw() -> Hardware:
-    mem = _meminfo()
-    soft, _ = resource.getrlimit(resource.RLIMIT_MEMLOCK)
-    return Hardware(
-        gpus=_gpus(),
-        ram_total=mem.get('MemTotal', 0),
-        ram_available=mem.get('MemAvailable', 0),
-        swap_total=mem.get('SwapTotal', 0),
-        memlock_unlimited=soft == resource.RLIM_INFINITY,
-    )
-
-
-# =========================================================================== derived plan
-
-
-@dataclass(frozen=True)
-class Plan:
-    ram_reserve: int
-    kv_reserve: int
-    vram_reserve: int
-    budget: int
-
-    @property
-    def vram_for_weights(self) -> int:
-        return max(0, probe_hw().vram_free - self.vram_reserve)
-
-
-@functools.lru_cache(maxsize=1)
-def plan() -> Plan:
-    hw = probe_hw()
-    ram_reserve = max(6 * GiB, int(0.08 * hw.ram_total))
-    kv_reserve = 4 * GiB
-    vram_reserve = (FIT_TARGET_MIB * MiB + VRAM_OVERHEAD) * len(hw.gpus)
-    budget = (hw.ram_total - ram_reserve - kv_reserve) + max(
-        0, hw.vram_free - vram_reserve
-    )
-    return Plan(ram_reserve, kv_reserve, vram_reserve, max(0, budget))
+VRAM = 24 * GiB
+RAM = 96 * GiB
+RAM_BUSY = 10 * GiB
+CPU_THREADS = 32
+KV_RESERVE = 4 * GiB
+VRAM_FOR_WEIGHTS = VRAM - FIT_TARGET_MIB * MiB - VRAM_OVERHEAD
+RESIDENT_BUDGET = RAM - RAM_BUSY - KV_RESERVE + VRAM_FOR_WEIGHTS
 
 
 # =========================================================================== model presets
@@ -332,21 +244,20 @@ def draft_bytes(p: Preset) -> int:
 
 def vram_budget(p: Preset) -> int:
     kv = int(p.ctx * p.kv_per_token * KV_CACHE_SCALE[p.kv_cache])
-    return plan().vram_for_weights - kv - draft_bytes(p)
+    return VRAM_FOR_WEIGHTS - kv - draft_bytes(p)
 
 
 def candidates(p: Preset, pool: list[Quant]) -> list[tuple[int, list[Quant]]]:
-    resident = (plan().budget, pool)
-    if not (p.dense and probe_hw().gpus):
-        return [resident]
+    if not p.dense:
+        return [(RESIDENT_BUDGET, pool)]
     least_spill = sorted(pool, key=lambda q: quant_size(p, q))
-    return [(vram_budget(p), pool), (plan().budget, least_spill)]
+    return [(vram_budget(p), pool), (RESIDENT_BUDGET, least_spill)]
 
 
 def fit_label(p: Preset, size: int) -> str:
-    if p.dense and probe_hw().gpus and size <= vram_budget(p):
+    if p.dense and size <= vram_budget(p):
         return 'vram'
-    return 'fits' if size <= plan().budget else 'pages'
+    return 'fits' if size <= RESIDENT_BUDGET else 'pages'
 
 
 def pick_quant(p: Preset, downloaded_only: bool) -> tuple[Quant, bool]:
@@ -384,7 +295,7 @@ def resolve_quant(
     if not fits:
         typer.secho(
             f'!! no {"downloaded " if downloaded_only else ""}quant fits the '
-            f'{plan().budget / GiB:.0f} GiB resident budget; using the smallest ({q.name})',
+            f'{RESIDENT_BUDGET / GiB:.0f} GiB resident budget; using the smallest ({q.name})',
             fg='yellow',
             err=True,
         )
@@ -482,57 +393,10 @@ def gguf_meta(path: Path) -> dict[str, str | int | float | bool]:
 # =========================================================================== commands
 
 
-@app.command()
-def probe() -> None:
-    """Show detected hardware, the settings derived from it, and the quant each model would use."""
-    hw, pl = probe_hw(), plan()
-    typer.secho('hardware', bold=True)
-    for i, g in enumerate(hw.gpus):
-        typer.echo(
-            f'  GPU{i}  {g.name}  {g.vram_total / GiB:.1f} GiB  ({g.vram_free / GiB:.1f} free)'
-        )
-    if not hw.gpus:
-        typer.secho(
-            '  no GPU listed by `llama serve --list-devices`: CPU-only plan',
-            fg='yellow',
-        )
-    typer.echo(
-        f'  RAM   {hw.ram_total / GiB:.1f} GiB (available {hw.ram_available / GiB:.1f}), '
-        f'swap {hw.swap_total / GiB:.1f} GiB, memlock {"unlimited" if hw.memlock_unlimited else "LIMITED"}'
-    )
-
-    typer.secho('derived', bold=True)
-    typer.echo(
-        f'  VRAM       --fit-target {FIT_TARGET_MIB} MiB; {pl.vram_reserve / GiB:.1f} GiB '
-        f'reserved → {pl.vram_for_weights / GiB:.1f} GiB for weights, KV and draft'
-    )
-    typer.echo(
-        f'  RAM        {pl.ram_reserve / GiB:.1f} GiB OS reserve + {pl.kv_reserve / GiB:.0f} GiB '
-        f'KV/buffers → {(hw.ram_total - pl.ram_reserve - pl.kv_reserve) / GiB:.1f} GiB for weights'
-    )
-    typer.secho(
-        f'  budget     {pl.budget / GiB:.1f} GiB of weights can stay resident (no paging)',
-        bold=True,
-    )
-
-    typer.secho('models', bold=True)
-    for name, p in PRESETS.items():
-        q, fits = pick_quant(p, downloaded_only=False)
-        mark = (
-            typer.style('✓', fg='green')
-            if fits
-            else typer.style('✗ none fits', fg='red')
-        )
-        typer.echo(
-            f'  {name:6} {mark} {q.name:11} {quant_size(p, q) / GiB:6.1f} GiB  {q.note}'
-        )
-
-
 @app.command('list')
 def list_models() -> None:
     """Show presets, known quants, what is downloaded, and what fits."""
-    budget = plan().budget
-    typer.echo(f'resident budget on this machine: {budget / GiB:.1f} GiB\n')
+    typer.echo(f'resident budget: {RESIDENT_BUDGET / GiB:.1f} GiB\n')
     for name, p in PRESETS.items():
         typer.secho(f'{name:6} {p.note}', bold=True)
         for q in p.quants:
@@ -587,53 +451,28 @@ def check(
     model: Annotated[str, typer.Argument()] = DEFAULT_MODEL,
     quant: Annotated[Optional[str], typer.Option()] = None,
 ) -> None:
-    """Preflight for no-paging runs: size vs derived budget, memlock limit, swap."""
+    """Preflight for no-paging runs: size vs resident budget."""
     raise typer.Exit(0 if preflight(model, quant) else 1)
 
 
 def preflight(model: str, quant: Optional[str]) -> bool:
-    hw, pl, p = probe_hw(), plan(), preset_or_die(model)
+    p = preset_or_die(model)
     q = resolve_quant(p, quant, downloaded_only=quant is None)
-    size, ok = quant_size(p, q), True
+    size = quant_size(p, q)
     typer.echo(f'model   {model} [{q.name}]: {size / GiB:.1f} GiB')
-    typer.echo(
-        f'budget  {pl.budget / GiB:.1f} GiB  (run `llm probe` for the breakdown)'
-    )
-    if size > pl.budget:
+    typer.echo(f'budget  {RESIDENT_BUDGET / GiB:.1f} GiB')
+    if size > RESIDENT_BUDGET:
         typer.secho(
             '  ✗ too big to stay resident: smaller quant or `serve --paging`',
             fg='red',
         )
-        ok = False
-    else:
-        typer.secho(
-            f'  ✓ fits with {(pl.budget - size) / GiB:.1f} GiB to spare',
-            fg='green',
-        )
-    if hw.memlock_unlimited:
-        typer.secho('  ✓ memlock unlimited', fg='green')
-    elif not hw.swap_total:
-        typer.secho(
-            '  ! memlock limited, harmless without swap: unmapped weights cannot be paged out',
-            fg='yellow',
-        )
-    else:
-        typer.secho(
-            '  ✗ memlock limited: `ulimit -l unlimited` (or memlock in '
-            '/etc/security/limits.conf)',
-            fg='red',
-        )
-        ok = False
-    if hw.swap_total:
-        typer.secho(
-            f'  ! swap active ({hw.swap_total / GiB:.1f} GiB): `sudo swapoff -a` or '
-            '`sudo sysctl vm.swappiness=1`',
-            fg='yellow',
-        )
-    else:
-        typer.secho('  ✓ no swap', fg='green')
+        return False
+    typer.secho(
+        f'  ✓ fits with {(RESIDENT_BUDGET - size) / GiB:.1f} GiB to spare',
+        fg='green',
+    )
     typer.echo('verify while generating: `vmstat 1` → si/so/bi should stay ~0')
-    return ok
+    return True
 
 
 @app.command(
@@ -713,15 +552,15 @@ def server_command(
     dry_run: bool = False,
     extra: tuple[str, ...] = (),
 ) -> list[str]:
-    hw, pl, p = probe_hw(), plan(), preset_or_die(model)
+    p = preset_or_die(model)
     q = resolve_quant(p, quant, downloaded_only=True)
     gguf = first_shard(p, q)
     server = need_llama('serve', dry_run)
 
-    if not paging and quant_size(p, q) > pl.budget:
+    if not paging and quant_size(p, q) > RESIDENT_BUDGET:
         typer.secho(
             f'✗ {q.name} ({quant_size(p, q) / GiB:.1f} GiB) exceeds the resident budget '
-            f'({pl.budget / GiB:.1f} GiB). Use a smaller quant or --paging.',
+            f'({RESIDENT_BUDGET / GiB:.1f} GiB). Use a smaller quant or --paging.',
             fg='red',
             err=True,
         )
@@ -805,20 +644,13 @@ def server_command(
 
     if not paging:
         args += ['-lm', 'mlock']
-        if not hw.memlock_unlimited:
-            typer.secho(
-                '!! memlock limited — --mlock will be partial; run `ulimit -l unlimited`',
-                fg='yellow',
-                err=True,
-            )
 
     return args + list(extra)
 
 
 def sweep_values(sweep: Sweep) -> tuple[str, list[int]]:
     if sweep is Sweep.threads:
-        n = os.cpu_count() or 1
-        return 'threads', sorted({max(1, n * k // 4) for k in (1, 2, 3, 4)})
+        return 'threads', [CPU_THREADS * k // 4 for k in (1, 2, 3, 4)]
     return 'ubatch', [512, 1024, 2048, 4096]
 
 
@@ -1039,8 +871,7 @@ def code(
         typer.Option(help='default: best quant that fits this machine'),
     ] = None,
 ) -> None:
-    """Probe, get, check and serve a model, then run an agent on it. Extra args go to the agent."""
-    probe()
+    """Get, check and serve a model, then run an agent on it. Extra args go to the agent."""
     q = resolve_quant(preset_or_die(model), quant, downloaded_only=False).name
     get(model, q)
     if not preflight(model, q):
