@@ -37,7 +37,7 @@ app = typer.Typer(add_completion=False, no_args_is_help=True, help=__doc__)
 GiB = 1024**3
 MiB = 1024**2
 GB = 1000**3  # Unsloth publishes sizes in decimal GB
-HOST = '127.0.0.1'
+HOST = "127.0.0.1"
 PORT = 8080
 UBATCH = 1024
 PROMPT, GENERATE = 2048, 128
@@ -61,7 +61,7 @@ RESIDENT_BUDGET = RAM - RAM_BUSY - KV_RESERVE + VRAM_FOR_WEIGHTS
 class Quant:
     name: str
     size_gb: float  # published size, decimal GB (actual file size wins once downloaded)
-    note: str = ''
+    note: str = ""
 
 
 @dataclass(frozen=True)
@@ -74,99 +74,97 @@ class Draft:
 class Preset:
     repo: str
     note: str
-    quants: tuple[
-        Quant, ...
-    ]  # in order of preference: best quality-per-byte first
+    quants: tuple[Quant, ...]  # in order of preference: best quality-per-byte first
     ctx: int = 65536
     spec: tuple[str, ...] = ()
     draft: Optional[Draft] = None
     dense: bool = False
     kv_per_token: int = 0
-    kv_cache: str = 'f16'
+    kv_cache: str = "f16"
 
     @property
     def dir_name(self) -> str:
-        return self.repo.split('/')[-1]
+        return self.repo.split("/")[-1]
 
 
 def mtp(n_max: int) -> tuple[str, ...]:
     return (
-        '--spec-type',
-        'draft-mtp',
-        '--spec-draft-n-min',
-        '0',
-        '--spec-draft-n-max',
+        "--spec-type",
+        "draft-mtp",
+        "--spec-draft-n-min",
+        "0",
+        "--spec-draft-n-max",
         str(n_max),
-        '--spec-draft-p-min',
-        '0',
+        "--spec-draft-p-min",
+        "0",
     )
 
 
-Effort = Literal['medium', 'xhigh']
+Effort = Literal["medium", "xhigh"]
 
 QWEN35_KV_PER_TOKEN = 64 * 1024
-KV_CACHE_SCALE = {'f16': 1.0, 'q8_0': 34 / 64}
+KV_CACHE_SCALE = {"f16": 1.0, "q8_0": 34 / 64}
 
-DEFAULT_MODEL = 'bonsai'
+DEFAULT_MODEL = "bonsai"
 
 PRESETS: dict[str, Preset] = {
-    'bonsai': Preset(
-        repo='prism-ml/Ternary-Bonsai-2.5-27B-GGUF',
-        note='Ternary Bonsai 2.5 27B (Qwen3.8-27B at 1.76 bpw) + MTP draft head: agentic default',
-        quants=(Quant('PTQ1_0-mtp', 6.23, 'ternary, PrismML fork'),),
+    "bonsai": Preset(
+        repo="prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
+        note="Ternary Bonsai 2.5 27B (Qwen3.8-27B at 1.76 bpw) + MTP draft head: agentic default",
+        quants=(Quant("PTQ1_0-mtp", 6.23, "ternary, PrismML fork"),),
         ctx=262144,
         spec=mtp(3),
         dense=True,
         kv_per_token=QWEN35_KV_PER_TOKEN,
-        kv_cache='q8_0',
+        kv_cache="q8_0",
     ),
-    'flash': Preset(
-        repo='unsloth/Qwen3.8-Flash-Next-GGUF',
-        note='Qwen3.8-Flash-Next 125B-A6B + 51B n-gram table — the one-model pick',
+    "flash": Preset(
+        repo="unsloth/Qwen3.8-Flash-Next-GGUF",
+        note="Qwen3.8-Flash-Next 125B-A6B + 51B n-gram table — the one-model pick",
         quants=(
-            Quant('UD-Q5_K_XL', 158.3, '93.7% top-1'),
-            Quant('UD-Q4_K_XL', 111.3, '92.3% top-1'),
-            Quant('UD-IQ4_XS', 93.7, '89.6% top-1'),
-            Quant('UD-Q3_K_XL', 90.0, '88.3% top-1'),
-            Quant('UD-IQ3_XXS', 82.0, '85.4% top-1'),
-            Quant('UD-Q2_K_XL', 78.9, '82.7% top-1'),
+            Quant("UD-Q5_K_XL", 158.3, "93.7% top-1"),
+            Quant("UD-Q4_K_XL", 111.3, "92.3% top-1"),
+            Quant("UD-IQ4_XS", 93.7, "89.6% top-1"),
+            Quant("UD-Q3_K_XL", 90.0, "88.3% top-1"),
+            Quant("UD-IQ3_XXS", 82.0, "85.4% top-1"),
+            Quant("UD-Q2_K_XL", 78.9, "82.7% top-1"),
         ),
     ),
-    '27b': Preset(
-        repo='unsloth/Qwen3.8-27B-GGUF',
-        note='Qwen3.8-27B dense + MTP draft: fast coder, sized to fit VRAM',
+    "27b": Preset(
+        repo="unsloth/Qwen3.8-27B-GGUF",
+        note="Qwen3.8-27B dense + MTP draft: fast coder, sized to fit VRAM",
         quants=(
-            Quant('Q8_0', 29.0, 'near-lossless'),
-            Quant('UD-Q6_K_XL', 25.3, '6-bit'),
-            Quant('UD-Q5_K_XL', 21.0, '5-bit'),
-            Quant('UD-Q4_K_XL', 17.7, '4-bit'),
-            Quant('UD-IQ4_XS', 14.4, '4-bit, smaller'),
-            Quant('UD-Q3_K_XL', 13.1, '3-bit'),
+            Quant("Q8_0", 29.0, "near-lossless"),
+            Quant("UD-Q6_K_XL", 25.3, "6-bit"),
+            Quant("UD-Q5_K_XL", 21.0, "5-bit"),
+            Quant("UD-Q4_K_XL", 17.7, "4-bit"),
+            Quant("UD-IQ4_XS", 14.4, "4-bit, smaller"),
+            Quant("UD-Q3_K_XL", 13.1, "3-bit"),
         ),
         spec=mtp(2),
-        draft=Draft('MTP/mtp-Qwen3.8-27B-Q4_0.gguf', 1.37),
+        draft=Draft("MTP/mtp-Qwen3.8-27B-Q4_0.gguf", 1.37),
         dense=True,
         kv_per_token=QWEN35_KV_PER_TOKEN,
-        kv_cache='q8_0',
+        kv_cache="q8_0",
     ),
 }
 
 
 class Agent(str, Enum):
-    opencode = 'opencode'
-    claude = 'claude'
+    opencode = "opencode"
+    claude = "claude"
 
 
 class Sweep(str, Enum):
-    threads = 'threads'
-    ubatch = 'ubatch'
+    threads = "threads"
+    ubatch = "ubatch"
 
 
 # =========================================================================== paths & files
 
 
 def root() -> Path:
-    path = Path(os.environ.get('LLM_ROOT', Path.home() / 'llm')).expanduser()
+    path = Path(os.environ.get("LLM_ROOT", Path.home() / "llm")).expanduser()
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -182,11 +180,11 @@ def preset_or_die(name: str) -> Preset:
 def snapshot_dir(p: Preset) -> Optional[Path]:
     from huggingface_hub.constants import HF_HUB_CACHE
 
-    repo = Path(HF_HUB_CACHE) / f'models--{p.repo.replace("/", "--")}'
-    ref = repo / 'refs' / 'main'
+    repo = Path(HF_HUB_CACHE) / f"models--{p.repo.replace('/', '--')}"
+    ref = repo / "refs" / "main"
     if not ref.is_file():
         return None
-    snapshot = repo / 'snapshots' / ref.read_text().strip()
+    snapshot = repo / "snapshots" / ref.read_text().strip()
     return snapshot if snapshot.is_dir() else None
 
 
@@ -195,11 +193,11 @@ def shards(p: Preset, quant: str) -> list[Path]:
     if base is None:
         return []
     # match the quant as a whole token so "Q4_K_XL" doesn't also match "UD-Q4_K_XL"
-    rx = re.compile(rf'(^|[-_.]){re.escape(quant)}([-_.]|$)')
+    rx = re.compile(rf"(^|[-_.]){re.escape(quant)}([-_.]|$)")
     return sorted(
         f
-        for f in base.rglob('*.gguf')
-        if rx.search(f.stem) and not f.name.startswith(('mmproj', 'mtp'))
+        for f in base.rglob("*.gguf")
+        if rx.search(f.stem) and not f.name.startswith(("mmproj", "mtp"))
     )
 
 
@@ -209,7 +207,7 @@ def quant_size(p: Preset, q: Quant) -> int:
     return sum(f.stat().st_size for f in shards(p, q.name))
 
 
-SHARD_OF = re.compile(r'-\d{5}-of-(\d{5})$')
+SHARD_OF = re.compile(r"-\d{5}-of-(\d{5})$")
 
 
 def is_downloaded(p: Preset, q: Quant) -> bool:
@@ -236,8 +234,8 @@ def candidates(p: Preset, pool: list[Quant]) -> list[tuple[int, list[Quant]]]:
 
 def fit_label(p: Preset, size: int) -> str:
     if p.dense and size <= vram_budget(p):
-        return 'vram'
-    return 'fits' if size <= RESIDENT_BUDGET else 'pages'
+        return "vram"
+    return "fits" if size <= RESIDENT_BUDGET else "pages"
 
 
 def pick_quant(p: Preset, downloaded_only: bool) -> tuple[Quant, bool]:
@@ -256,32 +254,28 @@ def pick_quant(p: Preset, downloaded_only: bool) -> tuple[Quant, bool]:
     return min(pool, key=lambda q: quant_size(p, q)), False
 
 
-def resolve_quant(
-    p: Preset, name: Optional[str], downloaded_only: bool
-) -> Quant:
+def resolve_quant(p: Preset, name: Optional[str], downloaded_only: bool) -> Quant:
     if name:
-        return next(
-            (q for q in p.quants if q.name == name), Quant(name, 0.0, 'custom')
-        )
+        return next((q for q in p.quants if q.name == name), Quant(name, 0.0, "custom"))
     try:
         q, fits = pick_quant(p, downloaded_only)
     except LookupError:
         typer.secho(
-            f'No quant of {p.dir_name} downloaded — run: llm get <model>',
-            fg='red',
+            f"No quant of {p.dir_name} downloaded — run: llm get <model>",
+            fg="red",
             err=True,
         )
         raise typer.Exit(1)
     if not fits:
         typer.secho(
-            f'!! no {"downloaded " if downloaded_only else ""}quant fits the '
-            f'{RESIDENT_BUDGET / GiB:.0f} GiB resident budget; using the smallest ({q.name})',
-            fg='yellow',
+            f"!! no {'downloaded ' if downloaded_only else ''}quant fits the "
+            f"{RESIDENT_BUDGET / GiB:.0f} GiB resident budget; using the smallest ({q.name})",
+            fg="yellow",
             err=True,
         )
     typer.secho(
-        f'quant: {q.name} ({quant_size(p, q) / GiB:.1f} GiB, {q.note}) — auto-selected',
-        fg='cyan',
+        f"quant: {q.name} ({quant_size(p, q) / GiB:.1f} GiB, {q.note}) — auto-selected",
+        fg="cyan",
         err=True,
     )
     return q
@@ -291,9 +285,9 @@ def first_shard(p: Preset, q: Quant) -> Path:
     files = shards(p, q.name)
     if not files:
         typer.secho(
-            f'No {q.name} GGUF of {p.repo} in the Hugging Face cache, run: '
-            f'llm get <model> --quant {q.name}',
-            fg='red',
+            f"No {q.name} GGUF of {p.repo} in the Hugging Face cache, run: "
+            f"llm get <model> --quant {q.name}",
+            fg="red",
             err=True,
         )
         raise typer.Exit(1)
@@ -305,64 +299,64 @@ def draft_args(p: Preset) -> list[str]:
         return list(p.spec)
     base = snapshot_dir(p)
     path = base / p.draft.path if base else Path(p.draft.path)
-    return ['-md', str(path), *p.spec]
+    return ["-md", str(path), *p.spec]
 
 
 def need_llama(command: str, dry_run: bool = False) -> list[str]:
-    b = shutil.which('llama')
+    b = shutil.which("llama")
     if b is None and not dry_run:
         typer.secho(
-            'Missing llama on PATH: the Dockerfile installs the PrismML llama.cpp fork',
-            fg='red',
+            "Missing llama on PATH: the Dockerfile installs the PrismML llama.cpp fork",
+            fg="red",
             err=True,
         )
         raise typer.Exit(1)
-    return [b or 'llama', command]
+    return [b or "llama", command]
 
 
 # =========================================================================== GGUF metadata
 
 
 _GGUF_SCALAR = {
-    0: '<B',
-    1: '<b',
-    2: '<H',
-    3: '<h',
-    4: '<I',
-    5: '<i',
-    6: '<f',
-    7: '<?',
-    10: '<Q',
-    11: '<q',
-    12: '<d',
+    0: "<B",
+    1: "<b",
+    2: "<H",
+    3: "<h",
+    4: "<I",
+    5: "<i",
+    6: "<f",
+    7: "<?",
+    10: "<Q",
+    11: "<q",
+    12: "<d",
 }
 
 
 def gguf_meta(path: Path) -> dict[str, str | int | float | bool]:
     """Read scalar/string KV metadata from a GGUF header (arrays are skipped)."""
     out: dict[str, str | int | float | bool] = {}
-    with path.open('rb') as f:
+    with path.open("rb") as f:
 
         def read(fmt: str):
             return struct.unpack(fmt, f.read(struct.calcsize(fmt)))[0]
 
         def read_str() -> str:
-            return f.read(read('<Q')).decode('utf-8', 'replace')
+            return f.read(read("<Q")).decode("utf-8", "replace")
 
-        if f.read(4) != b'GGUF':
-            raise ValueError(f'{path} is not a GGUF file')
-        if read('<I') < 2:
-            raise ValueError('GGUF v1 not supported')
-        read('<Q')  # tensor count
-        for _ in range(read('<Q')):
-            key, typ = read_str(), read('<I')
+        if f.read(4) != b"GGUF":
+            raise ValueError(f"{path} is not a GGUF file")
+        if read("<I") < 2:
+            raise ValueError("GGUF v1 not supported")
+        read("<Q")  # tensor count
+        for _ in range(read("<Q")):
+            key, typ = read_str(), read("<I")
             if typ == 8:
                 out[key] = read_str()
             elif typ == 9:
-                atyp, n = read('<I'), read('<Q')
+                atyp, n = read("<I"), read("<Q")
                 if atyp == 8:
                     for _ in range(n):
-                        f.seek(read('<Q'), 1)
+                        f.seek(read("<Q"), 1)
                 else:
                     f.seek(n * struct.calcsize(_GGUF_SCALAR[atyp]), 1)
             else:
@@ -373,32 +367,30 @@ def gguf_meta(path: Path) -> dict[str, str | int | float | bool]:
 # =========================================================================== commands
 
 
-@app.command('list')
+@app.command("list")
 def list_models() -> None:
     """Show presets, known quants, what is downloaded, and what fits."""
-    typer.echo(f'resident budget: {RESIDENT_BUDGET / GiB:.1f} GiB\n')
+    typer.echo(f"resident budget: {RESIDENT_BUDGET / GiB:.1f} GiB\n")
     for name, p in PRESETS.items():
-        typer.secho(f'{name:6} {p.note}', bold=True)
+        typer.secho(f"{name:6} {p.note}", bold=True)
         for q in p.quants:
             size = quant_size(p, q)
             label = fit_label(p, size)
-            fit = typer.style(
-                label, fg='yellow' if label == 'pages' else 'green'
-            )
-            have = 'downloaded' if is_downloaded(p, q) else ''
+            fit = typer.style(label, fg="yellow" if label == "pages" else "green")
+            have = "downloaded" if is_downloaded(p, q) else ""
             typer.echo(
-                f'   {q.name:12} {size / GiB:6.1f} GiB  {fit:>5}  {q.note:14} {have}'
+                f"   {q.name:12} {size / GiB:6.1f} GiB  {fit:>5}  {q.note:14} {have}"
             )
 
 
 @app.command()
 def get(
     model: Annotated[
-        str, typer.Argument(help=f'one of: {", ".join(PRESETS)}')
+        str, typer.Argument(help=f"one of: {', '.join(PRESETS)}")
     ] = DEFAULT_MODEL,
     quant: Annotated[
         Optional[str],
-        typer.Option(help='default: best quant that fits this machine'),
+        typer.Option(help="default: best quant that fits this machine"),
     ] = None,
 ) -> None:
     """Download a quant (and its draft model) into the Hugging Face cache (resumable)."""
@@ -414,15 +406,14 @@ def get(
     need = 0 if is_downloaded(p, q) else int(q.size_gb * GB)
     if need > free:
         typer.secho(
-            f'!! needs ~{need / GiB:.0f} GiB, only {free / GiB:.0f} GiB free on disk',
-            fg='red',
+            f"!! needs ~{need / GiB:.0f} GiB, only {free / GiB:.0f} GiB free on disk",
+            fg="red",
         )
         raise typer.Exit(1)
-    typer.echo(f'Downloading {p.repo} [{q.name}] -> {HF_HUB_CACHE}')
+    typer.echo(f"Downloading {p.repo} [{q.name}] -> {HF_HUB_CACHE}")
     snapshot_download(
         repo_id=p.repo,
-        allow_patterns=[f'*[-_./]{q.name}[-_.]*']
-        + ([p.draft.path] if p.draft else []),
+        allow_patterns=[f"*[-_./]{q.name}[-_.]*"] + ([p.draft.path] if p.draft else []),
     )
 
 
@@ -439,19 +430,19 @@ def preflight(model: str, quant: Optional[str]) -> bool:
     p = preset_or_die(model)
     q = resolve_quant(p, quant, downloaded_only=quant is None)
     size = quant_size(p, q)
-    typer.echo(f'model   {model} [{q.name}]: {size / GiB:.1f} GiB')
-    typer.echo(f'budget  {RESIDENT_BUDGET / GiB:.1f} GiB')
+    typer.echo(f"model   {model} [{q.name}]: {size / GiB:.1f} GiB")
+    typer.echo(f"budget  {RESIDENT_BUDGET / GiB:.1f} GiB")
     if size > RESIDENT_BUDGET:
         typer.secho(
-            '  ✗ too big to stay resident: use a smaller quant',
-            fg='red',
+            "  ✗ too big to stay resident: use a smaller quant",
+            fg="red",
         )
         return False
     typer.secho(
-        f'  ✓ fits with {(RESIDENT_BUDGET - size) / GiB:.1f} GiB to spare',
-        fg='green',
+        f"  ✓ fits with {(RESIDENT_BUDGET - size) / GiB:.1f} GiB to spare",
+        fg="green",
     )
-    typer.echo('verify while generating: `vmstat 1` → si/so/bi should stay ~0')
+    typer.echo("verify while generating: `vmstat 1` → si/so/bi should stay ~0")
     return True
 
 
@@ -459,45 +450,45 @@ def server_command(
     p: Preset, model: str, gguf: Path, effort: Effort, template: list[str]
 ) -> list[str]:
     return [
-        *need_llama('serve'),
-        '-m',
+        *need_llama("serve"),
+        "-m",
         str(gguf),
-        '--alias',
+        "--alias",
         model,
-        '--jinja',
-        '-c',
+        "--jinja",
+        "-c",
         str(p.ctx),
-        '-fa',
-        'on',
-        '-b',
+        "-fa",
+        "on",
+        "-b",
         str(UBATCH),
-        '-ub',
+        "-ub",
         str(UBATCH),
-        '--host',
+        "--host",
         HOST,
-        '--port',
+        "--port",
         str(PORT),
-        '--fit',
-        'on',
-        '--fit-target',
+        "--fit",
+        "on",
+        "--fit-target",
         str(FIT_TARGET_MIB),
-        '-ctk',
+        "-ctk",
         p.kv_cache,
-        '-ctv',
+        "-ctv",
         p.kv_cache,
-        '--temp',
-        '1.0',
-        '--top-p',
-        '0.95',
-        '--top-k',
-        '20',
-        '--min-p',
-        '0',
-        '--chat-template-kwargs',
-        json.dumps({'reasoning_effort': effort}),
+        "--temp",
+        "1.0",
+        "--top-p",
+        "0.95",
+        "--top-k",
+        "20",
+        "--min-p",
+        "0",
+        "--chat-template-kwargs",
+        json.dumps({"reasoning_effort": effort}),
         *draft_args(p),
-        '-lm',
-        'mlock',
+        "-lm",
+        "mlock",
         *template,
     ]
 
@@ -505,33 +496,31 @@ def server_command(
 def sweep_values(sweep: Sweep) -> tuple[str, list[int]]:
     match sweep:
         case Sweep.threads:
-            return 'threads', [CPU_THREADS * k // 4 for k in (1, 2, 3, 4)]
+            return "threads", [CPU_THREADS * k // 4 for k in (1, 2, 3, 4)]
         case Sweep.ubatch:
-            return 'ubatch', [512, 1024, 2048, 4096]
+            return "ubatch", [512, 1024, 2048, 4096]
 
 
 def sweep_args(sweep: Sweep, value: int) -> list[str]:
     match sweep:
         case Sweep.threads:
-            return ['-t', str(value), '-ub', str(UBATCH), '-b', str(UBATCH)]
+            return ["-t", str(value), "-ub", str(UBATCH), "-b", str(UBATCH)]
         case Sweep.ubatch:
-            return ['-ub', str(value), '-b', '4096']
+            return ["-ub", str(value), "-b", "4096"]
 
 
 @app.command()
 def tune(
-    sweep: Annotated[Sweep, typer.Argument(help='what to sweep')],
+    sweep: Annotated[Sweep, typer.Argument(help="what to sweep")],
     model: Annotated[str, typer.Argument()] = DEFAULT_MODEL,
     values: Annotated[
         Optional[str],
-        typer.Option(help='override the derived sweep, e.g. 8,16,24'),
+        typer.Option(help="override the derived sweep, e.g. 8,16,24"),
     ] = None,
     quant: Annotated[Optional[str], typer.Option()] = None,
     depth: Annotated[
         Optional[str],
-        typer.Option(
-            help='context depths to test at [0 and the serving context]'
-        ),
+        typer.Option(help="context depths to test at [0 and the serving context]"),
     ] = None,
     dry_run: bool = False,
 ) -> Optional[int]:
@@ -543,135 +532,122 @@ def tune(
     q = resolve_quant(p, quant, downloaded_only=True)
     label, vals = sweep_values(sweep)
     if values:
-        vals = [int(v) for v in values.split(',')]
-    bench = need_llama('bench', dry_run)
+        vals = [int(v) for v in values.split(",")]
+    bench = need_llama("bench", dry_run)
     base = [
         *bench,
-        '-m',
+        "-m",
         str(first_shard(p, q)),
-        '-fa',
-        'on',
-        '-lm',
-        'none',
-        '-fitt',
+        "-fa",
+        "on",
+        "-lm",
+        "none",
+        "-fitt",
         str(FIT_TARGET_MIB),
-        '-p',
+        "-p",
         str(PROMPT),
-        '-n',
+        "-n",
         str(GENERATE),
-        '-d',
-        depth or f'0,{p.ctx - PROMPT - GENERATE}',
-        '-r',
-        '2',
-        '-o',
-        'json',
+        "-d",
+        depth or f"0,{p.ctx - PROMPT - GENERATE}",
+        "-r",
+        "2",
+        "-o",
+        "json",
     ]
 
     rows: list[tuple[int, dict[str, float]]] = []
     for v in vals:
         cmd = base + sweep_args(sweep, v)
         if dry_run:
-            typer.echo(' '.join(cmd))
+            typer.echo(" ".join(cmd))
             continue
-        typer.secho(f'{label}={v} …', fg='cyan', err=True)
+        typer.secho(f"{label}={v} …", fg="cyan", err=True)
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode != 0:
             typer.secho(
-                f'  {label}={v}: failed ({(res.stderr.strip().splitlines() or ["no output"])[-1]}), skipping',
-                fg='yellow',
+                f"  {label}={v}: failed ({(res.stderr.strip().splitlines() or ['no output'])[-1]}), skipping",
+                fg="yellow",
                 err=True,
             )
             continue
         cells: dict[str, float] = {}
         for r in json.loads(res.stdout):
-            kind = 'pp' if r.get('n_prompt', 0) else 'tg'
-            cells[f'{kind}@{r.get("n_depth", 0)}'] = float(r.get('avg_ts', 0))
+            kind = "pp" if r.get("n_prompt", 0) else "tg"
+            cells[f"{kind}@{r.get('n_depth', 0)}"] = float(r.get("avg_ts", 0))
         rows.append((v, cells))
 
     if dry_run or not rows:
         if not dry_run:
-            typer.secho('no successful runs', fg='red')
+            typer.secho("no successful runs", fg="red")
         return None
     cols = sorted(
         {c for _, cells in rows for c in cells},
-        key=lambda c: (int(c.split('@')[1]), c),
+        key=lambda c: (int(c.split("@")[1]), c),
     )
-    typer.echo(f'\n{label:>10} | ' + ' | '.join(f'{c:>10}' for c in cols))
+    typer.echo(f"\n{label:>10} | " + " | ".join(f"{c:>10}" for c in cols))
     for v, cells in rows:
-        typer.echo(
-            f'{v:>10} | '
-            + ' | '.join(f'{cells.get(c, 0):10.1f}' for c in cols)
-        )
-    tg_cols = [c for c in cols if c.startswith('tg')]
-    key = (
-        tg_cols[-1] if tg_cols else cols[0]
-    )  # generation speed at the deepest context
+        typer.echo(f"{v:>10} | " + " | ".join(f"{cells.get(c, 0):10.1f}" for c in cols))
+    tg_cols = [c for c in cols if c.startswith("tg")]
+    key = tg_cols[-1] if tg_cols else cols[0]  # generation speed at the deepest context
     best = max(rows, key=lambda r: r[1].get(key, 0))[0]
-    typer.secho(f'\nbest {key}: {label}={best}', bold=True)
+    typer.secho(f"\nbest {key}: {label}={best}", bold=True)
     return best
 
 
 def ensure_opencode_config(model: str, base_url: str) -> None:
-    config_path = Path('~/.config/opencode/opencode.json').expanduser()
+    config_path = Path("~/.config/opencode/opencode.json").expanduser()
     config_path.parent.mkdir(parents=True, exist_ok=True)
     models = {
         name: {
-            'name': name,
-            'tool_call': True,
-            'attachment': True,
-            'reasoning': True,
-            'limit': {'context': p.ctx, 'output': OUTPUT_TOKENS},
+            "name": name,
+            "tool_call": True,
+            "attachment": True,
+            "reasoning": True,
+            "limit": {"context": p.ctx, "output": OUTPUT_TOKENS},
         }
         for name, p in PRESETS.items()
     }
     config = {
-        '$schema': 'https://opencode.ai/config.json',
-        'provider': {
-            'llama.cpp': {
-                'npm': '@ai-sdk/openai-compatible',
-                'name': 'llama.cpp',
-                'options': {'baseURL': f'{base_url}/v1'},
-                'models': models,
+        "$schema": "https://opencode.ai/config.json",
+        "provider": {
+            "llama.cpp": {
+                "npm": "@ai-sdk/openai-compatible",
+                "name": "llama.cpp",
+                "options": {"baseURL": f"{base_url}/v1"},
+                "models": models,
             },
         },
-        'model': f'llama.cpp/{model}',
+        "model": f"llama.cpp/{model}",
     }
-    config_path.write_text(json.dumps(config, indent=2) + '\n')
+    config_path.write_text(json.dumps(config, indent=2) + "\n")
 
 
 def ensure_attribution_header_disabled() -> None:
-    settings_path = Path('~/.claude/settings.json').expanduser()
+    settings_path = Path("~/.claude/settings.json").expanduser()
     settings = {}
     if settings_path.exists():
         try:
             settings = json.loads(settings_path.read_text())
         except (json.JSONDecodeError, OSError):
             pass
-    settings.setdefault('env', {}).update(
-        {'CLAUDE_CODE_ATTRIBUTION_HEADER': '0'}
-    )
+    settings.setdefault("env", {}).update({"CLAUDE_CODE_ATTRIBUTION_HEADER": "0"})
     settings_path.parent.mkdir(parents=True, exist_ok=True)
-    settings_path.write_text(json.dumps(settings, indent=2) + '\n')
+    settings_path.write_text(json.dumps(settings, indent=2) + "\n")
 
 
 SYSTEM_MESSAGE_RAISE = (
     "{{- raise_exception('System message must be at the beginning.') }}"
 )
-SYSTEM_MESSAGE_TURN = (
-    "{{- '<|im_start|>system\\n' + content + '<|im_end|>\\n' }}"
-)
+SYSTEM_MESSAGE_TURN = "{{- '<|im_start|>system\\n' + content + '<|im_end|>\\n' }}"
 
 
-def mid_conversation_system_template(
-    gguf: Path, destination: Path
-) -> list[str]:
-    template = str(gguf_meta(gguf).get('tokenizer.chat_template', ''))
+def mid_conversation_system_template(gguf: Path, destination: Path) -> list[str]:
+    template = str(gguf_meta(gguf).get("tokenizer.chat_template", ""))
     if SYSTEM_MESSAGE_RAISE not in template:
         return []
-    destination.write_text(
-        template.replace(SYSTEM_MESSAGE_RAISE, SYSTEM_MESSAGE_TURN)
-    )
-    return ['--chat-template-file', str(destination)]
+    destination.write_text(template.replace(SYSTEM_MESSAGE_RAISE, SYSTEM_MESSAGE_TURN))
+    return ["--chat-template-file", str(destination)]
 
 
 def wait_until_healthy(
@@ -679,17 +655,15 @@ def wait_until_healthy(
 ) -> None:
     while process.poll() is None:
         try:
-            with urllib.request.urlopen(
-                f'{base_url}/health', timeout=5
-            ) as response:
+            with urllib.request.urlopen(f"{base_url}/health", timeout=5) as response:
                 if response.status == 200:
                     return
         except OSError:
             pass
         time.sleep(2)
     typer.secho(
-        f'llama-server exited with {process.returncode}, see {log_path}',
-        fg='red',
+        f"llama-server exited with {process.returncode}, see {log_path}",
+        fg="red",
         err=True,
     )
     raise typer.Exit(1)
@@ -701,30 +675,30 @@ def agent_command(
     match agent:
         case Agent.opencode:
             ensure_opencode_config(model, base_url)
-            return ['opencode', *extra]
+            return ["opencode", *extra]
         case Agent.claude:
             ensure_attribution_header_disabled()
-            os.environ['ANTHROPIC_AUTH_TOKEN'] = 'llama.cpp'
-            os.environ['ANTHROPIC_BASE_URL'] = base_url
-            return ['claude', '--model', model, *extra]
+            os.environ["ANTHROPIC_AUTH_TOKEN"] = "llama.cpp"
+            os.environ["ANTHROPIC_BASE_URL"] = base_url
+            return ["claude", "--model", model, *extra]
 
 
 @app.command(
-    context_settings={'allow_extra_args': True, 'ignore_unknown_options': True}
+    context_settings={"allow_extra_args": True, "ignore_unknown_options": True}
 )
 def code(
     ctx: typer.Context,
     model: Annotated[
-        str, typer.Argument(help=f'one of: {", ".join(PRESETS)}')
+        str, typer.Argument(help=f"one of: {', '.join(PRESETS)}")
     ] = DEFAULT_MODEL,
     agent: Annotated[
-        Agent, typer.Option(help='coding agent to run against the server')
+        Agent, typer.Option(help="coding agent to run against the server")
     ] = Agent.opencode,
     quant: Annotated[
         Optional[str],
-        typer.Option(help='default: best quant that fits this machine'),
+        typer.Option(help="default: best quant that fits this machine"),
     ] = None,
-    effort: Annotated[Effort, typer.Option(help='reasoning effort')] = 'xhigh',
+    effort: Annotated[Effort, typer.Option(help="reasoning effort")] = "xhigh",
 ) -> None:
     """Get, check and serve a model, then run an agent on it. Extra args go to the agent."""
     p = preset_or_die(model)
@@ -733,27 +707,23 @@ def code(
     if not preflight(model, q.name):
         raise typer.Exit(1)
 
-    base_url = f'http://{HOST}:{PORT}'
-    log_path = root() / f'llama-server.{model}.log'
+    base_url = f"http://{HOST}:{PORT}"
+    log_path = root() / f"llama-server.{model}.log"
     gguf = first_shard(p, q)
-    template = mid_conversation_system_template(
-        gguf, root() / f'{model}.jinja'
-    )
+    template = mid_conversation_system_template(gguf, root() / f"{model}.jinja")
     args = server_command(p, model, gguf, effort, template)
-    typer.secho('+ ' + ' '.join(args) + f' > {log_path}', fg='cyan', err=True)
+    typer.secho("+ " + " ".join(args) + f" > {log_path}", fg="cyan", err=True)
     with (
-        log_path.open('w') as log,
+        log_path.open("w") as log,
         subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT) as server,
     ):
         try:
             wait_until_healthy(server, base_url, log_path)
-            subprocess.run(
-                agent_command(agent, model, base_url, ctx.args), check=False
-            )
+            subprocess.run(agent_command(agent, model, base_url, ctx.args), check=False)
         finally:
             server.terminate()
             server.wait()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     app()

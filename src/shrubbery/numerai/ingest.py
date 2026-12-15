@@ -9,11 +9,11 @@ import pandas as pd
 from shrubbery.numerai.constants import SUBDIRECTORY_DATA
 from shrubbery.numerai.napi import napi
 
-logger = logging.getLogger('shrubbery')
+logger = logging.getLogger("shrubbery")
 
 
 def locate_numerai_file(file_name: str) -> Path:
-    data_directory_path = Path('./workspace') / SUBDIRECTORY_DATA
+    data_directory_path = Path("./workspace") / SUBDIRECTORY_DATA
     data_directory_path.mkdir(parents=True, exist_ok=True)
     file_path = data_directory_path / file_name
     return file_path
@@ -21,68 +21,64 @@ def locate_numerai_file(file_name: str) -> Path:
 
 def download_file(file_name: str) -> None:
     file_path = locate_numerai_file(file_name)
-    logger.info(f'Downloading {file_name} to {file_path}')
-    napi.download_dataset(f'v6.0/{file_name}', str(file_path))
-    if file_name.endswith('.parquet'):
+    logger.info(f"Downloading {file_name} to {file_path}")
+    napi.download_dataset(f"v6.0/{file_name}", str(file_path))
+    if file_name.endswith(".parquet"):
         length = len(pd.read_parquet(file_path, columns=[]))
-        logger.info(f'File {file_name} has {length} rows')
+        logger.info(f"File {file_name} has {length} rows")
 
 
 def log_all_dataset_entries() -> None:
     file_names = napi.list_datasets()
     digits = math.ceil(math.log10(len(file_names) + 1))
     for i, file_name in enumerate(file_names):
-        logger.info(f'Dataset list entry #{str(i).zfill(digits)}: {file_name}')
+        logger.info(f"Dataset list entry #{str(i).zfill(digits)}: {file_name}")
 
 
 def download_numerai_files() -> None:
     log_all_dataset_entries()
-    logger.info('Downloading dataset files...')
+    logger.info("Downloading dataset files...")
     for file_name in [
-        'train.parquet',
-        'train_benchmark_models.parquet',
-        'validation.parquet',
-        'validation_benchmark_models.parquet',
-        'validation_neutralizer.parquet',
-        'live.parquet',
-        'live_benchmark_models.parquet',
-        'features.json',
+        "train.parquet",
+        "train_benchmark_models.parquet",
+        "validation.parquet",
+        "validation_benchmark_models.parquet",
+        "validation_neutralizer.parquet",
+        "live.parquet",
+        "live_benchmark_models.parquet",
+        "features.json",
     ]:
         download_file(file_name)
 
 
 def get_feature_set(selected_feature_set: str) -> list[str]:
-    with open(locate_numerai_file('features.json'), 'r') as handle:
+    with open(locate_numerai_file("features.json"), "r") as handle:
         feature_metadata = json.load(handle)
     all_features = set()
-    for feature_set in feature_metadata['feature_sets'].values():
+    for feature_set in feature_metadata["feature_sets"].values():
         all_features.update(feature_set)
     feature_count = len(all_features)
-    logger.info(f'Feature count - all: {feature_count}')
-    for feature_set in feature_metadata['feature_sets'].keys():
-        feature_set_length = len(feature_metadata['feature_sets'][feature_set])
-        logger.info(f'Feature count - {feature_set}: {feature_set_length}')
-    features = feature_metadata['feature_sets'][selected_feature_set]
+    logger.info(f"Feature count - all: {feature_count}")
+    for feature_set in feature_metadata["feature_sets"].keys():
+        feature_set_length = len(feature_metadata["feature_sets"][feature_set])
+        logger.info(f"Feature count - {feature_set}: {feature_set_length}")
+    features = feature_metadata["feature_sets"][selected_feature_set]
     return sorted(features)
 
 
 def read_numerai_parquet(
     file_name: str, read_columns: list[str] | None = None
 ) -> pd.DataFrame:
-    logger.info(f'Reading {file_name}')
-    return pd.read_parquet(
-        locate_numerai_file(file_name), columns=read_columns
-    )
+    logger.info(f"Reading {file_name}")
+    return pd.read_parquet(locate_numerai_file(file_name), columns=read_columns)
 
 
 def get_training_targets() -> list[str]:
-    with open(locate_numerai_file('features.json'), 'r') as handle:
+    with open(locate_numerai_file("features.json"), "r") as handle:
         feature_metadata = json.load(handle)
-    available_targets = feature_metadata['targets']
-    train_parquet_file_path = locate_numerai_file('train.parquet')
-    training_data = pd.read_parquet(
-        train_parquet_file_path, columns=available_targets
-    )
+    available_targets = feature_metadata["targets"]
+    train_parquet_file_path = locate_numerai_file("train.parquet")
+    training_data = pd.read_parquet(train_parquet_file_path, columns=available_targets)
     finite_targets = [
         target
         for target in available_targets
@@ -93,9 +89,7 @@ def get_training_targets() -> list[str]:
     ]
     for target in available_targets:
         if target not in finite_targets:
-            logger.warning(
-                f'Dropped {target} after checking for infinity & NaN'
-            )
+            logger.warning(f"Dropped {target} after checking for infinity & NaN")
     finite_targets = sorted(finite_targets)
-    logger.info(f'Targets - {finite_targets}')
+    logger.info(f"Targets - {finite_targets}")
     return finite_targets

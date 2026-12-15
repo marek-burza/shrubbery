@@ -1,10 +1,10 @@
-COLUMN_ERA = 'date'
-COLUMN_ID = 'numerai_ticker'
-COLUMN_PREDICTION = 'prediction'
+COLUMN_ERA = "date"
+COLUMN_ID = "numerai_ticker"
+COLUMN_PREDICTION = "prediction"
 COLUMN_INDEX_ERA = 0
 COLUMN_INDEX_TARGET = 0  # noqa: V107
-COLUMN_TARGET = 'target'
+COLUMN_TARGET = "target"
 
-SUBDIRECTORY_MODELS = 'models'
-SUBDIRECTORY_DATA = 'data'
-SUBDIRECTORY_LOGS = 'logs'
+SUBDIRECTORY_MODELS = "models"
+SUBDIRECTORY_DATA = "data"
+SUBDIRECTORY_LOGS = "logs"

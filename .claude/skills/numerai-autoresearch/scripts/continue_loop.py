@@ -31,21 +31,19 @@ from pathlib import Path
 MAX_NUDGES = 3
 
 REASON = (
-    'The experiment loop is still running and nothing is in flight. If an experiment has finished, '
-    'add its model note and clean up, then start the next experiment. If something outside the '
+    "The experiment loop is still running and nothing is in flight. If an experiment has finished, "
+    "add its model note and clean up, then start the next experiment. If something outside the "
     "experiment's script blocks you, say what it is on a line starting with BLOCKED:. If the user "
-    'asked you to stop, run Wrap-up.'
+    "asked you to stop, run Wrap-up."
 )
 
 
 def project_dir(event: dict) -> Path:
-    return Path(
-        os.environ.get('CLAUDE_PROJECT_DIR') or event.get('cwd') or '.'
-    )
+    return Path(os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or ".")
 
 
 def loop_runs_in_session(project: Path, session: str) -> bool:
-    marker = project / 'workspace' / 'autoresearch.session'
+    marker = project / "workspace" / "autoresearch.session"
     try:
         return bool(session) and marker.read_text().strip() == session
     except OSError:
@@ -53,26 +51,24 @@ def loop_runs_in_session(project: Path, session: str) -> bool:
 
 
 def work_is_in_flight(event: dict) -> bool:
-    return bool(event.get('background_tasks') or event.get('session_crons'))
+    return bool(event.get("background_tasks") or event.get("session_crons"))
 
 
 def message_states_blocker(message: str) -> bool:
-    return any(
-        line.lstrip().startswith('BLOCKED:') for line in message.splitlines()
-    )
+    return any(line.lstrip().startswith("BLOCKED:") for line in message.splitlines())
 
 
 def turn_may_end(event: dict, project: Path, session: str) -> bool:
     return (
         not loop_runs_in_session(project, session)
         or work_is_in_flight(event)
-        or message_states_blocker(event.get('last_assistant_message') or '')
+        or message_states_blocker(event.get("last_assistant_message") or "")
     )
 
 
 def run_log_mtime(project: Path) -> int:
     try:
-        return (project / 'run.log').stat().st_mtime_ns
+        return (project / "run.log").stat().st_mtime_ns
     except OSError:
         return 0
 
@@ -85,30 +81,24 @@ def read_nudge_state(nudges: Path) -> dict:
 
 
 def consecutive_nudges(state: dict, session: str, progress: int) -> int:
-    same = (
-        state.get('session') == session and state.get('progress') == progress
-    )
-    return state.get('count', 0) if same else 0
+    same = state.get("session") == session and state.get("progress") == progress
+    return state.get("count", 0) if same else 0
 
 
 def report_stalled_loop(count: int) -> None:
-    message = f'numerai-autoresearch: stalled {count} times in a row without a new run.log, left stopped for review'
-    print(json.dumps({'systemMessage': message}))
+    message = f"numerai-autoresearch: stalled {count} times in a row without a new run.log, left stopped for review"
+    print(json.dumps({"systemMessage": message}))
 
 
-def send_loop_back(
-    nudges: Path, session: str, progress: int, count: int
-) -> None:
+def send_loop_back(nudges: Path, session: str, progress: int, count: int) -> None:
     nudges.write_text(
-        json.dumps(
-            {'session': session, 'progress': progress, 'count': count + 1}
-        )
+        json.dumps({"session": session, "progress": progress, "count": count + 1})
     )
-    print(json.dumps({'decision': 'block', 'reason': REASON}))
+    print(json.dumps({"decision": "block", "reason": REASON}))
 
 
 def send_loop_back_unless_stalled(project: Path, session: str) -> None:
-    nudges = project / 'workspace' / 'autoresearch.nudges'
+    nudges = project / "workspace" / "autoresearch.nudges"
     progress = run_log_mtime(project)
     count = consecutive_nudges(read_nudge_state(nudges), session, progress)
     if count >= MAX_NUDGES:
@@ -119,11 +109,11 @@ def send_loop_back_unless_stalled(project: Path, session: str) -> None:
 
 def main() -> None:
     event = json.load(sys.stdin)
-    session = event.get('session_id') or ''
+    session = event.get("session_id") or ""
     project = project_dir(event)
     if not turn_may_end(event, project, session):
         send_loop_back_unless_stalled(project, session)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

@@ -22,16 +22,16 @@ from collections.abc import Iterator
 from pathlib import Path
 
 SKILL_LOAD = re.compile(
-    r'Base directory for this skill: (?P<dir>\S+)\n\n(?P<body>.*?)'
-    r'(?:\n\n\nARGUMENTS: (?P<args>.*))?\Z',
+    r"Base directory for this skill: (?P<dir>\S+)\n\n(?P<body>.*?)"
+    r"(?:\n\n\nARGUMENTS: (?P<args>.*))?\Z",
     re.S,
 )
-FRONTMATTER = re.compile(r'\A---\n.*?\n---\n', re.S)
+FRONTMATTER = re.compile(r"\A---\n.*?\n---\n", re.S)
 VERSION_DIGITS = 12
 
 
 def read_records(path: Path) -> Iterator[dict]:
-    with path.open(errors='replace') as lines:
+    with path.open(errors="replace") as lines:
         for line in lines:
             record = parse_record(line)
             if record:
@@ -47,28 +47,28 @@ def parse_record(line: str) -> dict:
 
 
 def content_blocks(record: dict) -> list[dict]:
-    content = (record.get('message') or {}).get('content')
+    content = (record.get("message") or {}).get("content")
     if isinstance(content, str):
-        return [{'type': 'text', 'text': content}]
+        return [{"type": "text", "text": content}]
     return [block for block in content or [] if isinstance(block, dict)]
 
 
 def message_text(record: dict) -> str:
-    return ''.join(
-        block.get('text', '')
+    return "".join(
+        block.get("text", "")
         for block in content_blocks(record)
-        if block.get('type') == 'text'
+        if block.get("type") == "text"
     )
 
 
 def loaded_skill(record: dict) -> re.Match | None:
-    if record.get('type') != 'user' or not record.get('isMeta'):
+    if record.get("type") != "user" or not record.get("isMeta"):
         return None
     return SKILL_LOAD.match(message_text(record))
 
 
 def skill_name(load: re.Match) -> str:
-    return Path(load['dir']).name
+    return Path(load["dir"]).name
 
 
 def body_version(body: str) -> str:
@@ -76,13 +76,11 @@ def body_version(body: str) -> str:
 
 
 def normalized_body(body: str) -> str:
-    return body.strip() + '\n'
+    return body.strip() + "\n"
 
 
 def current_skill_bodies(skills_dir: Path, prefix: str) -> dict[str, str]:
     return {
-        path.parent.name: normalized_body(
-            FRONTMATTER.sub('', path.read_text())
-        )
-        for path in sorted(skills_dir.glob(f'{prefix}*/SKILL.md'))
+        path.parent.name: normalized_body(FRONTMATTER.sub("", path.read_text()))
+        for path in sorted(skills_dir.glob(f"{prefix}*/SKILL.md"))
     }

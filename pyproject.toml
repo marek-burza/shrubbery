@@ -78,12 +78,6 @@ name = "pytorch-cu132"
 url = "https://download.pytorch.org/whl/cu132"
 explicit = true
 
-[tool.ruff]
-line-length = 79
-
-[tool.ruff.format]
-quote-style = "single"
-
 [tool.vulture]
 paths = [ "src", "tests" ]
 ignore_decorators = [ "@app.command" ]

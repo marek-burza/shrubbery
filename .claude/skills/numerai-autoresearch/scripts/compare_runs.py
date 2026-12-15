@@ -35,11 +35,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-PER_DATE = re.compile(
-    r'Numerai Diagnostics per date - (\S+): corrV4=(\S+) bmc=(\S+)'
-)
-MODEL_NAME = re.compile(r'Model Name: (\d{14})\s*$', re.MULTILINE)
-RANDOM_STATE = re.compile(r'random_state=(\d+)')
+PER_DATE = re.compile(r"Numerai Diagnostics per date - (\S+): corrV4=(\S+) bmc=(\S+)")
+MODEL_NAME = re.compile(r"Model Name: (\d{14})\s*$", re.MULTILINE)
+RANDOM_STATE = re.compile(r"random_state=(\d+)")
 BLOCK_DATES = 12
 RESAMPLES = 5000
 HOLDOUT_DATES = 52
@@ -50,31 +48,25 @@ def parse_args() -> argparse.Namespace:
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument('--experiment', help='timestamp of the experiment')
+    parser.add_argument("--experiment", help="timestamp of the experiment")
     parser.add_argument(
-        '--reference',
-        nargs='+',
+        "--reference",
+        nargs="+",
         required=True,
-        help='timestamp(s) of the current best, or of the baseline replicates',
+        help="timestamp(s) of the current best, or of the baseline replicates",
     )
-    parser.add_argument(
-        '--holdout-from', help='first held-out date, YYYY-mm-dd'
-    )
-    parser.add_argument('--holdout', action='store_true')
-    parser.add_argument(
-        '--objective', choices=['metric', 'sharpe'], default='metric'
-    )
-    parser.add_argument('--suggest-holdout-from', action='store_true')
-    parser.add_argument(
-        '--logs-dir', type=Path, default=Path('workspace/logs')
-    )
+    parser.add_argument("--holdout-from", help="first held-out date, YYYY-mm-dd")
+    parser.add_argument("--holdout", action="store_true")
+    parser.add_argument("--objective", choices=["metric", "sharpe"], default="metric")
+    parser.add_argument("--suggest-holdout-from", action="store_true")
+    parser.add_argument("--logs-dir", type=Path, default=Path("workspace/logs"))
     return parser.parse_args()
 
 
 def read_per_date_scores(text: str) -> pd.DataFrame:
     rows = [(d, float(n), float(b)) for d, n, b in PER_DATE.findall(text)]
-    frame = pd.DataFrame(rows, columns=['date', 'ncorr', 'nbmc'])
-    return frame.drop_duplicates('date', keep='last').set_index('date')
+    frame = pd.DataFrame(rows, columns=["date", "ncorr", "nbmc"])
+    return frame.drop_duplicates("date", keep="last").set_index("date")
 
 
 def run_seed(text: str) -> int | None:
@@ -84,8 +76,8 @@ def run_seed(text: str) -> int | None:
 
 def collect_runs(logs_dir: Path, models: list[str]) -> dict[int, pd.DataFrame]:
     runs = {}
-    for path in sorted(logs_dir.glob('*.log')):
-        text = path.read_text(errors='replace')
+    for path in sorted(logs_dir.glob("*.log")):
+        text = path.read_text(errors="replace")
         names = MODEL_NAME.findall(text)
         if not names or names[0] not in models:
             continue
@@ -96,9 +88,7 @@ def collect_runs(logs_dir: Path, models: list[str]) -> dict[int, pd.DataFrame]:
     return runs
 
 
-def common_dates(
-    runs: list[dict[int, pd.DataFrame]], seeds: list[int]
-) -> list[str]:
+def common_dates(runs: list[dict[int, pd.DataFrame]], seeds: list[int]) -> list[str]:
     dates = None
     for by_seed in runs:
         for seed in seeds:
@@ -121,9 +111,9 @@ def per_date_objective(
     scores: pd.DataFrame, dates: list[str], objective: str
 ) -> np.ndarray:
     frame = scores.loc[dates]
-    if objective == 'metric':
-        return (8 * frame['ncorr'] + 32 * frame['nbmc']).to_numpy()
-    return frame['ncorr'].to_numpy()
+    if objective == "metric":
+        return (8 * frame["ncorr"] + 32 * frame["nbmc"]).to_numpy()
+    return frame["ncorr"].to_numpy()
 
 
 def block_bootstrap_indices(n: int, rng: np.random.Generator) -> np.ndarray:
@@ -135,7 +125,7 @@ def block_bootstrap_indices(n: int, rng: np.random.Generator) -> np.ndarray:
 
 
 def statistic(values: np.ndarray, objective: str) -> np.ndarray:
-    if objective == 'metric':
+    if objective == "metric":
         return values.mean(axis=-1)
     return values.mean(axis=-1) / values.std(axis=-1, ddof=1)
 
@@ -180,17 +170,17 @@ def report_comparison(
     )
     per_seed = [paired_deltas([pair], args.objective, None) for pair in pairs]
     low, high = np.percentile(resampled, [5, 95])
-    part = 'held-out' if args.holdout else 'in-loop'
+    part = "held-out" if args.holdout else "in-loop"
     print(
-        f'{part} dates: {len(dates)}, {dates[0]} to {dates[-1]}; objective: {args.objective}'
+        f"{part} dates: {len(dates)}, {dates[0]} to {dates[-1]}; objective: {args.objective}"
     )
     print(
-        'per seed delta: '
-        + ', '.join(f'{s}: {d:+.6f}' for s, d in zip(seeds, per_seed))
+        "per seed delta: "
+        + ", ".join(f"{s}: {d:+.6f}" for s, d in zip(seeds, per_seed))
     )
     print(
-        f'delta={paired_deltas(pairs, args.objective, None):+.6f} se={resampled.std():.6f}'
-        f' interval90=[{low:+.6f}, {high:+.6f}] p_positive={(resampled > 0).mean():.3f}'
+        f"delta={paired_deltas(pairs, args.objective, None):+.6f} se={resampled.std():.6f}"
+        f" interval90=[{low:+.6f}, {high:+.6f}] p_positive={(resampled > 0).mean():.3f}"
     )
 
 
@@ -201,13 +191,11 @@ def suggest_holdout_from(reference: dict[int, pd.DataFrame]) -> None:
     print(dates[-HOLDOUT_DATES])
 
 
-def compare(
-    args: argparse.Namespace, experiment: dict, reference: dict
-) -> None:
+def compare(args: argparse.Namespace, experiment: dict, reference: dict) -> None:
     seeds = sorted(set(experiment) & set(reference))
     if not seeds:
         raise SystemExit(
-            'no seed with per-date scores for both experiment and reference'
+            "no seed with per-date scores for both experiment and reference"
         )
     dates = select_dates(
         common_dates([experiment, reference], seeds),
@@ -215,7 +203,7 @@ def compare(
         args.holdout,
     )
     if len(dates) < 2 * BLOCK_DATES:
-        raise SystemExit(f'only {len(dates)} common dates')
+        raise SystemExit(f"only {len(dates)} common dates")
     report_comparison(
         args,
         dates,
@@ -231,9 +219,9 @@ def main() -> None:
         suggest_holdout_from(reference)
         return
     if not args.experiment:
-        raise SystemExit('--experiment is required')
+        raise SystemExit("--experiment is required")
     compare(args, collect_runs(args.logs_dir, [args.experiment]), reference)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

@@ -92,13 +92,13 @@ Genetic search:
 
 ```python
 EstimatorConfig(
-    name='lb',
+    name="lb",
     estimator=GASearchCV(
         estimator=Pipeline(
             steps=[
-                ('features', NumeraiFeaturesSelector()),
+                ("features", NumeraiFeaturesSelector()),
                 (
-                    'target',
+                    "target",
                     NumeraiTargetSelector(
                         # the learner as it is configured today
                         estimator=LGBMRegressor(...),
@@ -109,8 +109,8 @@ EstimatorConfig(
         cv=splitter,
         scoring=scorer,
         param_grid={
-            'target__target': Categorical([...]),
-            'target__estimator__<parameter>': Categorical([...]),
+            "target__target": Categorical([...]),
+            "target__estimator__<parameter>": Categorical([...]),
         },
         verbose=1,
         evolution_config=EvolutionConfig(
@@ -120,10 +120,10 @@ EstimatorConfig(
             mutation_probability=InverseAdapter(0.18, 0.55, 0.12),
         ),
         population_config=PopulationConfig(
-            initializer='smart',
+            initializer="smart",
         ),
         runtime_config=RuntimeConfig(
-            n_jobs=1, parallel_backend='auto', use_cache=True, verbose=True
+            n_jobs=1, parallel_backend="auto", use_cache=True, verbose=True
         ),
         optimization_config=OptimizationConfig(
             local_search=True,
@@ -141,14 +141,14 @@ Optuna search (same `estimator`, `cv` and `scoring`; only the wrapper and its bu
 
 ```python
 EstimatorConfig(
-    name='lb',
+    name="lb",
     estimator=OptunaSearchCV(
         estimator=Pipeline(...),  # identical to the block above
         cv=splitter,
         scoring=scorer,
         param_distributions={
-            'target__target': CategoricalDistribution([...]),
-            'target__estimator__<parameter>': CategoricalDistribution([...]),
+            "target__target": CategoricalDistribution([...]),
+            "target__estimator__<parameter>": CategoricalDistribution([...]),
         },
         n_trials=71,
         n_jobs=1,
