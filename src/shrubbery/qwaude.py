@@ -87,17 +87,16 @@ class Preset:
         return self.repo.split("/")[-1]
 
 
-def mtp(n_max: int) -> tuple[str, ...]:
-    return (
-        "--spec-type",
-        "draft-mtp",
-        "--spec-draft-n-min",
-        "0",
-        "--spec-draft-n-max",
-        str(n_max),
-        "--spec-draft-p-min",
-        "0",
-    )
+MTP = (
+    "--spec-type",
+    "draft-mtp",
+    "--spec-draft-n-min",
+    "0",
+    "--spec-draft-n-max",
+    "2",
+    "--spec-draft-p-min",
+    "0",
+)
 
 
 Effort = Literal["medium", "xhigh"]
@@ -113,7 +112,7 @@ PRESETS: dict[str, Preset] = {
         note="Ternary Bonsai 2.5 27B (Qwen3.8-27B at 1.76 bpw) + MTP draft head: agentic default",
         quants=(Quant("PTQ1_0-mtp", 6.23, "ternary, PrismML fork"),),
         ctx=262144,
-        spec=mtp(3),
+        spec=MTP,
         dense=True,
         kv_per_token=QWEN35_KV_PER_TOKEN,
         kv_cache="q8_0",
@@ -141,7 +140,7 @@ PRESETS: dict[str, Preset] = {
             Quant("UD-IQ4_XS", 14.4, "4-bit, smaller"),
             Quant("UD-Q3_K_XL", 13.1, "3-bit"),
         ),
-        spec=mtp(2),
+        spec=MTP,
         draft=Draft("MTP/mtp-Qwen3.8-27B-Q4_0.gguf", 1.37),
         dense=True,
         kv_per_token=QWEN35_KV_PER_TOKEN,
