@@ -4,16 +4,25 @@
 # dependencies = ["typer>=0.19", "huggingface_hub>=0.25"]
 # ///
 # Sized for one machine instead of probing it:
-#   GPU  NVIDIA GeForce RTX 3090 Ti, 24 GiB VRAM
+#   GPU  NVIDIA GeForce RTX 3090 Ti, 24 GiB VRAM (about 1.8 GiB taken by the display)
 #   RAM  96 GiB, of which 10 GiB is always busy; no swap file
 #   CPU  AMD Ryzen 9 7950X, 16 cores / 32 threads
-"""Local LLM toolkit for llama.cpp, sized for an RTX 3090 Ti, 96 GiB RAM and a Ryzen 9 7950X.
-
-llm get                    download the best quant of the default model (bonsai) that fits this box
-llm check                  preflight: will it run without paging?
-llm tune threads           llama bench sweep of threads or micro-batch size (--fit places layers)
-llm code                   get, check and serve, then an agent (opencode or claude) on the server
-"""
+#
+# Adding a preset (notes for the coding agent):
+#   1. Quant: a dense model must sit wholly in VRAM: file + draft file + KV cache
+#      (ctx x KV bytes per token) + compute buffers under ~20.5 GiB. An MoE model
+#      may spill to RAM: file under ~100 GiB. Take the largest quant that fits.
+#   2. Verify on the GPU: serve it and time generation. --fit pushes layers to the
+#      CPU silently, which shows as a sharp drop in tokens/s (27b: 87 tok/s at 64K
+#      context, 53 at 72K). Set ctx to the largest value before the drop, at most the
+#      model's context_length (GGUF metadata); go one quant down if it is too small.
+#   3. MTP: if the model has an MTP head (in the file or a separate draft), set
+#      spec=MTP and compare against no drafting on real prompts, reading
+#      predicted_per_second and draft_n_accepted from the llama-server response
+#      timings. llama bench cannot draft. 2 drafted tokens beat 3 on bonsai and 27b.
+#   4. Threads and micro-batch matter only when layers run on the CPU: sweep them with
+#      llama bench -m <gguf> -fa on -t 8,16,24,32 (or -ub 512,1024,2048) and
+#      hard-code the winner in server_command.
 
 from __future__ import annotations
 
@@ -31,60 +40,27 @@ from pathlib import Path
 from typing import Annotated, Literal, Optional
 
 import typer
+from huggingface_hub import snapshot_download
+from huggingface_hub.constants import HF_HUB_CACHE
 
-app = typer.Typer(add_completion=False, no_args_is_help=True, help=__doc__)
+app = typer.Typer(add_completion=False)
 
-GiB = 1024**3
-MiB = 1024**2
-GB = 1000**3  # Unsloth publishes sizes in decimal GB
 HOST = "127.0.0.1"
 PORT = 8080
 UBATCH = 1024
-PROMPT, GENERATE = 2048, 128
 OUTPUT_TOKENS = 16384
 FIT_TARGET_MIB = 1536
-VRAM_OVERHEAD = 2 * GiB
-
-VRAM = 24 * GiB
-RAM = 96 * GiB
-RAM_BUSY = 10 * GiB
-CPU_THREADS = 32
-KV_RESERVE = 4 * GiB
-VRAM_FOR_WEIGHTS = VRAM - FIT_TARGET_MIB * MiB - VRAM_OVERHEAD
-RESIDENT_BUDGET = RAM - RAM_BUSY - KV_RESERVE + VRAM_FOR_WEIGHTS
-
-
-# =========================================================================== model presets
-
-
-@dataclass(frozen=True)
-class Quant:
-    name: str
-    size_gb: float  # published size, decimal GB (actual file size wins once downloaded)
-    note: str = ""
-
-
-@dataclass(frozen=True)
-class Draft:
-    path: str
-    size_gb: float
 
 
 @dataclass(frozen=True)
 class Preset:
     repo: str
     note: str
-    quants: tuple[Quant, ...]  # in order of preference: best quality-per-byte first
-    ctx: int = 65536
+    quant: str
+    ctx: int
     spec: tuple[str, ...] = ()
-    draft: Optional[Draft] = None
-    dense: bool = False
-    kv_per_token: int = 0
+    draft: Optional[str] = None
     kv_cache: str = "f16"
-
-    @property
-    def dir_name(self) -> str:
-        return self.repo.split("/")[-1]
 
 
 MTP = (
@@ -101,65 +77,40 @@ MTP = (
 
 Effort = Literal["medium", "xhigh"]
 
-QWEN35_KV_PER_TOKEN = 64 * 1024
-KV_CACHE_SCALE = {"f16": 1.0, "q8_0": 34 / 64}
-
 DEFAULT_MODEL = "bonsai"
 
 PRESETS: dict[str, Preset] = {
     "bonsai": Preset(
         repo="prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
         note="Ternary Bonsai 2.5 27B (Qwen3.8-27B at 1.76 bpw) + MTP draft head: agentic default",
-        quants=(Quant("PTQ1_0-mtp", 6.23, "ternary, PrismML fork"),),
+        quant="PTQ1_0-mtp",
         ctx=262144,
         spec=MTP,
-        dense=True,
-        kv_per_token=QWEN35_KV_PER_TOKEN,
         kv_cache="q8_0",
     ),
     "flash": Preset(
         repo="unsloth/Qwen3.8-Flash-Next-GGUF",
-        note="Qwen3.8-Flash-Next 125B-A6B + 51B n-gram table — the one-model pick",
-        quants=(
-            Quant("UD-Q5_K_XL", 158.3, "93.7% top-1"),
-            Quant("UD-Q4_K_XL", 111.3, "92.3% top-1"),
-            Quant("UD-IQ4_XS", 93.7, "89.6% top-1"),
-            Quant("UD-Q3_K_XL", 90.0, "88.3% top-1"),
-            Quant("UD-IQ3_XXS", 82.0, "85.4% top-1"),
-            Quant("UD-Q2_K_XL", 78.9, "82.7% top-1"),
-        ),
+        note="Qwen3.8-Flash-Next 125B-A6B + 51B n-gram table: the one-model pick",
+        quant="UD-IQ4_XS",
+        ctx=65536,
     ),
     "27b": Preset(
         repo="unsloth/Qwen3.8-27B-GGUF",
         note="Qwen3.8-27B dense + MTP draft: fast coder, sized to fit VRAM",
-        quants=(
-            Quant("Q8_0", 29.0, "near-lossless"),
-            Quant("UD-Q6_K_XL", 25.3, "6-bit"),
-            Quant("UD-Q5_K_XL", 21.0, "5-bit"),
-            Quant("UD-Q4_K_XL", 17.7, "4-bit"),
-            Quant("UD-IQ4_XS", 14.4, "4-bit, smaller"),
-            Quant("UD-Q3_K_XL", 13.1, "3-bit"),
-        ),
+        quant="UD-Q4_K_XL",
+        ctx=65536,
         spec=MTP,
-        draft=Draft("MTP/mtp-Qwen3.8-27B-Q4_0.gguf", 1.37),
-        dense=True,
-        kv_per_token=QWEN35_KV_PER_TOKEN,
+        draft="MTP/mtp-Qwen3.8-27B-Q4_0.gguf",
         kv_cache="q8_0",
     ),
 }
+
+MODEL_HELP = "; ".join(f"{name}: {p.note}" for name, p in PRESETS.items())
 
 
 class Agent(str, Enum):
     opencode = "opencode"
     claude = "claude"
-
-
-class Sweep(str, Enum):
-    threads = "threads"
-    ubatch = "ubatch"
-
-
-# =========================================================================== paths & files
 
 
 def root() -> Path:
@@ -177,8 +128,6 @@ def preset_or_die(name: str) -> Preset:
 
 
 def snapshot_dir(p: Preset) -> Optional[Path]:
-    from huggingface_hub.constants import HF_HUB_CACHE
-
     repo = Path(HF_HUB_CACHE) / f"models--{p.repo.replace('/', '--')}"
     ref = repo / "refs" / "main"
     if not ref.is_file():
@@ -187,12 +136,12 @@ def snapshot_dir(p: Preset) -> Optional[Path]:
     return snapshot if snapshot.is_dir() else None
 
 
-def shards(p: Preset, quant: str) -> list[Path]:
+def shards(p: Preset) -> list[Path]:
     base = snapshot_dir(p)
     if base is None:
         return []
     # match the quant as a whole token so "Q4_K_XL" doesn't also match "UD-Q4_K_XL"
-    rx = re.compile(rf"(^|[-_.]){re.escape(quant)}([-_.]|$)")
+    rx = re.compile(rf"(^|[-_.]){re.escape(p.quant)}([-_.]|$)")
     return sorted(
         f
         for f in base.rglob("*.gguf")
@@ -200,92 +149,11 @@ def shards(p: Preset, quant: str) -> list[Path]:
     )
 
 
-def quant_size(p: Preset, q: Quant) -> int:
-    if not is_downloaded(p, q):
-        return int(q.size_gb * GB)
-    return sum(f.stat().st_size for f in shards(p, q.name))
-
-
-SHARD_OF = re.compile(r"-\d{5}-of-(\d{5})$")
-
-
-def is_downloaded(p: Preset, q: Quant) -> bool:
-    files = shards(p, q.name)
-    split = SHARD_OF.search(files[0].stem) if files else None
-    return bool(files) and (split is None or len(files) == int(split[1]))
-
-
-def draft_bytes(p: Preset) -> int:
-    return int(p.draft.size_gb * GB) if p.draft else 0
-
-
-def vram_budget(p: Preset) -> int:
-    kv = int(p.ctx * p.kv_per_token * KV_CACHE_SCALE[p.kv_cache])
-    return VRAM_FOR_WEIGHTS - kv - draft_bytes(p)
-
-
-def candidates(p: Preset, pool: list[Quant]) -> list[tuple[int, list[Quant]]]:
-    if not p.dense:
-        return [(RESIDENT_BUDGET, pool)]
-    least_spill = sorted(pool, key=lambda q: quant_size(p, q))
-    return [(vram_budget(p), pool), (RESIDENT_BUDGET, least_spill)]
-
-
-def fit_label(p: Preset, size: int) -> str:
-    if p.dense and size <= vram_budget(p):
-        return "vram"
-    return "fits" if size <= RESIDENT_BUDGET else "pages"
-
-
-def pick_quant(p: Preset, downloaded_only: bool) -> tuple[Quant, bool]:
-    """Best quant that fits VRAM (dense) or stays resident (MoE); a dense model that fits nowhere spills least."""
-    pool = (
-        [q for q in p.quants if is_downloaded(p, q)]
-        if downloaded_only
-        else list(p.quants)
-    )
-    if not pool:
-        raise LookupError
-    for budget, quants in candidates(p, pool):
-        for q in quants:
-            if quant_size(p, q) <= budget:
-                return q, True
-    return min(pool, key=lambda q: quant_size(p, q)), False
-
-
-def resolve_quant(p: Preset, name: Optional[str], downloaded_only: bool) -> Quant:
-    if name:
-        return next((q for q in p.quants if q.name == name), Quant(name, 0.0, "custom"))
-    try:
-        q, fits = pick_quant(p, downloaded_only)
-    except LookupError:
-        typer.secho(
-            f"No quant of {p.dir_name} downloaded — run: llm get <model>",
-            fg="red",
-            err=True,
-        )
-        raise typer.Exit(1)
-    if not fits:
-        typer.secho(
-            f"!! no {'downloaded ' if downloaded_only else ''}quant fits the "
-            f"{RESIDENT_BUDGET / GiB:.0f} GiB resident budget; using the smallest ({q.name})",
-            fg="yellow",
-            err=True,
-        )
-    typer.secho(
-        f"quant: {q.name} ({quant_size(p, q) / GiB:.1f} GiB, {q.note}) — auto-selected",
-        fg="cyan",
-        err=True,
-    )
-    return q
-
-
-def first_shard(p: Preset, q: Quant) -> Path:
-    files = shards(p, q.name)
+def first_shard(p: Preset) -> Path:
+    files = shards(p)
     if not files:
         typer.secho(
-            f"No {q.name} GGUF of {p.repo} in the Hugging Face cache, run: "
-            f"llm get <model> --quant {q.name}",
+            f"No {p.quant} GGUF of {p.repo} in the Hugging Face cache, run: llm get <model>",
             fg="red",
             err=True,
         )
@@ -293,27 +161,37 @@ def first_shard(p: Preset, q: Quant) -> Path:
     return files[0]
 
 
+SHARD_OF = re.compile(r"-\d{5}-of-(\d{5})$")
+
+
+def draft_path(p: Preset, draft: str) -> Path:
+    base = snapshot_dir(p)
+    return base / draft if base else Path(draft)
+
+
+def is_downloaded(p: Preset) -> bool:
+    files = shards(p)
+    split = SHARD_OF.search(files[0].stem) if files else None
+    complete = bool(files) and (split is None or len(files) == int(split[1]))
+    return complete and (p.draft is None or draft_path(p, p.draft).is_file())
+
+
 def draft_args(p: Preset) -> list[str]:
     if p.draft is None:
         return list(p.spec)
-    base = snapshot_dir(p)
-    path = base / p.draft.path if base else Path(p.draft.path)
-    return ["-md", str(path), *p.spec]
+    return ["-md", str(draft_path(p, p.draft)), *p.spec]
 
 
-def need_llama(command: str, dry_run: bool = False) -> list[str]:
+def llama_serve() -> list[str]:
     b = shutil.which("llama")
-    if b is None and not dry_run:
+    if b is None:
         typer.secho(
             "Missing llama on PATH: the Dockerfile installs the PrismML llama.cpp fork",
             fg="red",
             err=True,
         )
         raise typer.Exit(1)
-    return [b or "llama", command]
-
-
-# =========================================================================== GGUF metadata
+    return [b, "serve"]
 
 
 _GGUF_SCALAR = {
@@ -363,93 +241,19 @@ def gguf_meta(path: Path) -> dict[str, str | int | float | bool]:
     return out
 
 
-# =========================================================================== commands
-
-
-@app.command("list")
-def list_models() -> None:
-    """Show presets, known quants, what is downloaded, and what fits."""
-    typer.echo(f"resident budget: {RESIDENT_BUDGET / GiB:.1f} GiB\n")
-    for name, p in PRESETS.items():
-        typer.secho(f"{name:6} {p.note}", bold=True)
-        for q in p.quants:
-            size = quant_size(p, q)
-            label = fit_label(p, size)
-            fit = typer.style(label, fg="yellow" if label == "pages" else "green")
-            have = "downloaded" if is_downloaded(p, q) else ""
-            typer.echo(
-                f"   {q.name:12} {size / GiB:6.1f} GiB  {fit:>5}  {q.note:14} {have}"
-            )
-
-
-@app.command()
-def get(
-    model: Annotated[
-        str, typer.Argument(help=f"one of: {', '.join(PRESETS)}")
-    ] = DEFAULT_MODEL,
-    quant: Annotated[
-        Optional[str],
-        typer.Option(help="default: best quant that fits this machine"),
-    ] = None,
-) -> None:
-    """Download a quant (and its draft model) into the Hugging Face cache (resumable)."""
-    from huggingface_hub import snapshot_download
-    from huggingface_hub.constants import HF_HUB_CACHE
-
-    p = preset_or_die(model)
-    q = resolve_quant(p, quant, downloaded_only=False)
-    probe_dir = Path(HF_HUB_CACHE)
-    while not probe_dir.exists():
-        probe_dir = probe_dir.parent
-    free = shutil.disk_usage(probe_dir).free
-    need = 0 if is_downloaded(p, q) else int(q.size_gb * GB)
-    if need > free:
-        typer.secho(
-            f"!! needs ~{need / GiB:.0f} GiB, only {free / GiB:.0f} GiB free on disk",
-            fg="red",
-        )
-        raise typer.Exit(1)
-    typer.echo(f"Downloading {p.repo} [{q.name}] -> {HF_HUB_CACHE}")
+def download(p: Preset) -> None:
+    typer.echo(f"Downloading {p.repo} [{p.quant}]")
     snapshot_download(
         repo_id=p.repo,
-        allow_patterns=[f"*[-_./]{q.name}[-_.]*"] + ([p.draft.path] if p.draft else []),
+        allow_patterns=[f"*[-_./]{p.quant}[-_.]*"] + ([p.draft] if p.draft else []),
     )
-
-
-@app.command()
-def check(
-    model: Annotated[str, typer.Argument()] = DEFAULT_MODEL,
-    quant: Annotated[Optional[str], typer.Option()] = None,
-) -> None:
-    """Preflight for no-paging runs: size vs resident budget."""
-    raise typer.Exit(0 if preflight(model, quant) else 1)
-
-
-def preflight(model: str, quant: Optional[str]) -> bool:
-    p = preset_or_die(model)
-    q = resolve_quant(p, quant, downloaded_only=quant is None)
-    size = quant_size(p, q)
-    typer.echo(f"model   {model} [{q.name}]: {size / GiB:.1f} GiB")
-    typer.echo(f"budget  {RESIDENT_BUDGET / GiB:.1f} GiB")
-    if size > RESIDENT_BUDGET:
-        typer.secho(
-            "  ✗ too big to stay resident: use a smaller quant",
-            fg="red",
-        )
-        return False
-    typer.secho(
-        f"  ✓ fits with {(RESIDENT_BUDGET - size) / GiB:.1f} GiB to spare",
-        fg="green",
-    )
-    typer.echo("verify while generating: `vmstat 1` → si/so/bi should stay ~0")
-    return True
 
 
 def server_command(
     p: Preset, model: str, gguf: Path, effort: Effort, template: list[str]
 ) -> list[str]:
     return [
-        *need_llama("serve"),
+        *llama_serve(),
         "-m",
         str(gguf),
         "--alias",
@@ -467,6 +271,8 @@ def server_command(
         HOST,
         "--port",
         str(PORT),
+        "-np",
+        "1",
         "--fit",
         "on",
         "--fit-target",
@@ -490,108 +296,6 @@ def server_command(
         "mlock",
         *template,
     ]
-
-
-def sweep_values(sweep: Sweep) -> tuple[str, list[int]]:
-    match sweep:
-        case Sweep.threads:
-            return "threads", [CPU_THREADS * k // 4 for k in (1, 2, 3, 4)]
-        case Sweep.ubatch:
-            return "ubatch", [512, 1024, 2048, 4096]
-
-
-def sweep_args(sweep: Sweep, value: int) -> list[str]:
-    match sweep:
-        case Sweep.threads:
-            return ["-t", str(value), "-ub", str(UBATCH), "-b", str(UBATCH)]
-        case Sweep.ubatch:
-            return ["-ub", str(value), "-b", "4096"]
-
-
-@app.command()
-def tune(
-    sweep: Annotated[Sweep, typer.Argument(help="what to sweep")],
-    model: Annotated[str, typer.Argument()] = DEFAULT_MODEL,
-    values: Annotated[
-        Optional[str],
-        typer.Option(help="override the derived sweep, e.g. 8,16,24"),
-    ] = None,
-    quant: Annotated[Optional[str], typer.Option()] = None,
-    depth: Annotated[
-        Optional[str],
-        typer.Option(help="context depths to test at [0 and the serving context]"),
-    ] = None,
-    dry_run: bool = False,
-) -> Optional[int]:
-    """Sweep threads or micro-batch size with llama bench; --fit places the layers.
-
-    Each value runs separately, so an out-of-memory at one value doesn't stop the sweep.
-    """
-    p = preset_or_die(model)
-    q = resolve_quant(p, quant, downloaded_only=True)
-    label, vals = sweep_values(sweep)
-    if values:
-        vals = [int(v) for v in values.split(",")]
-    bench = need_llama("bench", dry_run)
-    base = [
-        *bench,
-        "-m",
-        str(first_shard(p, q)),
-        "-fa",
-        "on",
-        "-lm",
-        "none",
-        "-fitt",
-        str(FIT_TARGET_MIB),
-        "-p",
-        str(PROMPT),
-        "-n",
-        str(GENERATE),
-        "-d",
-        depth or f"0,{p.ctx - PROMPT - GENERATE}",
-        "-r",
-        "2",
-        "-o",
-        "json",
-    ]
-
-    rows: list[tuple[int, dict[str, float]]] = []
-    for v in vals:
-        cmd = base + sweep_args(sweep, v)
-        if dry_run:
-            typer.echo(" ".join(cmd))
-            continue
-        typer.secho(f"{label}={v} …", fg="cyan", err=True)
-        res = subprocess.run(cmd, capture_output=True, text=True)
-        if res.returncode != 0:
-            typer.secho(
-                f"  {label}={v}: failed ({(res.stderr.strip().splitlines() or ['no output'])[-1]}), skipping",
-                fg="yellow",
-                err=True,
-            )
-            continue
-        cells: dict[str, float] = {}
-        for r in json.loads(res.stdout):
-            kind = "pp" if r.get("n_prompt", 0) else "tg"
-            cells[f"{kind}@{r.get('n_depth', 0)}"] = float(r.get("avg_ts", 0))
-        rows.append((v, cells))
-
-    if dry_run or not rows:
-        if not dry_run:
-            typer.secho("no successful runs", fg="red")
-        return None
-    cols = sorted(
-        {c for _, cells in rows for c in cells},
-        key=lambda c: (int(c.split("@")[1]), c),
-    )
-    typer.echo(f"\n{label:>10} | " + " | ".join(f"{c:>10}" for c in cols))
-    for v, cells in rows:
-        typer.echo(f"{v:>10} | " + " | ".join(f"{cells.get(c, 0):10.1f}" for c in cols))
-    tg_cols = [c for c in cols if c.startswith("tg")]
-    key = tg_cols[-1] if tg_cols else cols[0]  # generation speed at the deepest context
-    best = max(rows, key=lambda r: r[1].get(key, 0))[0]
-    typer.secho(f"\nbest {key}: {label}={best}", bold=True)
-    return best
 
 
 def ensure_opencode_config(model: str, base_url: str) -> None:
@@ -685,30 +389,21 @@ def agent_command(
 @app.command(
     context_settings={"allow_extra_args": True, "ignore_unknown_options": True}
 )
-def code(
+def main(
     ctx: typer.Context,
-    model: Annotated[
-        str, typer.Argument(help=f"one of: {', '.join(PRESETS)}")
-    ] = DEFAULT_MODEL,
+    model: Annotated[str, typer.Option(help=MODEL_HELP)] = DEFAULT_MODEL,
     agent: Annotated[
         Agent, typer.Option(help="coding agent to run against the server")
     ] = Agent.opencode,
-    quant: Annotated[
-        Optional[str],
-        typer.Option(help="default: best quant that fits this machine"),
-    ] = None,
     effort: Annotated[Effort, typer.Option(help="reasoning effort")] = "xhigh",
 ) -> None:
-    """Get, check and serve a model, then run an agent on it. Extra args go to the agent."""
     p = preset_or_die(model)
-    q = resolve_quant(p, quant, downloaded_only=False)
-    get(model, q.name)
-    if not preflight(model, q.name):
-        raise typer.Exit(1)
+    if not is_downloaded(p):
+        download(p)
 
     base_url = f"http://{HOST}:{PORT}"
     log_path = root() / f"llama-server.{model}.log"
-    gguf = first_shard(p, q)
+    gguf = first_shard(p)
     template = mid_conversation_system_template(gguf, root() / f"{model}.jinja")
     args = server_command(p, model, gguf, effort, template)
     typer.secho("+ " + " ".join(args) + f" > {log_path}", fg="cyan", err=True)
