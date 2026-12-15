@@ -76,7 +76,7 @@ MTP = (
 
 Effort = Literal["medium", "xhigh"]
 
-DEFAULT_MODEL = "bonsai"
+DEFAULT_MODEL = "qwen4"
 
 PRESETS: dict[str, Preset] = {
     "bonsai": Preset(
@@ -89,7 +89,7 @@ PRESETS: dict[str, Preset] = {
     "flash": Preset(
         repo="unsloth/Qwen3.8-Flash-Next-GGUF",
         files="UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-*.gguf",
-        ctx=65536,
+        ctx=262144,
     ),
     "27b": Preset(
         repo="unsloth/Qwen3.8-27B-GGUF",
