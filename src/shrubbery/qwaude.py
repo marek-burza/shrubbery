@@ -74,7 +74,7 @@ class Draft:
 @dataclass(frozen=True)
 class Preset:
     repo: str
-    family: str  # "qwen" | "bonsai" | "mimo": sampling defaults
+    family: str  # "qwen" | "bonsai": reasoning efforts
     note: str
     quants: tuple[
         Quant, ...
@@ -152,18 +152,11 @@ PRESETS: dict[str, Preset] = {
         kv_per_token=QWEN35_KV_PER_TOKEN,
         kv_cache='q8_0',
     ),
-    'mimo': Preset(
-        repo='TrevorJS/MiMo-V2.6-Flash-RL-GGUF',
-        family='mimo',
-        note='MiMo-V2.6-Flash 309B-A15B: strongest coding agent that fits, 2.55 bpw',
-        quants=(Quant('IQ2_XS_M-v2.1', 98.7, 'GSM8K 95.6 vs 96.4 FP8'),),
-    ),
 }
 
 EFFORTS = {
     'qwen': {'low', 'medium', 'xhigh'},
     'bonsai': {'medium', 'xhigh'},
-    'mimo': set(),
 }
 
 
@@ -493,7 +486,7 @@ def serve(
     effort: Annotated[
         Optional[str],
         typer.Option(
-            help='reasoning effort, Qwen: low|medium|xhigh, Bonsai: medium|xhigh, MiMo: none'
+            help='reasoning effort, Qwen: low|medium|xhigh, Bonsai: medium|xhigh'
         ),
     ] = None,
     mode: Annotated[
@@ -596,33 +589,20 @@ def server_command(
     ]
 
     # Sampling: vendor-recommended defaults (Unsloth model docs)
-    if p.family in ('qwen', 'bonsai'):
-        if mode is Mode.instruct:
-            args += [
-                '--temp',
-                '0.7',
-                '--top-p',
-                '0.8',
-                '--top-k',
-                '20',
-                '--min-p',
-                '0',
-                '--presence-penalty',
-                '1.5',
-            ]
-            template_kwargs = {'enable_thinking': False}
-        else:
-            args += [
-                '--temp',
-                '1.0',
-                '--top-p',
-                '0.95',
-                '--top-k',
-                '20',
-                '--min-p',
-                '0',
-            ]
-            template_kwargs = {'reasoning_effort': effort or 'xhigh'}
+    if mode is Mode.instruct:
+        args += [
+            '--temp',
+            '0.7',
+            '--top-p',
+            '0.8',
+            '--top-k',
+            '20',
+            '--min-p',
+            '0',
+            '--presence-penalty',
+            '1.5',
+        ]
+        template_kwargs = {'enable_thinking': False}
     else:
         args += [
             '--temp',
@@ -630,14 +610,14 @@ def server_command(
             '--top-p',
             '0.95',
             '--top-k',
-            '0',
+            '20',
             '--min-p',
             '0',
         ]
-        template_kwargs = {'enable_thinking': mode is Mode.thinking}
+        template_kwargs = {'reasoning_effort': effort or 'xhigh'}
     if effort is not None and effort not in EFFORTS[p.family]:
         raise typer.BadParameter(
-            f'effort for {model} must be one of {sorted(EFFORTS[p.family]) or "none"}'
+            f'effort for {model} must be one of {sorted(EFFORTS[p.family])}'
         )
     args += ['--chat-template-kwargs', json.dumps(template_kwargs)]
     args += draft_args(p)
