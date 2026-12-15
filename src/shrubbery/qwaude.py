@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["typer>=0.12", "huggingface_hub>=0.25"]
+# dependencies = ["typer>=0.19", "huggingface_hub>=0.25"]
 # ///
 # Sized for one machine instead of probing it:
 #   GPU  NVIDIA GeForce RTX 3090 Ti, 24 GiB VRAM
@@ -29,7 +29,7 @@ import urllib.request
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 
 import typer
 
@@ -103,6 +103,8 @@ def mtp(n_max: int) -> tuple[str, ...]:
     )
 
 
+Effort = Literal['medium', 'xhigh']
+
 QWEN35_KV_PER_TOKEN = 64 * 1024
 KV_CACHE_SCALE = {'f16': 1.0, 'q8_0': 34 / 64}
 
@@ -149,11 +151,6 @@ PRESETS: dict[str, Preset] = {
         kv_cache='q8_0',
     ),
 }
-
-
-class Effort(str, Enum):
-    medium = 'medium'
-    xhigh = 'xhigh'
 
 
 class Agent(str, Enum):
@@ -474,9 +471,7 @@ def serve(
     ctx_size: Annotated[
         Optional[int], typer.Option('--ctx', help='context length')
     ] = None,
-    effort: Annotated[
-        Effort, typer.Option(help='reasoning effort')
-    ] = Effort.xhigh,
+    effort: Annotated[Effort, typer.Option(help='reasoning effort')] = 'xhigh',
     fit_target: Annotated[
         int, typer.Option(help='MiB of VRAM --fit leaves free')
     ] = FIT_TARGET_MIB,
@@ -519,7 +514,7 @@ def server_command(
     model: str,
     quant: Optional[str] = None,
     ctx_size: Optional[int] = None,
-    effort: Effort = Effort.xhigh,
+    effort: Effort = 'xhigh',
     fit_target: int = FIT_TARGET_MIB,
     ubatch: int = UBATCH,
     host: str = HOST,
@@ -582,7 +577,7 @@ def server_command(
         '--min-p',
         '0',
         '--chat-template-kwargs',
-        json.dumps({'reasoning_effort': effort.value}),
+        json.dumps({'reasoning_effort': effort}),
     ]
     args += draft_args(p)
 
