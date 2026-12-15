@@ -74,7 +74,6 @@ class Draft:
 @dataclass(frozen=True)
 class Preset:
     repo: str
-    family: str  # "qwen" | "bonsai": reasoning efforts
     note: str
     quants: tuple[
         Quant, ...
@@ -112,7 +111,6 @@ DEFAULT_MODEL = 'bonsai'
 PRESETS: dict[str, Preset] = {
     'bonsai': Preset(
         repo='prism-ml/Ternary-Bonsai-2.5-27B-GGUF',
-        family='bonsai',
         note='Ternary Bonsai 2.5 27B (Qwen3.8-27B at 1.76 bpw) + MTP draft head: agentic default',
         quants=(Quant('PTQ1_0-mtp', 6.23, 'ternary, PrismML fork'),),
         ctx=262144,
@@ -123,7 +121,6 @@ PRESETS: dict[str, Preset] = {
     ),
     'flash': Preset(
         repo='unsloth/Qwen3.8-Flash-Next-GGUF',
-        family='qwen',
         note='Qwen3.8-Flash-Next 125B-A6B + 51B n-gram table — the one-model pick',
         quants=(
             Quant('UD-Q5_K_XL', 158.3, '93.7% top-1'),
@@ -136,7 +133,6 @@ PRESETS: dict[str, Preset] = {
     ),
     '27b': Preset(
         repo='unsloth/Qwen3.8-27B-GGUF',
-        family='qwen',
         note='Qwen3.8-27B dense + MTP draft: fast coder, sized to fit VRAM',
         quants=(
             Quant('Q8_0', 29.0, 'near-lossless'),
@@ -154,10 +150,10 @@ PRESETS: dict[str, Preset] = {
     ),
 }
 
-EFFORTS = {
-    'qwen': {'low', 'medium', 'xhigh'},
-    'bonsai': {'medium', 'xhigh'},
-}
+
+class Effort(str, Enum):
+    medium = 'medium'
+    xhigh = 'xhigh'
 
 
 class Mode(str, Enum):
@@ -484,11 +480,8 @@ def serve(
         Optional[int], typer.Option('--ctx', help='context length')
     ] = None,
     effort: Annotated[
-        Optional[str],
-        typer.Option(
-            help='reasoning effort, Qwen: low|medium|xhigh, Bonsai: medium|xhigh'
-        ),
-    ] = None,
+        Effort, typer.Option(help='reasoning effort in thinking mode')
+    ] = Effort.xhigh,
     mode: Annotated[
         Mode, typer.Option(help='sampling preset; instruct turns thinking off')
     ] = Mode.thinking,
@@ -535,7 +528,7 @@ def server_command(
     model: str,
     quant: Optional[str] = None,
     ctx_size: Optional[int] = None,
-    effort: Optional[str] = None,
+    effort: Effort = Effort.xhigh,
     mode: Mode = Mode.thinking,
     fit_target: int = FIT_TARGET_MIB,
     ubatch: int = UBATCH,
@@ -614,11 +607,7 @@ def server_command(
             '--min-p',
             '0',
         ]
-        template_kwargs = {'reasoning_effort': effort or 'xhigh'}
-    if effort is not None and effort not in EFFORTS[p.family]:
-        raise typer.BadParameter(
-            f'effort for {model} must be one of {sorted(EFFORTS[p.family])}'
-        )
+        template_kwargs = {'reasoning_effort': effort.value}
     args += ['--chat-template-kwargs', json.dumps(template_kwargs)]
     args += draft_args(p)
 
