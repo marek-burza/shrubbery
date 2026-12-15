@@ -18,7 +18,8 @@ from nacl.secret import SecretBox
 
 HELP = """
 Agent memory: notes in a single table SQLite store, `lzma` compressed and
-encrypted with `SecretBox` under `SHRUBBERY_KEY` in `data/notes.data`.
+encrypted with `SecretBox` under `SHRUBBERY_KEY` in the file given by the
+mandatory `--store`.
 
 Each note has a unique UTC `timestamp` (its id), a single word `type`, a one
 line `summary` and a Markdown `text`. `list` prints one note per line, only
@@ -30,7 +31,6 @@ Timestamps are UTC in whole seconds as digits, `YYYYmmddHHMMSS`, e.g.
 `20261009114703`.
 """
 
-STORE = Path("data/notes.data")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS notes (
     timestamp TEXT PRIMARY KEY,
@@ -131,7 +131,7 @@ def main(
     store: Annotated[
         Path,
         typer.Option(help="Encrypted store; the lock file sits next to it"),
-    ] = STORE,
+    ],
 ) -> None:
     ctx.obj = store
 

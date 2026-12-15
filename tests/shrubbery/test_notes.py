@@ -8,6 +8,7 @@ from typer.testing import CliRunner
 
 from shrubbery import notes
 
+STORE = Path("data/notes.data")
 BODY = "  Uses `numerai` models, \"quoted\" and 'single'.\n\n**Why:** test\n\n"
 
 
@@ -15,15 +16,19 @@ BODY = "  Uses `numerai` models, \"quoted\" and 'single'.\n\n**Why:** test\n\n"
 def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("SHRUBBERY_KEY", new_key())
-    return tmp_path / notes.STORE
+    return tmp_path / STORE
 
 
 def new_key() -> str:
     return base64.b64encode(os.urandom(32)).decode()
 
 
-def run(*args: str, stdin: str | None = None):
+def invoke(*args: str, stdin: str | None = None):
     return CliRunner().invoke(notes.app, list(args), input=stdin)
+
+
+def run(*args: str, stdin: str | None = None):
+    return invoke("--store", str(STORE), *args, stdin=stdin)
 
 
 SECONDS = itertools.count(10)
@@ -169,7 +174,7 @@ def test_delete(store: Path) -> None:
 
 def test_store_option(tmp_path: Path, store: Path) -> None:
     custom = tmp_path / "elsewhere" / "memory.data"
-    result = run("--store", str(custom), "add", "numerai", "Moved", stdin=BODY)
+    result = invoke("--store", str(custom), "add", "numerai", "Moved", stdin=BODY)
     assert result.exit_code == 0, result.output
 
     assert set(custom.parent.iterdir()) == {
@@ -178,5 +183,13 @@ def test_store_option(tmp_path: Path, store: Path) -> None:
     }
     assert not store.parent.exists()
     assert run("list").stdout == ""
-    listed = run("--store", str(custom), "list").stdout
+    listed = invoke("--store", str(custom), "list").stdout
     assert listed.endswith(" numerai Moved\n")
+
+
+@pytest.mark.parametrize("args", [["list"], ["add", "numerai", "No store"]])
+def test_store_is_required(tmp_path: Path, store: Path, args: list[str]) -> None:
+    result = invoke(*args, stdin=BODY)
+    assert result.exit_code == 2
+    assert "--store" in result.stderr
+    assert list(tmp_path.iterdir()) == []
