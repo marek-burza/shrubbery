@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 import pytest
+from click import unstyle
 from typer.testing import CliRunner
 
 from shrubbery import notes
@@ -191,5 +192,5 @@ def test_store_option(tmp_path: Path, store: Path) -> None:
 def test_store_is_required(tmp_path: Path, store: Path, args: list[str]) -> None:
     result = invoke(*args, stdin=BODY)
     assert result.exit_code == 2
-    assert "--store" in result.stderr
+    assert "--store" in unstyle(result.stderr)
     assert list(tmp_path.iterdir()) == []
