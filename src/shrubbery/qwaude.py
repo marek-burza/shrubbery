@@ -156,11 +156,6 @@ class Effort(str, Enum):
     xhigh = 'xhigh'
 
 
-class Mode(str, Enum):
-    thinking = 'thinking'
-    instruct = 'instruct'
-
-
 class Agent(str, Enum):
     opencode = 'opencode'
     claude = 'claude'
@@ -480,11 +475,8 @@ def serve(
         Optional[int], typer.Option('--ctx', help='context length')
     ] = None,
     effort: Annotated[
-        Effort, typer.Option(help='reasoning effort in thinking mode')
+        Effort, typer.Option(help='reasoning effort')
     ] = Effort.xhigh,
-    mode: Annotated[
-        Mode, typer.Option(help='sampling preset; instruct turns thinking off')
-    ] = Mode.thinking,
     fit_target: Annotated[
         int, typer.Option(help='MiB of VRAM --fit leaves free')
     ] = FIT_TARGET_MIB,
@@ -510,7 +502,6 @@ def serve(
         quant,
         ctx_size,
         effort,
-        mode,
         fit_target,
         ubatch,
         host,
@@ -529,7 +520,6 @@ def server_command(
     quant: Optional[str] = None,
     ctx_size: Optional[int] = None,
     effort: Effort = Effort.xhigh,
-    mode: Mode = Mode.thinking,
     fit_target: int = FIT_TARGET_MIB,
     ubatch: int = UBATCH,
     host: str = HOST,
@@ -581,34 +571,19 @@ def server_command(
         p.kv_cache,
     ]
 
-    # Sampling: vendor-recommended defaults (Unsloth model docs)
-    if mode is Mode.instruct:
-        args += [
-            '--temp',
-            '0.7',
-            '--top-p',
-            '0.8',
-            '--top-k',
-            '20',
-            '--min-p',
-            '0',
-            '--presence-penalty',
-            '1.5',
-        ]
-        template_kwargs = {'enable_thinking': False}
-    else:
-        args += [
-            '--temp',
-            '1.0',
-            '--top-p',
-            '0.95',
-            '--top-k',
-            '20',
-            '--min-p',
-            '0',
-        ]
-        template_kwargs = {'reasoning_effort': effort.value}
-    args += ['--chat-template-kwargs', json.dumps(template_kwargs)]
+    # Sampling: vendor-recommended thinking defaults (Unsloth model docs)
+    args += [
+        '--temp',
+        '1.0',
+        '--top-p',
+        '0.95',
+        '--top-k',
+        '20',
+        '--min-p',
+        '0',
+        '--chat-template-kwargs',
+        json.dumps({'reasoning_effort': effort.value}),
+    ]
     args += draft_args(p)
 
     if not paging:
