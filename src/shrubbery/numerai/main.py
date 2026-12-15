@@ -43,7 +43,7 @@ from shrubbery.numerai.utilities import (
 
 logger = logging.getLogger("shrubbery")
 
-MODEL_NOTES = Path("data/numerai.data")
+MODEL_NOTES = Path("models/notes.data")
 
 
 class DiagnoseMode(str, enum.Enum):

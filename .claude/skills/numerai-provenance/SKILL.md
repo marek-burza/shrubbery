@@ -10,7 +10,7 @@ You draw a faithful family tree of the user's Numerai models from primary source
 The diagram reveals how the models are built, so nothing model-specific may enter a tracked file.
 
 - This skill (`SKILL.md`, `scripts/`) stays generic. Never add class names, attribute names, learner codes, metric formulas, weighting schemes or any other model internals to it. They exist only in the config, which every run derives afresh from the model code (see Config), and in the outputs.
-- Never keep the config. Write it to `scratch/` (see Tooling), never to a tracked file, `data/`, memory or notes. Delete it when the run ends.
+- Never keep the config. Write it to `scratch/` (see Tooling), never to a tracked file, `models/`, memory or notes. Delete it when the run ends.
 - Outputs go to `model_provenance.json` (the spec) and `model_provenance.png` in the repository root, unless the user names another place. Before writing them, check that git ignores them (`git check-ignore model_provenance.png model_provenance.json`); if not, add them to `.git/info/exclude` (local, never committed). Never `git add` them or the extracted scripts, and never paste their content into tracked files, commit messages, PRs or external services.
 - Extract model scripts only to `scratch/`, never elsewhere in the repository.
 
@@ -18,7 +18,7 @@ The diagram reveals how the models are built, so nothing model-specific may ente
 
 Run from the repository root with `.env` loaded into the environment only (`set -a; . ./.env; set +a`); never print its values, including `NUMERAI_MODEL_PREFIX`.
 
-- `notes` is short for `/app/venv/bin/shrubbery-notes --store data/numerai.data`; `notes list model` lists the model notes (format in the `numerai-autoresearch` skill), `notes show TIMESTAMP` prints a model's script.
+- `notes` is short for `/app/venv/bin/shrubbery-notes --store models/notes.data`; `notes list model` lists the model notes (format in the `numerai-autoresearch` skill), `notes show TIMESTAMP` prints a model's script.
 - Python: `/app/venv/bin/python` (it has `matplotlib`, `numpy` and `shrubbery`; `uv run` needs the network), written `python` below. Set `MPLCONFIGDIR` to a folder in `scratch/`.
 - `scratch/` below is `workspace/scratch/` in the repository root, which git ignores (check with `git check-ignore workspace/scratch/x`).
 - `scripts/` is short for `.claude/skills/numerai-provenance/scripts/`:

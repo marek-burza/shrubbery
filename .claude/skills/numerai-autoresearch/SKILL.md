@@ -22,14 +22,14 @@ Use ultrathink throughout this skill. Apply creative, divergent thinking during 
 
 ## Experiments Log
 
-The experiment history lives in `shrubbery-notes` notes in `data/numerai.data`, not in git: no branches, no commits, no reverts. Run the CLI from the repository root with `.env` loaded (it provides `SHRUBBERY_KEY` and `NUMERAI_MODEL_PREFIX`):
+The experiment history lives in `shrubbery-notes` notes in `models/notes.data`, not in git: no branches, no commits, no reverts. Run the CLI from the repository root with `.env` loaded (it provides `SHRUBBERY_KEY` and `NUMERAI_MODEL_PREFIX`):
 
 ```shell
 set -a; . ./.env; set +a
-/app/venv/bin/shrubbery-notes --store data/numerai.data list model
+/app/venv/bin/shrubbery-notes --store models/notes.data list model
 ```
 
-`notes` below is short for `/app/venv/bin/shrubbery-notes --store data/numerai.data`. Never print `SHRUBBERY_KEY`.
+`notes` below is short for `/app/venv/bin/shrubbery-notes --store models/notes.data`. Never print `SHRUBBERY_KEY`.
 
 - A `model` note is one trained model. Its `timestamp` is the moment the experiment started, in whole seconds as `notes` prints and accepts it, `YYYYmmddHHMMSS` (e.g. `20261015093000`), its `text` is the full model script as it was run, and its `summary` holds the results (see Logging Results). On disk the script is the uncommitted file `<timestamp>.py` (e.g. `20261015093000.py`), so file and note map onto each other both ways.
 - An `idea` note is a follow-up idea: a one line plain text `summary`, optionally ending with `from=<timestamp>` of the model note that prompted it, and the details in `text`.

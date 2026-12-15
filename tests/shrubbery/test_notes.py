@@ -8,7 +8,7 @@ from typer.testing import CliRunner
 
 from shrubbery import notes
 
-STORE = Path("data/notes.data")
+STORE = Path("models/notes.data")
 BODY = "  Uses `numerai` models, \"quoted\" and 'single'.\n\n**Why:** test\n\n"
 
 

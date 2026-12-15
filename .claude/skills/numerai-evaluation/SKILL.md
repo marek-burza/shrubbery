@@ -9,7 +9,7 @@ Read `references/scoring.md` first. It holds dated scoring facts, the `target` a
 
 ## Ground rules
 
-- **Model changes come from the `model` notes in `data/numerai.data` (their format is defined in the Experiments Log and Logging Results sections of the `numerai-autoresearch` skill), plus the run logs in `workspace/logs/` if present.** Do not read git history or use `gh`. Other sources are limited to the `numerai-scores` tool and Numerai's public docs, forum and blog.
+- **Model changes come from the `model` notes in `models/notes.data` (their format is defined in the Experiments Log and Logging Results sections of the `numerai-autoresearch` skill), plus the run logs in `workspace/logs/` if present.** Do not read git history or use `gh`. Other sources are limited to the `numerai-scores` tool and Numerai's public docs, forum and blog.
 - **Read-only** with respect to the code in `src/`, the model notes and scripts, configs and README. Write outputs only to `workspace/analysis/<YYYYmmdd>/` (git-ignored). The only file in the repo you may edit is `references/scoring.md`, to refresh facts that step 1 found outdated.
 - **Never print secrets.** Load the repository's `.env` into the environment only (`set -a; . ./.env; set +a`); it provides the Numerai credentials, `NUMERAI_MODEL_PREFIX` and `SHRUBBERY_KEY`.
 
@@ -18,7 +18,7 @@ Read `references/scoring.md` first. It holds dated scoring facts, the `target` a
 Run everything from the repository root with `.env` loaded.
 
 - Scores: `/app/venv/bin/numerai-scores` in the container, else `uv run numerai-scores`. Read `numerai-scores --help` once: it documents fields, metrics and caveats.
-- Experiments log: `notes` below is short for `/app/venv/bin/shrubbery-notes --store data/numerai.data` (outside the container `uv run shrubbery-notes --store data/numerai.data`). `notes list model` lists the models, `notes show TIMESTAMP` prints a model's script.
+- Experiments log: `notes` below is short for `/app/venv/bin/shrubbery-notes --store models/notes.data` (outside the container `uv run shrubbery-notes --store models/notes.data`). `notes list model` lists the models, `notes show TIMESTAMP` prints a model's script.
 - Python for the scripts in `.claude/skills/numerai-evaluation/scripts/`: `/app/venv/bin/python` in the container, else `uv run python`. `scripts/` below is short for that directory.
 
 ## Procedure

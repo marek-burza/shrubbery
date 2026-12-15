@@ -15,9 +15,9 @@ Read `references/channels.md` first: where each kind of change gets announced, a
 
 ## Tooling
 
-Run everything from the repository root. Run Python with `/app/venv/bin/python` in the container, else `uv run python`. `notes` below is short for `/app/venv/bin/shrubbery-notes --store data/numerai.data` (outside the container `uv run shrubbery-notes --store data/numerai.data`).
+Run everything from the repository root. Run Python with `/app/venv/bin/python` in the container, else `uv run python`. `notes` below is short for `/app/venv/bin/shrubbery-notes --store models/notes.data` (outside the container `uv run shrubbery-notes --store models/notes.data`).
 
-Each model is identified by a timestamp `YYYYmmddHHMMSS`: its script is the text of the `model` note of that timestamp in `data/numerai.data` (`notes show <timestamp>`), its trained artifact is `workspace/models/<timestamp>.pkl`, and its Numerai model name is `NUMERAI_MODEL_PREFIX` followed by the timestamp. The deployed models are the registered ones, whose Numerai model `NUMERAI_MODEL_PREFIX<timestamp>` exists on the account (check as in step 9 of numerai-autoresearch's Experiment Loop, printing only the digits). The cron job (`tournament.cron`) runs every artifact in `workspace/models/`; an unregistered one submits to `NUMERAI_MODEL_PLACEHOLDER`: list it apart in report item 3, and like other notes that are not deployed, do not report its script's divergences (step 2). A `<timestamp>.py` in the repository root is only a working copy of a note and may be absent.
+Each model is identified by a timestamp `YYYYmmddHHMMSS`: its script is the text of the `model` note of that timestamp in `models/notes.data` (`notes show <timestamp>`), its trained artifact is `workspace/models/<timestamp>.pkl`, and its Numerai model name is `NUMERAI_MODEL_PREFIX` followed by the timestamp. The deployed models are the registered ones, whose Numerai model `NUMERAI_MODEL_PREFIX<timestamp>` exists on the account (check as in step 9 of numerai-autoresearch's Experiment Loop, printing only the digits). The cron job (`tournament.cron`) runs every artifact in `workspace/models/`; an unregistered one submits to `NUMERAI_MODEL_PLACEHOLDER`: list it apart in report item 3, and like other notes that are not deployed, do not report its script's divergences (step 2). A `<timestamp>.py` in the repository root is only a working copy of a note and may be absent.
 
 ## Procedure
 
@@ -42,7 +42,7 @@ Search the repository and the scripts of the deployed models with the same patte
 
 ```bash
 set -a; . ./.env; set +a
-notes() { /app/venv/bin/shrubbery-notes --store data/numerai.data "$@"; }
+notes() { /app/venv/bin/shrubbery-notes --store models/notes.data "$@"; }
 PATTERN="v[5-9]\.[0-9]|v[0-9]{2}_lgbm|lgbm_[a-z]+_[0-9]+|target_[a-z0-9]+_(20|60)|\
 COLUMN_INDEX_TARGET|COLUMN_TARGET|v2_corr20|corr60|mmc60|bmc|neutral_|jupiter|\
 neutralizer|validation[A-Z][A-Za-z0-9]+|diagnose|payout|multiplier|feature_set_name|\

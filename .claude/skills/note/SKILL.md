@@ -5,9 +5,11 @@ description: "Use whenever the user asks to note down, write down, remember, kee
 
 # Notes
 
-Notes replace memory files. They live encrypted in `data/notes.data` and are
-only reachable through `uv run shrubbery-notes --store data/notes.data`, called
-`notes` below (the `--store` option is mandatory).
+Notes replace memory files. They live encrypted in a store file and are only
+reachable through `uv run shrubbery-notes --store PATH`, called `notes` below.
+`--store` is mandatory and has no default: take `PATH` from the user's request,
+the project instructions or the skill that sent you here, and if none of them
+names one, ask the user which store to use instead of guessing.
 
 To store a note:
 1. Run `notes list` and reuse an existing type where one fits,
