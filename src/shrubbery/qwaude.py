@@ -55,8 +55,7 @@ FIT_TARGET_MIB = 1536
 @dataclass(frozen=True)
 class Preset:
     repo: str
-    note: str
-    quant: str
+    files: str
     ctx: int
     spec: tuple[str, ...] = ()
     draft: Optional[str] = None
@@ -82,30 +81,33 @@ DEFAULT_MODEL = "bonsai"
 PRESETS: dict[str, Preset] = {
     "bonsai": Preset(
         repo="prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
-        note="Ternary Bonsai 2.5 27B (Qwen3.8-27B at 1.76 bpw) + MTP draft head: agentic default",
-        quant="PTQ1_0-mtp",
+        files="Ternary-Bonsai-2.5-27B-Q2_0-mtp.gguf",
         ctx=262144,
         spec=MTP,
         kv_cache="q8_0",
     ),
     "flash": Preset(
         repo="unsloth/Qwen3.8-Flash-Next-GGUF",
-        note="Qwen3.8-Flash-Next 125B-A6B + 51B n-gram table: the one-model pick",
-        quant="UD-IQ4_XS",
+        files="UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-*.gguf",
         ctx=65536,
     ),
     "27b": Preset(
         repo="unsloth/Qwen3.8-27B-GGUF",
-        note="Qwen3.8-27B dense + MTP draft: fast coder, sized to fit VRAM",
-        quant="UD-Q4_K_XL",
+        files="Qwen3.8-27B-UD-Q4_K_XL.gguf",
         ctx=65536,
         spec=MTP,
         draft="MTP/mtp-Qwen3.8-27B-Q4_0.gguf",
         kv_cache="q8_0",
     ),
+    "qwen4": Preset(
+        repo="unsloth/Qwen4-35B-A3B-GGUF",
+        files="Q8_0/Qwen4-35B-A3B-Q8_0-*.gguf",
+        ctx=262144,
+        spec=MTP,
+    ),
 }
 
-MODEL_HELP = "; ".join(f"{name}: {p.note}" for name, p in PRESETS.items())
+MODEL_HELP = "; ".join(f"{name}: {p.repo}" for name, p in PRESETS.items())
 
 
 class Agent(str, Enum):
@@ -138,23 +140,14 @@ def snapshot_dir(p: Preset) -> Optional[Path]:
 
 def shards(p: Preset) -> list[Path]:
     base = snapshot_dir(p)
-    if base is None:
-        return []
-    # match the quant as a whole token so "Q4_K_XL" doesn't also match "UD-Q4_K_XL"
-    rx = re.compile(rf"(^|[-_.]){re.escape(p.quant)}([-_.]|$)")
-    return sorted(
-        f
-        for f in base.rglob("*.gguf")
-        if rx.search(f.stem) and not f.name.startswith(("mmproj", "mtp"))
-    )
+    return sorted(base.glob(p.files)) if base else []
 
 
 def first_shard(p: Preset) -> Path:
     files = shards(p)
     if not files:
-        typer.secho(
-            f"No {p.quant} GGUF of {p.repo} in the Hugging Face cache, run: llm get <model>",
-            fg="red",
+        typer.echo(
+            f"No {p.files} of {p.repo} in the Hugging Face cache",
             err=True,
         )
         raise typer.Exit(1)
@@ -185,9 +178,8 @@ def draft_args(p: Preset) -> list[str]:
 def llama_serve() -> list[str]:
     b = shutil.which("llama")
     if b is None:
-        typer.secho(
-            "Missing llama on PATH: the Dockerfile installs the PrismML llama.cpp fork",
-            fg="red",
+        typer.echo(
+            "Missing llama on PATH: the Dockerfile installs llama.cpp",
             err=True,
         )
         raise typer.Exit(1)
@@ -242,10 +234,10 @@ def gguf_meta(path: Path) -> dict[str, str | int | float | bool]:
 
 
 def download(p: Preset) -> None:
-    typer.echo(f"Downloading {p.repo} [{p.quant}]")
+    typer.echo(f"Downloading {p.repo} [{p.files}]")
     snapshot_download(
         repo_id=p.repo,
-        allow_patterns=[f"*[-_./]{p.quant}[-_.]*"] + ([p.draft] if p.draft else []),
+        allow_patterns=[p.files] + ([p.draft] if p.draft else []),
     )
 
 
@@ -364,9 +356,8 @@ def wait_until_healthy(
         except OSError:
             pass
         time.sleep(2)
-    typer.secho(
+    typer.echo(
         f"llama-server exited with {process.returncode}, see {log_path}",
-        fg="red",
         err=True,
     )
     raise typer.Exit(1)
