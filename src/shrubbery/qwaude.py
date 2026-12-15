@@ -11,7 +11,6 @@
 
 llm get                    download the best quant of the default model (bonsai) that fits this box
 llm check                  preflight: will it run without paging?
-llm serve                  OpenAI-compatible server on 127.0.0.1:8080
 llm tune threads           llama bench sweep of threads or micro-batch size (--fit places layers)
 llm code                   get, check and serve, then an agent (opencode or claude) on the server
 """
@@ -444,7 +443,7 @@ def preflight(model: str, quant: Optional[str]) -> bool:
     typer.echo(f'budget  {RESIDENT_BUDGET / GiB:.1f} GiB')
     if size > RESIDENT_BUDGET:
         typer.secho(
-            '  ✗ too big to stay resident: smaller quant or `serve --paging`',
+            '  ✗ too big to stay resident: use a smaller quant',
             fg='red',
         )
         return False
@@ -456,118 +455,36 @@ def preflight(model: str, quant: Optional[str]) -> bool:
     return True
 
 
-@app.command(
-    context_settings={'allow_extra_args': True, 'ignore_unknown_options': True}
-)
-def serve(
-    ctx: typer.Context,
-    model: Annotated[
-        str, typer.Argument(help=f'one of: {", ".join(PRESETS)}')
-    ] = DEFAULT_MODEL,
-    quant: Annotated[
-        Optional[str],
-        typer.Option(help='default: best downloaded quant that fits'),
-    ] = None,
-    ctx_size: Annotated[
-        Optional[int], typer.Option('--ctx', help='context length')
-    ] = None,
-    effort: Annotated[Effort, typer.Option(help='reasoning effort')] = 'xhigh',
-    fit_target: Annotated[
-        int, typer.Option(help='MiB of VRAM --fit leaves free')
-    ] = FIT_TARGET_MIB,
-    ubatch: Annotated[
-        int, typer.Option(help='batch / micro-batch size')
-    ] = UBATCH,
-    host: str = HOST,
-    port: int = PORT,
-    paging: Annotated[
-        bool,
-        typer.Option(
-            '--paging/--no-paging',
-            help='--no-paging (default): -lm mlock, refuse models over budget',
-        ),
-    ] = False,
-    dry_run: Annotated[
-        bool, typer.Option(help="print the command, don't run it")
-    ] = False,
-) -> None:
-    """Launch llama-server sized for this machine. Extra args after `--` go to llama serve."""
-    args = server_command(
-        model,
-        quant,
-        ctx_size,
-        effort,
-        fit_target,
-        ubatch,
-        host,
-        port,
-        paging,
-        dry_run,
-        tuple(ctx.args),
-    )
-    typer.secho('+ ' + ' '.join(args), fg='cyan', err=True)
-    if not dry_run:
-        os.execv(args[0], args)
-
-
 def server_command(
-    model: str,
-    quant: Optional[str] = None,
-    ctx_size: Optional[int] = None,
-    effort: Effort = 'xhigh',
-    fit_target: int = FIT_TARGET_MIB,
-    ubatch: int = UBATCH,
-    host: str = HOST,
-    port: int = PORT,
-    paging: bool = False,
-    dry_run: bool = False,
-    extra: tuple[str, ...] = (),
+    p: Preset, model: str, gguf: Path, effort: Effort, template: list[str]
 ) -> list[str]:
-    p = preset_or_die(model)
-    q = resolve_quant(p, quant, downloaded_only=True)
-    gguf = first_shard(p, q)
-    server = need_llama('serve', dry_run)
-
-    if not paging and quant_size(p, q) > RESIDENT_BUDGET:
-        typer.secho(
-            f'✗ {q.name} ({quant_size(p, q) / GiB:.1f} GiB) exceeds the resident budget '
-            f'({RESIDENT_BUDGET / GiB:.1f} GiB). Use a smaller quant or --paging.',
-            fg='red',
-            err=True,
-        )
-        raise typer.Exit(1)
-
-    args: list[str] = [
-        *server,
+    return [
+        *need_llama('serve'),
         '-m',
         str(gguf),
         '--alias',
         model,
         '--jinja',
         '-c',
-        str(ctx_size or p.ctx),
+        str(p.ctx),
         '-fa',
         'on',
         '-b',
-        str(ubatch),
+        str(UBATCH),
         '-ub',
-        str(ubatch),
+        str(UBATCH),
         '--host',
-        host,
+        HOST,
         '--port',
-        str(port),
+        str(PORT),
         '--fit',
         'on',
         '--fit-target',
-        str(fit_target),
+        str(FIT_TARGET_MIB),
         '-ctk',
         p.kv_cache,
         '-ctv',
         p.kv_cache,
-    ]
-
-    # Sampling: vendor-recommended thinking defaults (Unsloth model docs)
-    args += [
         '--temp',
         '1.0',
         '--top-p',
@@ -578,25 +495,27 @@ def server_command(
         '0',
         '--chat-template-kwargs',
         json.dumps({'reasoning_effort': effort}),
+        *draft_args(p),
+        '-lm',
+        'mlock',
+        *template,
     ]
-    args += draft_args(p)
-
-    if not paging:
-        args += ['-lm', 'mlock']
-
-    return args + list(extra)
 
 
 def sweep_values(sweep: Sweep) -> tuple[str, list[int]]:
-    if sweep is Sweep.threads:
-        return 'threads', [CPU_THREADS * k // 4 for k in (1, 2, 3, 4)]
-    return 'ubatch', [512, 1024, 2048, 4096]
+    match sweep:
+        case Sweep.threads:
+            return 'threads', [CPU_THREADS * k // 4 for k in (1, 2, 3, 4)]
+        case Sweep.ubatch:
+            return 'ubatch', [512, 1024, 2048, 4096]
 
 
 def sweep_args(sweep: Sweep, value: int) -> list[str]:
-    if sweep is Sweep.threads:
-        return ['-t', str(value), '-ub', str(UBATCH), '-b', str(UBATCH)]
-    return ['-ub', str(value), '-b', '4096']
+    match sweep:
+        case Sweep.threads:
+            return ['-t', str(value), '-ub', str(UBATCH), '-b', str(UBATCH)]
+        case Sweep.ubatch:
+            return ['-ub', str(value), '-b', '4096']
 
 
 @app.command()
@@ -688,11 +607,7 @@ def tune(
         tg_cols[-1] if tg_cols else cols[0]
     )  # generation speed at the deepest context
     best = max(rows, key=lambda r: r[1].get(key, 0))[0]
-    flag = {Sweep.threads: '-- -t', Sweep.ubatch: '--ubatch'}[sweep]
-    typer.secho(
-        f'\nbest {key}: {label}={best} → llm serve {model} {flag} {best}',
-        bold=True,
-    )
+    typer.secho(f'\nbest {key}: {label}={best}', bold=True)
     return best
 
 
@@ -809,20 +724,22 @@ def code(
         Optional[str],
         typer.Option(help='default: best quant that fits this machine'),
     ] = None,
+    effort: Annotated[Effort, typer.Option(help='reasoning effort')] = 'xhigh',
 ) -> None:
     """Get, check and serve a model, then run an agent on it. Extra args go to the agent."""
-    q = resolve_quant(preset_or_die(model), quant, downloaded_only=False).name
-    get(model, q)
-    if not preflight(model, q):
+    p = preset_or_die(model)
+    q = resolve_quant(p, quant, downloaded_only=False)
+    get(model, q.name)
+    if not preflight(model, q.name):
         raise typer.Exit(1)
 
     base_url = f'http://{HOST}:{PORT}'
     log_path = root() / f'llama-server.{model}.log'
+    gguf = first_shard(p, q)
     template = mid_conversation_system_template(
-        first_shard(preset_or_die(model), Quant(q, 0.0)),
-        root() / f'{model}.jinja',
+        gguf, root() / f'{model}.jinja'
     )
-    args = server_command(model, q, extra=tuple(template))
+    args = server_command(p, model, gguf, effort, template)
     typer.secho('+ ' + ' '.join(args) + f' > {log_path}', fg='cyan', err=True)
     with (
         log_path.open('w') as log,
