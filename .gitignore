@@ -5,6 +5,7 @@ __pycache__
 .venv
 .vscode
 *.egg-info
+*.lock
 *.py[oc]
 artifacts
 build
@@ -14,4 +15,3 @@ outputs
 tea_debug.log
 wheels
 workspace
-data
