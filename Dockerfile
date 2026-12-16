@@ -84,7 +84,8 @@ RUN --mount=type=bind,source=uv.lock,target=uv.lock \
 COPY --chown=$USER:$USER . /app/shrubbery
 RUN /bin/uv pip install --python $VIRTUAL_ENV --no-deps /app/shrubbery && \
     rm -rf /app/shrubbery
+ENV HERMES_RUNTIME_DIR=$HOME/.local/lib/hermes/tools
 RUN (curl --proto '=https' --tlsv1.2 -fsSL https://claude.ai/install.sh | /bin/bash) && \
     (curl --proto '=https' --tlsv1.2 -fsSL https://opencode.ai/install | /bin/bash) && \
-    (curl --proto '=https' --tlsv1.2 -fsSL https://hermesagent.com/install.sh | /bin/bash -s -- --non-interactive --skip-browser --skip-computer-use --no-gateway-service)
+    (curl --proto '=https' --tlsv1.2 -fsSL https://hermesagent.com/install.sh | /bin/bash -s -- --dir $HOME/.local/lib/hermes/agent --non-interactive --skip-browser --skip-computer-use --no-gateway-service)
 ENTRYPOINT ["/bin/bash"]
