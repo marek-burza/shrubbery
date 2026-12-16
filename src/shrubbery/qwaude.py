@@ -37,7 +37,7 @@ import urllib.request
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Optional
 
 import typer
 from huggingface_hub import snapshot_download
@@ -48,8 +48,9 @@ app = typer.Typer(add_completion=False)
 HOST = "127.0.0.1"
 PORT = 8080
 UBATCH = 1024
-OUTPUT_TOKENS = 16384
+MAX_OUTPUT_TOKENS = 32768
 FIT_TARGET_MIB = 1536
+REASONING_EFFORT = "xhigh"
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,14 @@ class Preset:
     spec: tuple[str, ...] = ()
     draft: Optional[str] = None
     kv_cache: str = "f16"
+
+    @property
+    def output_tokens(self) -> int:
+        return min(MAX_OUTPUT_TOKENS, self.ctx // 4)
+
+    @property
+    def reasoning_budget(self) -> int:
+        return self.output_tokens // 2
 
 
 MTP = (
@@ -73,8 +82,6 @@ MTP = (
     "0",
 )
 
-
-Effort = Literal["medium", "xhigh"]
 
 DEFAULT_MODEL = "qwen4"
 
@@ -113,6 +120,7 @@ MODEL_HELP = "; ".join(f"{name}: {p.repo}" for name, p in PRESETS.items())
 class Agent(str, Enum):
     opencode = "opencode"
     claude = "claude"
+    hermes = "hermes"
 
 
 def root() -> Path:
@@ -241,9 +249,7 @@ def download(p: Preset) -> None:
     )
 
 
-def server_command(
-    p: Preset, model: str, gguf: Path, effort: Effort, template: list[str]
-) -> list[str]:
+def server_command(p: Preset, model: str, gguf: Path, template: list[str]) -> list[str]:
     return [
         *llama_serve(),
         "-m",
@@ -281,8 +287,10 @@ def server_command(
         "20",
         "--min-p",
         "0",
-        "--chat-template-kwargs",
-        json.dumps({"reasoning_effort": effort}),
+        "--reasoning-effort",
+        REASONING_EFFORT,
+        "--reasoning-budget",
+        str(p.reasoning_budget),
         *draft_args(p),
         "-lm",
         "mlock",
@@ -299,7 +307,7 @@ def ensure_opencode_config(model: str, base_url: str) -> None:
             "tool_call": True,
             "attachment": True,
             "reasoning": True,
-            "limit": {"context": p.ctx, "output": OUTPUT_TOKENS},
+            "limit": {"context": p.ctx, "output": p.output_tokens},
         }
         for name, p in PRESETS.items()
     }
@@ -316,6 +324,22 @@ def ensure_opencode_config(model: str, base_url: str) -> None:
         "model": f"llama.cpp/{model}",
     }
     config_path.write_text(json.dumps(config, indent=2) + "\n")
+
+
+def hermes_config_set(key: str, value: object) -> None:
+    subprocess.run(
+        ["hermes", "config", "set", key, json.dumps(value)],
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
+
+
+def ensure_hermes_config() -> None:
+    hermes_config_set("updates.check", False)
+    hermes_config_set(
+        "telemetry.shared_metrics",
+        {"enabled": False, "send": False, "offer_version": 2},
+    )
 
 
 def ensure_attribution_header_disabled() -> None:
@@ -375,6 +399,21 @@ def agent_command(
             os.environ["ANTHROPIC_AUTH_TOKEN"] = "llama.cpp"
             os.environ["ANTHROPIC_BASE_URL"] = base_url
             return ["claude", "--model", model, *extra]
+        case Agent.hermes:
+            ensure_hermes_config()
+            return [
+                "hermes",
+                "chat",
+                "--provider",
+                "custom",
+                "--base-url",
+                f"{base_url}/v1",
+                "--api-key",
+                "llama.cpp",
+                "-m",
+                model,
+                *extra,
+            ]
 
 
 @app.command(
@@ -386,7 +425,6 @@ def main(
     agent: Annotated[
         Agent, typer.Option(help="coding agent to run against the server")
     ] = Agent.opencode,
-    effort: Annotated[Effort, typer.Option(help="reasoning effort")] = "xhigh",
 ) -> None:
     p = preset_or_die(model)
     if not is_downloaded(p):
@@ -396,7 +434,7 @@ def main(
     log_path = root() / f"llama-server.{model}.log"
     gguf = first_shard(p)
     template = mid_conversation_system_template(gguf, root() / f"{model}.jinja")
-    args = server_command(p, model, gguf, effort, template)
+    args = server_command(p, model, gguf, template)
     typer.secho("+ " + " ".join(args) + f" > {log_path}", fg="cyan", err=True)
     with (
         log_path.open("w") as log,

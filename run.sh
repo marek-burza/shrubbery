@@ -26,11 +26,12 @@ podman run \
   -e PIPEWIRE_REMOTE=/run/user/$(id -u)/pipewire-0 \
   -v /run/user/$(id -u)/pulse/native:/run/user/$(id -u)/pulse/native \
   -v /run/user/$(id -u)/pipewire-0:/run/user/$(id -u)/pipewire-0 \
+  -v $HOME/.cache/huggingface:/home/user/.cache/huggingface \
   -v $HOME/.claude.json:/home/user/.claude.json \
   -v $HOME/.claude:/home/user/.claude \
-  -v $HOME/.cache/huggingface:/home/user/.cache/huggingface \
-  -v $HOME/.config/opencode:/home/user/.config/opencode \
   -v $HOME/.config/anthropic:/home/user/.config/anthropic \
+  -v $HOME/.config/opencode:/home/user/.config/opencode \
+  -v $HOME/.hermes:/home/user/.hermes \
   -v $PWD:/home/user/workspace \
   -w /home/user/workspace \
   --entrypoint /bin/bash \

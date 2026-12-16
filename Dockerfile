@@ -66,9 +66,9 @@ ENV TERM=xterm-256color
 # Route ALSA default device through PulseAudio (Claude Code voice mode)
 RUN /bin/bash -c "echo -e 'pcm.!default pulse\nctl.!default pulse' > $HOME/.asoundrc"
 
-ARG LLAMA_RELEASE=b13335
+ARG LLAMA_RELEASE=b13368
 ARG LLAMA_CUDA=13.5
-ARG LLAMA_SHA256=08d36d1b786d7949e648a0a8eab2b6b681edee79f52fdfbeb4fe7bc4af023d19
+ARG LLAMA_SHA256=5e02a5c20816617e12a1a80bccb28adb796effd60a277280bedece458d7f3ebd
 RUN curl --proto '=https' --tlsv1.2 -fsSL -o /tmp/llama.tar.gz \
         https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_RELEASE/llama-$LLAMA_RELEASE-bin-ubuntu-cuda-$LLAMA_CUDA-x64.tar.gz && \
     echo "$LLAMA_SHA256  /tmp/llama.tar.gz" | sha256sum -c - && \
@@ -85,5 +85,6 @@ COPY --chown=$USER:$USER . /app/shrubbery
 RUN /bin/uv pip install --python $VIRTUAL_ENV --no-deps /app/shrubbery && \
     rm -rf /app/shrubbery
 RUN (curl --proto '=https' --tlsv1.2 -fsSL https://claude.ai/install.sh | /bin/bash) && \
-    (curl --proto '=https' --tlsv1.2 -fsSL https://opencode.ai/install | /bin/bash)
+    (curl --proto '=https' --tlsv1.2 -fsSL https://opencode.ai/install | /bin/bash) && \
+    (curl --proto '=https' --tlsv1.2 -fsSL https://hermesagent.com/install.sh | /bin/bash -s -- --non-interactive --skip-browser --skip-computer-use --no-gateway-service)
 ENTRYPOINT ["/bin/bash"]
