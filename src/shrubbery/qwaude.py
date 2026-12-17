@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
 import struct
 import subprocess
@@ -41,7 +40,6 @@ from typing import Annotated, Optional
 
 import typer
 from huggingface_hub import snapshot_download
-from huggingface_hub.constants import HF_HUB_CACHE
 
 app = typer.Typer(add_completion=False)
 
@@ -60,7 +58,12 @@ class Preset:
     ctx: int
     spec: tuple[str, ...] = ()
     draft: Optional[str] = None
+    draft_repo: Optional[str] = None
     kv_cache: str = "f16"
+
+    @property
+    def draft_source(self) -> str:
+        return self.draft_repo or self.repo
 
     @property
     def output_tokens(self) -> int:
@@ -85,7 +88,7 @@ MTP = (
 
 DEFAULT_MODEL = "qwen4"
 
-PRESETS: dict[str, Preset] = {
+STOCK_PRESETS: dict[str, Preset] = {
     "bonsai": Preset(
         repo="prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
         files="Ternary-Bonsai-2.5-27B-Q2_0-mtp.gguf",
@@ -114,6 +117,38 @@ PRESETS: dict[str, Preset] = {
     ),
 }
 
+ABLITERATED_PRESETS: dict[str, Preset] = {
+    "bonsai": Preset(
+        repo="onemunanoyo/Ternary-Bonsai-2.5-27B-Abliterated-GGUF",
+        files="Ternary-Bonsai-2.5-27B-Abliterated-Q2_0-mtp.gguf",
+        ctx=262144,
+        spec=MTP,
+        kv_cache="q8_0",
+    ),
+    "flash": Preset(
+        repo="huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF",
+        files="unsloth-UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-*.gguf",
+        ctx=262144,
+    ),
+    "27b": Preset(
+        repo="huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF",
+        files="Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf",
+        ctx=65536,
+        spec=MTP,
+        draft="MTP/mtp-Qwen3.8-27B-Q4_0.gguf",
+        draft_repo="unsloth/Qwen3.8-27B-GGUF",
+        kv_cache="q8_0",
+    ),
+    "qwen4": Preset(
+        repo="huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF",
+        files="unsloth/Q8_0/Qwen4-35B-A3B-Q8_0-*.gguf",
+        ctx=262144,
+        spec=MTP,
+    ),
+}
+
+PRESETS = ABLITERATED_PRESETS if os.environ.get("ABLITERATED") else STOCK_PRESETS
+
 MODEL_HELP = "; ".join(f"{name}: {p.repo}" for name, p in PRESETS.items())
 
 
@@ -137,44 +172,27 @@ def preset_or_die(name: str) -> Preset:
     return PRESETS[name]
 
 
-def snapshot_dir(p: Preset) -> Optional[Path]:
-    repo = Path(HF_HUB_CACHE) / f"models--{p.repo.replace('/', '--')}"
-    ref = repo / "refs" / "main"
-    if not ref.is_file():
-        return None
-    snapshot = repo / "snapshots" / ref.read_text().strip()
-    return snapshot if snapshot.is_dir() else None
+def fetch(repo_id: str, pattern: str) -> Path:
+    return Path(snapshot_download(repo_id=repo_id, allow_patterns=[pattern]))
 
 
 def shards(p: Preset) -> list[Path]:
-    base = snapshot_dir(p)
-    return sorted(base.glob(p.files)) if base else []
+    return sorted(fetch(p.repo, p.files).glob(p.files))
 
 
 def first_shard(p: Preset) -> Path:
     files = shards(p)
     if not files:
         typer.echo(
-            f"No {p.files} of {p.repo} in the Hugging Face cache",
+            f"No {p.files} in {p.repo}",
             err=True,
         )
         raise typer.Exit(1)
     return files[0]
 
 
-SHARD_OF = re.compile(r"-\d{5}-of-(\d{5})$")
-
-
 def draft_path(p: Preset, draft: str) -> Path:
-    base = snapshot_dir(p)
-    return base / draft if base else Path(draft)
-
-
-def is_downloaded(p: Preset) -> bool:
-    files = shards(p)
-    split = SHARD_OF.search(files[0].stem) if files else None
-    complete = bool(files) and (split is None or len(files) == int(split[1]))
-    return complete and (p.draft is None or draft_path(p, p.draft).is_file())
+    return fetch(p.draft_source, draft) / draft
 
 
 def draft_args(p: Preset) -> list[str]:
@@ -239,14 +257,6 @@ def gguf_meta(path: Path) -> dict[str, str | int | float | bool]:
             else:
                 out[key] = read(_GGUF_SCALAR[typ])
     return out
-
-
-def download(p: Preset) -> None:
-    typer.echo(f"Downloading {p.repo} [{p.files}]")
-    snapshot_download(
-        repo_id=p.repo,
-        allow_patterns=[p.files] + ([p.draft] if p.draft else []),
-    )
 
 
 def server_command(p: Preset, model: str, gguf: Path, template: list[str]) -> list[str]:
@@ -427,8 +437,6 @@ def main(
     ] = Agent.opencode,
 ) -> None:
     p = preset_or_die(model)
-    if not is_downloaded(p):
-        download(p)
 
     base_url = f"http://{HOST}:{PORT}"
     log_path = root() / f"llama-server.{model}.log"

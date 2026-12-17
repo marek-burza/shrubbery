@@ -5,6 +5,11 @@ if [ -f .env ]; then
   ENVIRONMENT_FILE=--env-file=.env
 fi
 
+NETWORK=host
+if [ -n "$ABLITERATED" ]; then
+  NETWORK=none
+fi
+
 TTY=
 if [ -t 0 ]; then
   TTY=-t
@@ -14,9 +19,8 @@ podman run \
   -i $TTY \
   --rm \
   --pull=always \
-  -e ANTHROPIC_API_KEY \
-  -e HF_TOKEN \
-  --network host \
+  -e ABLITERATED \
+  --network $NETWORK \
   --userns=keep-id \
   --device nvidia.com/gpu=all \
   $ENVIRONMENT_FILE \
