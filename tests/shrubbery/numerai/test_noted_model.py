@@ -124,7 +124,6 @@ def test_cache_noted_script(store: Path) -> None:
             "add",
             "--timestamp",
             "20261008111501",
-            "model",
             "manual corr=- | test",
         ],
         input=SCRIPT,

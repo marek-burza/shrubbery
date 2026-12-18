@@ -3,7 +3,6 @@ import binascii
 import fcntl
 import lzma
 import os
-import re
 import sqlite3
 import sys
 from collections.abc import Generator
@@ -21,11 +20,10 @@ Agent memory: notes in a single table SQLite store, `lzma` compressed and
 encrypted with `SecretBox` under `SHRUBBERY_KEY` in the file given by the
 mandatory `--store`.
 
-Each note has a unique UTC `timestamp` (its id), a single word `type`, a one
-line `summary` and a Markdown `text`. `list` prints one note per line, only
-those of `TYPE` if given, `show` prints the text of one note verbatim, `add`
-reads the text from stdin and prints the new timestamp (now unless
-`--timestamp` is given), `delete` removes a note.
+Each note has a unique UTC `timestamp` (its id), a one line `summary` and a
+Markdown `text`. `list` prints one note per line, `show` prints the text of
+one note verbatim, `add` reads the text from stdin and prints the new
+timestamp (now unless `--timestamp` is given), `delete` removes a note.
 
 Timestamps are UTC in whole seconds as digits, `YYYYmmddHHMMSS`, e.g.
 `20261009114703`.
@@ -34,7 +32,6 @@ Timestamps are UTC in whole seconds as digits, `YYYYmmddHHMMSS`, e.g.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS notes (
     timestamp TEXT PRIMARY KEY,
-    type TEXT NOT NULL,
     summary TEXT NOT NULL,
     text TEXT NOT NULL
 )
@@ -121,10 +118,6 @@ def note_text(store: Path, timestamp: str) -> str | None:
     return None if row is None else row[0]
 
 
-def is_type(kind: str) -> bool:
-    return re.fullmatch(r"[a-z]+", kind) is not None
-
-
 @app.callback()
 def main(
     ctx: typer.Context,
@@ -136,26 +129,13 @@ def main(
     ctx.obj = store
 
 
-@app.command("list", help="One line per note: timestamp, type, summary")
-def list_notes(
-    ctx: typer.Context,
-    kind: Annotated[
-        str | None,
-        typer.Argument(
-            metavar="[TYPE]",
-            help="Only notes of this type. Single word, e.g. numerai",
-        ),
-    ] = None,
-) -> None:
-    if kind is not None and not is_type(kind):
-        raise fail("TYPE must be a single lowercase word")
+@app.command("list", help="One line per note: timestamp, summary")
+def list_notes(ctx: typer.Context) -> None:
     rows = load(ctx.obj, secret_box()).execute(
-        "SELECT timestamp, type, summary FROM notes"
-        " WHERE ? IS NULL OR type = ? ORDER BY timestamp",
-        (kind, kind),
+        "SELECT timestamp, summary FROM notes ORDER BY timestamp"
     )
-    for timestamp, kind, summary in rows:
-        typer.echo(f"{timestamp} {kind} {summary}")
+    for timestamp, summary in rows:
+        typer.echo(f"{timestamp} {summary}")
 
 
 @app.command(help="The text of the note, verbatim")
@@ -169,12 +149,6 @@ def show(ctx: typer.Context, timestamp: str) -> None:
 @app.command(help="Add a note with the text from stdin, print its timestamp")
 def add(
     ctx: typer.Context,
-    kind: Annotated[
-        str,
-        typer.Argument(
-            metavar="TYPE", help="Type of the note. Single word, e.g. numerai"
-        ),
-    ],
     summary: Annotated[str, typer.Argument(help="One line")],
     timestamp: Annotated[
         str,
@@ -187,8 +161,6 @@ def add(
 ) -> None:
     text = sys.stdin.read()
     timestamp = checked_timestamp(timestamp)
-    if not is_type(kind):
-        raise fail("TYPE must be a single lowercase word")
     if not summary.strip() or "\n" in summary:
         raise fail("SUMMARY must be a single non-empty line")
     if not text.strip():
@@ -198,8 +170,8 @@ def add(
         con = load(ctx.obj, box)
         try:
             con.execute(
-                "INSERT INTO notes VALUES (?, ?, ?, ?)",
-                (timestamp, kind, summary.strip(), text),
+                "INSERT INTO notes VALUES (?, ?, ?)",
+                (timestamp, summary.strip(), text),
             )
         except sqlite3.IntegrityError:
             raise fail(f"a note at {timestamp} already exists")

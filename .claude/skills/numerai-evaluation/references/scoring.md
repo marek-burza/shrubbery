@@ -62,7 +62,7 @@ A data-version bump silently changes what anything trained on `target` (or on ta
 
 ## Mechanics that decide when a change can show up
 
-- **Script changes take effect only through a new model** (cron runs inference only, and a model is trained once): a changed script is a new `model` note with its own timestamp and Numerai model name. It acts from the first round whose staking closes after its training finished: the `Stored workspace/models/<timestamp>.pkl` line of its run in `workspace/logs/`, else the model's first scored round.
+- **Script changes take effect only through a new model** (cron runs inference only, and a model is trained once): a changed script is a new model note with its own timestamp and Numerai model name. It acts from the first round whose staking closes after its training finished: the `Stored workspace/models/<timestamp>.pkl` line of its run in `workspace/logs/`, else the model's first scored round.
 - **The `shrubbery.*` code a model uses is pickled into its artifact by value**, so later changes to it (e.g. `model.py`) reach a model only when it is trained again.
 - **Changes to shrubbery's runner (`main.py`, `ingest.py`, `napi.py`) take effect for all models at the next run** once on `main`, without any new model (CI rebuilds the image the cron job pulls). They can also break loading of old artifacts, which shows up as missed rounds. Family-wide swings without a new model may have this cause.
 - numerapi re-downloads a data file when its size differs from the server's (not by content): a new data version arrives on the next run, retrain or not.

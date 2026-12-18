@@ -3,7 +3,7 @@ name: numerai-provenance
 description: Draws the provenance of the user's Numerai models as a rendered tree diagram (PNG) - the root models, which model each one derives from, what changed along the way, the metric each model is actually selected or fitted on, and which learners its ensemble uses with their weights - covering the models registered on the account plus any being trained. Use when asked where a model comes from, how the models relate, what differs between them, or for a model family tree or lineage diagram.
 ---
 
-You draw a faithful family tree of the user's Numerai models from primary sources: the `model` notes of the experiments log, the model scripts, the trained artifacts and the run logs. Every label must be traceable to one of them; say "inferred" where it is not.
+You draw a faithful family tree of the user's Numerai models from primary sources: the model notes of the experiments log, the model scripts, the trained artifacts and the run logs. Every label must be traceable to one of them; say "inferred" where it is not.
 
 ## Privacy (read first)
 
@@ -18,11 +18,11 @@ The diagram reveals how the models are built, so nothing model-specific may ente
 
 Run from the repository root with `.env` loaded into the environment only (`set -a; . ./.env; set +a`); never print its values, including `NUMERAI_MODEL_PREFIX`.
 
-- `notes` is short for `/app/venv/bin/shrubbery-notes --store models/notes.data`; `notes list model` lists the model notes (format in the `numerai-autoresearch` skill), `notes show TIMESTAMP` prints a model's script.
+- `notes` is short for `/app/venv/bin/shrubbery-notes --store models/notes.data`; `notes list` lists the model notes (format in the `numerai-autoresearch` skill), `notes show TIMESTAMP` prints a model's script.
 - Python: `/app/venv/bin/python` (it has `matplotlib`, `numpy` and `shrubbery`; `uv run` needs the network), written `python` below. Set `MPLCONFIGDIR` to a folder in `scratch/`.
 - `scratch/` below is `workspace/scratch/` in the repository root, which git ignores (check with `git check-ignore workspace/scratch/x`).
 - `scripts/` is short for `.claude/skills/numerai-provenance/scripts/`:
-  - `lineage.py`: root-to-model `parent=` chains from `notes list model` on stdin.
+  - `lineage.py`: root-to-model `parent=` chains from `notes list` on stdin.
   - `inspect_models.py --config CONFIG`: per model, the configured learners, ensembler kind, mix function, metric constant and whether it is used, selection metric (from the script), and the picked learners with normalized weights or the stacking coefficients (from the artifact). It loads pickles, so only run it on this repository's own artifacts.
   - `ensemble_labels.py --config CONFIG`: turns those records into the `metric` and `ensemble` labels of the spec.
   - `render_provenance.py SPEC OUT.png`: draws the spec.
@@ -32,7 +32,7 @@ Run from the repository root with `.env` loaded into the environment only (`set 
 1. **Collect the models.**
    - Registered: the account's model names (`NumerAPI(public_id, secret_key).get_models()`) that start with `NUMERAI_MODEL_PREFIX` and continue with exactly 14 digits; those digits are the note timestamp, and only they are printed, never the full names. Cross-check with `workspace/models/*.pkl`.
    - In training: the ones the user names, and the `--model` of any `numerai-run ... --retrain` running now (`pgrep -af '[n]umerai-run'`). A `<timestamp>.py` in the repository root without a pickle, or the `Model Name:` of `run.log` with no such process, is usually a finished experiment (`numerai-autoresearch` keeps the current best's script and deletes its pickle): ask the user before drawing it as `training`.
-2. **Trace the lineage.** Pipe the full listing, never a truncated one: `notes list model | python scripts/lineage.py TIMESTAMP ...`. Then:
+2. **Trace the lineage.** Pipe the full listing, never a truncated one: `notes list | python scripts/lineage.py TIMESTAMP ...`. Then:
    - A model with no note (`MISSING`), usually a script still in training: diff its script against the candidate parent notes (`notes show P > scratch/P.py; diff scratch/P.py <timestamp>.py`) and take the parent with the smallest diff. Label the parent as inferred.
    - Scripts on disk can differ from their notes. Diff them and report every difference.
    - Roots are notes with `parent=-`. Descriptions like "as X but ..." mark a variant relation that has no `parent=` link.

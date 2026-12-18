@@ -35,46 +35,27 @@ def run(*args: str, stdin: str | None = None):
 SECONDS = itertools.count(10)
 
 
-def add(kind: str, summary: str, body: str = BODY) -> str:
+def add(summary: str, body: str = BODY) -> str:
     timestamp = f"202603040506{next(SECONDS)}"
-    result = run("add", "--timestamp", timestamp, kind, summary, stdin=body)
+    result = run("add", "--timestamp", timestamp, summary, stdin=body)
     assert result.exit_code == 0, result.output
     return result.stdout.strip()
 
 
 def test_round_trip(store: Path) -> None:
-    first = add("numerai", "Live models in the sibling project")
-    second = add("feedback", "No em dashes")
+    first = add("Live models in the sibling project")
+    second = add("No em dashes")
 
     listed = run("list").stdout.splitlines()
     assert listed == [
-        f"{first} numerai Live models in the sibling project",
-        f"{second} feedback No em dashes",
+        f"{first} Live models in the sibling project",
+        f"{second} No em dashes",
     ]
     assert run("show", first).stdout == BODY
 
 
-def test_list_filters_by_type(store: Path) -> None:
-    first = add("numerai", "First")
-    add("feedback", "Other")
-    third = add("numerai", "Third")
-
-    assert run("list", "numerai").stdout.splitlines() == [
-        f"{first} numerai First",
-        f"{third} numerai Third",
-    ]
-    assert run("list", "financial").stdout == ""
-
-
-@pytest.mark.parametrize("kind", ["two words", "Numerai", ""])
-def test_list_rejects_invalid_type(store: Path, kind: str) -> None:
-    result = run("list", kind)
-    assert result.exit_code == 1
-    assert "single lowercase word" in result.stderr
-
-
 def test_store_is_encrypted(store: Path) -> None:
-    add("numerai", "Plainly visible summary")
+    add("Plainly visible summary")
 
     data = store.read_bytes()
     assert b"Plainly visible summary" not in data
@@ -83,7 +64,7 @@ def test_store_is_encrypted(store: Path) -> None:
 
 
 def test_wrong_key_fails(store: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    add("numerai", "Secret")
+    add("Secret")
     monkeypatch.setenv("SHRUBBERY_KEY", new_key())
 
     result = run("list")
@@ -100,48 +81,44 @@ def test_malformed_key_fails(store: Path, monkeypatch: pytest.MonkeyPatch) -> No
 
 
 @pytest.mark.parametrize(
-    ("kind", "summary", "body"),
+    ("summary", "body"),
     [
-        ("two words", "Summary", BODY),
-        ("Numerai", "Summary", BODY),
-        ("numerai", "Multi\nline", BODY),
-        ("numerai", " ", BODY),
-        ("numerai", "Summary", "  \n"),
+        ("Multi\nline", BODY),
+        (" ", BODY),
+        ("Summary", "  \n"),
     ],
 )
-def test_invalid_note_is_rejected(
-    store: Path, kind: str, summary: str, body: str
-) -> None:
-    result = run("add", kind, summary, stdin=body)
+def test_invalid_note_is_rejected(store: Path, summary: str, body: str) -> None:
+    result = run("add", summary, stdin=body)
     assert result.exit_code == 1
     assert not store.exists()
 
 
 def test_default_timestamp_is_now(store: Path) -> None:
-    result = run("add", "numerai", "Now", stdin=BODY)
+    result = run("add", "Now", stdin=BODY)
     assert result.exit_code == 0, result.output
     timestamp = result.stdout.strip()
 
     assert notes.is_timestamp(timestamp)
-    assert run("list").stdout == f"{timestamp} numerai Now\n"
+    assert run("list").stdout == f"{timestamp} Now\n"
 
 
 def test_timestamp_option(store: Path) -> None:
-    result = run("add", "--timestamp", "20260102030405", "model", "Old", stdin=BODY)
+    result = run("add", "--timestamp", "20260102030405", "Old", stdin=BODY)
     assert result.exit_code == 0, result.output
     assert result.stdout == "20260102030405\n"
-    later = add("model", "New")
+    later = add("New")
 
     assert run("list").stdout.splitlines() == [
-        "20260102030405 model Old",
-        f"{later} model New",
+        "20260102030405 Old",
+        f"{later} New",
     ]
     assert run("show", "20260102030405").stdout == BODY
-    duplicate = run("add", "--timestamp", "20260102030405", "model", "X", stdin=BODY)
+    duplicate = run("add", "--timestamp", "20260102030405", "X", stdin=BODY)
     assert duplicate.exit_code == 1
     assert "already exists" in duplicate.stderr
     assert run("delete", "20260102030405").exit_code == 0
-    assert run("list").stdout == f"{later} model New\n"
+    assert run("list").stdout == f"{later} New\n"
 
 
 @pytest.mark.parametrize(
@@ -158,24 +135,24 @@ def test_timestamp_option(store: Path) -> None:
     ],
 )
 def test_invalid_timestamp_is_rejected(store: Path, timestamp: str) -> None:
-    result = run("add", "--timestamp", timestamp, "numerai", "X", stdin=BODY)
+    result = run("add", "--timestamp", timestamp, "X", stdin=BODY)
     assert result.exit_code == 1
     assert not store.exists()
 
 
 def test_delete(store: Path) -> None:
-    kept = add("numerai", "Kept")
-    removed = add("numerai", "Removed")
+    kept = add("Kept")
+    removed = add("Removed")
 
     assert run("delete", removed).exit_code == 0
-    assert run("list").stdout.splitlines() == [f"{kept} numerai Kept"]
+    assert run("list").stdout.splitlines() == [f"{kept} Kept"]
     assert run("show", removed).exit_code == 1
     assert run("delete", removed).exit_code == 1
 
 
 def test_store_option(tmp_path: Path, store: Path) -> None:
     custom = tmp_path / "elsewhere" / "memory.data"
-    result = invoke("--store", str(custom), "add", "numerai", "Moved", stdin=BODY)
+    result = invoke("--store", str(custom), "add", "Moved", stdin=BODY)
     assert result.exit_code == 0, result.output
 
     assert set(custom.parent.iterdir()) == {
@@ -185,10 +162,10 @@ def test_store_option(tmp_path: Path, store: Path) -> None:
     assert not store.parent.exists()
     assert run("list").stdout == ""
     listed = invoke("--store", str(custom), "list").stdout
-    assert listed.endswith(" numerai Moved\n")
+    assert listed.endswith(" Moved\n")
 
 
-@pytest.mark.parametrize("args", [["list"], ["add", "numerai", "No store"]])
+@pytest.mark.parametrize("args", [["list"], ["add", "No store"]])
 def test_store_is_required(tmp_path: Path, store: Path, args: list[str]) -> None:
     result = invoke(*args, stdin=BODY)
     assert result.exit_code == 2

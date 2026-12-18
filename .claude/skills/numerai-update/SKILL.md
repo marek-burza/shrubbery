@@ -1,6 +1,6 @@
 ---
 name: numerai-update
-description: Checks Numerai's recent tournament, data and scoring announcements and numerapi package releases, compares them with the shrubbery code, the scripts of the deployed models (their `model` notes), the skills in this repo and their references (e.g. references/channels.md), checks when the models were last trained, and recommends changes to bring code, skills and models in line. Use periodically, after Numerai news, before training a new model, or when asked whether anything changed at Numerai, whether the code is up to date, or whether a new data version, target or payout is in effect.
+description: Checks Numerai's recent tournament, data and scoring announcements and numerapi package releases, compares them with the shrubbery code, the scripts of the deployed models (their model notes), the skills in this repo and their references (e.g. references/channels.md), checks when the models were last trained, and recommends changes to bring code, skills and models in line. Use periodically, after Numerai news, before training a new model, or when asked whether anything changed at Numerai, whether the code is up to date, or whether a new data version, target or payout is in effect.
 ---
 
 You keep the Numerai pipeline in line with what Numerai currently runs. Missed changes have cost performance before: training on v5.2 two months after v5.3 was released, not noticing the switch of the paid correlation to `v2_corr20`, of the main target (Cyrus, then Ender-20, Ender-60 and Jupiter-60), and of the payout from 20-day to 60-day scores. Your output is a dated list of what changed at Numerai, where the code, skills and trained models diverge from it, and the recommended changes.
@@ -17,7 +17,7 @@ Read `references/channels.md` first: where each kind of change gets announced, a
 
 Run everything from the repository root. Run Python with `/app/venv/bin/python` in the container, else `uv run python`. `notes` below is short for `/app/venv/bin/shrubbery-notes --store models/notes.data` (outside the container `uv run shrubbery-notes --store models/notes.data`).
 
-Each model is identified by a timestamp `YYYYmmddHHMMSS`: its script is the text of the `model` note of that timestamp in `models/notes.data` (`notes show <timestamp>`), its trained artifact is `workspace/models/<timestamp>.pkl`, and its Numerai model name is `NUMERAI_MODEL_PREFIX` followed by the timestamp. The deployed models are the registered ones, whose Numerai model `NUMERAI_MODEL_PREFIX<timestamp>` exists on the account (check as in step 9 of numerai-autoresearch's Experiment Loop, printing only the digits). The cron job (`tournament.cron`) runs every artifact in `workspace/models/`; an unregistered one submits to `NUMERAI_MODEL_PLACEHOLDER`: list it apart in report item 3, and like other notes that are not deployed, do not report its script's divergences (step 2). A `<timestamp>.py` in the repository root is only a working copy of a note and may be absent.
+Each model is identified by a timestamp `YYYYmmddHHMMSS`: its script is the text of the model note of that timestamp in `models/notes.data` (`notes show <timestamp>`), its trained artifact is `workspace/models/<timestamp>.pkl`, and its Numerai model name is `NUMERAI_MODEL_PREFIX` followed by the timestamp. The deployed models are the registered ones, whose Numerai model `NUMERAI_MODEL_PREFIX<timestamp>` exists on the account (check as in step 9 of numerai-autoresearch's Experiment Loop, printing only the digits). The cron job (`tournament.cron`) runs every artifact in `workspace/models/`; an unregistered one submits to `NUMERAI_MODEL_PLACEHOLDER`: list it apart in report item 3, and like other notes that are not deployed, do not report its script's divergences (step 2). A `<timestamp>.py` in the repository root is only a working copy of a note and may be absent.
 
 ## Procedure
 
@@ -55,11 +55,11 @@ for FILE in workspace/models/*.pkl; do
 done
 ```
 
-The `grep` of the repository also matches the working copies `<timestamp>.py` in its root. If one of a deployed model differs from its note (`notes show <timestamp> | diff - <timestamp>.py`), report it: `numerai-run --retrain` trains the file on disk, not the note. Older `model` notes that are not deployed are the experiment history; do not report them as divergences.
+The `grep` of the repository also matches the working copies `<timestamp>.py` in its root. If one of a deployed model differs from its note (`notes show <timestamp> | diff - <timestamp>.py`), report it: `numerai-run --retrain` trains the file on disk, not the note. Older model notes that are not deployed are the experiment history; do not report them as divergences.
 
 Known places (verify, the list drifts):
 - shrubbery package: data version and downloaded files in `src/shrubbery/numerai/ingest.py`; benchmark column, neutralizer file and local diagnostic metrics in `src/shrubbery/numerai/diagnostics.py`; numerapi pin in `pyproject.toml` and `uv.lock`; all `napi.*` calls (`napi.py`, `ingest.py`, `main.py`, `scores.py` in `src/shrubbery/numerai/`); metric definitions and the payout history in the `numerai-scores` help text (`src/shrubbery/numerai/scores.py`); target constants in `src/shrubbery/numerai/constants.py`.
-- model scripts (the deployed `model` notes): feature set, targets by name or index, metrics used for CV and ensembling.
+- model scripts (the deployed model notes): feature set, targets by name or index, metrics used for CV and ensembling.
 - documentation: `README.md` (= `CLAUDE.md` and `AGENTS.md`), e.g. the `--diagnose` defaults and the embargo of 60-day targets.
 - skills under `.claude/skills/` with their references and scripts: the deployment objective (payout multipliers and metric keys), `numerai-run --diagnose` flags, `grep` keys and the benchmark model name in `numerai-autoresearch`, and the Metric multipliers in `numerai-autoresearch/scripts/compare_runs.py`, whose interval decides keep or discard; the channels and past changes in this skill's `references/channels.md`; the scoring facts in `numerai-evaluation/references/scoring.md` and the metric defaults and reference model names in `numerai-evaluation/scripts/`.
 
@@ -82,9 +82,9 @@ Write the report:
 2. Current facts (data version, `target` alias, main/payout target, payout formula, benchmark models, numerapi version).
 3. Model training dates and the changes each model was trained before.
 4. Divergences by class, each with its location (`file:line`, or `note <timestamp>:line` for a model script), what it says, what is true now, and the recommended change. Note when a change needs:
-   - a new model (see step 3 for which changes reach a model only through training): a change to a model script, or one that needs training on new data, targets or code, becomes a new `model` note copied from the deployed one, since a note records the script as it was run; the new timestamp gives a new Numerai model name, which receives submissions only once it is registered on the account (until then they go to `NUMERAI_MODEL_PLACEHOLDER`);
+   - a new model (see step 3 for which changes reach a model only through training): a change to a model script, or one that needs training on new data, targets or code, becomes a new model note copied from the deployed one, since a note records the script as it was run; the new timestamp gives a new Numerai model name, which receives submissions only once it is registered on the account (until then they go to `NUMERAI_MODEL_PLACEHOLDER`);
    - a push to `main` (shrubbery dependency or code changes, which CI builds into the image);
-   - a re-baseline of the `numerai-autoresearch` experiments (a changed experiment metric makes old `model` notes incomparable).
+   - a re-baseline of the `numerai-autoresearch` experiments (a changed experiment metric makes old model notes incomparable).
 5. Channels not checked, questions for the user.
 
 If you found a change through a channel not described in `references/channels.md`, recommend adding it there.

@@ -1,11 +1,11 @@
 """Trace the parent= chains of model notes back to their roots.
 
-Reads the output of `notes list model` from stdin (pipe the whole listing, never a truncated one)
+Reads the output of `notes list` from stdin (pipe the whole listing, never a truncated one)
 and, for every TIMESTAMP given, prints the chain from its root down to it, one note per line:
 `timestamp status parent=<parent> | <summary>`. A TIMESTAMP without a note, or a parent
 missing from the listing, is reported as `MISSING <timestamp>`.
 
-Usage: notes list model | python lineage.py [--width 400] TIMESTAMP ...
+Usage: notes list | python lineage.py [--width 400] TIMESTAMP ...
 """
 
 import argparse
@@ -16,16 +16,12 @@ import sys
 def parse_notes(lines):
     notes = {}
     for line in lines:
-        fields = line.rstrip("\n").split(" ", 3)
-        if (
-            len(fields) == 4
-            and fields[1] == "model"
-            and re.fullmatch(r"\d{14}", fields[0])
-        ):
-            parent = re.search(r"parent=(\S+)", fields[3])
+        fields = line.rstrip("\n").split(" ", 1)
+        if len(fields) == 2 and re.fullmatch(r"\d{14}", fields[0]):
+            parent = re.search(r"parent=(\S+)", fields[1])
             notes[fields[0]] = {
                 "parent": parent.group(1) if parent else "-",
-                "rest": f"{fields[2]} {fields[3]}",
+                "rest": fields[1],
             }
     return notes
 
