@@ -86,7 +86,7 @@ MTP = (
 )
 
 
-DEFAULT_MODEL = "qwen4"
+DEFAULT_MODEL = "qwen4"  # qwen4 leads for coding, flash for finance
 
 STOCK_PRESETS: dict[str, Preset] = {
     "bonsai": Preset(  # DeepSWE 27.0, SWE-bench Verified 75.6
@@ -96,12 +96,14 @@ STOCK_PRESETS: dict[str, Preset] = {
         spec=MTP,
         kv_cache="q8_0",
     ),
-    "flash": Preset(  # DeepSWE 58.7, SWE-bench Pro 62.5
+    "flash": Preset(  # DeepSWE 58.7, SWE-bench Pro 62.5,
+        # APEX-Agents 61.0, AA-Briefcase Elo 1567, CoWorkBench 73.9
         repo="unsloth/Qwen3.8-Flash-Next-GGUF",
         files="UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-*.gguf",
         ctx=262144,
     ),
-    "27b": Preset(  # DeepSWE 42.2, SWE-bench Pro 61.7
+    "27b": Preset(  # DeepSWE 42.2, SWE-bench Pro 61.7,
+        # APEX-Agents 47.5, AA-Briefcase Elo 1391, CoWorkBench 70.7
         repo="unsloth/Qwen3.8-27B-GGUF",
         files="Qwen3.8-27B-UD-Q4_K_XL.gguf",
         ctx=65536,
@@ -109,7 +111,7 @@ STOCK_PRESETS: dict[str, Preset] = {
         draft="MTP/mtp-Qwen3.8-27B-Q4_0.gguf",
         kv_cache="q8_0",
     ),
-    "qwen4": Preset(  # DeepSWE 61.8
+    "qwen4": Preset(  # DeepSWE 61.8, APEX-Agents 59.0, AA-Briefcase Elo 1486
         repo="unsloth/Qwen4-35B-A3B-GGUF",
         files="Q8_0/Qwen4-35B-A3B-Q8_0-*.gguf",
         ctx=262144,
