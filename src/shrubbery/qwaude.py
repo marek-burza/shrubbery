@@ -89,19 +89,19 @@ MTP = (
 DEFAULT_MODEL = "qwen4"
 
 STOCK_PRESETS: dict[str, Preset] = {
-    "bonsai": Preset(
+    "bonsai": Preset(  # DeepSWE 27.0, SWE-bench Verified 75.6
         repo="prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
         files="Ternary-Bonsai-2.5-27B-Q2_0-mtp.gguf",
         ctx=262144,
         spec=MTP,
         kv_cache="q8_0",
     ),
-    "flash": Preset(
+    "flash": Preset(  # DeepSWE 58.7, SWE-bench Pro 62.5
         repo="unsloth/Qwen3.8-Flash-Next-GGUF",
         files="UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-*.gguf",
         ctx=262144,
     ),
-    "27b": Preset(
+    "27b": Preset(  # DeepSWE 42.2, SWE-bench Pro 61.7
         repo="unsloth/Qwen3.8-27B-GGUF",
         files="Qwen3.8-27B-UD-Q4_K_XL.gguf",
         ctx=65536,
@@ -109,7 +109,7 @@ STOCK_PRESETS: dict[str, Preset] = {
         draft="MTP/mtp-Qwen3.8-27B-Q4_0.gguf",
         kv_cache="q8_0",
     ),
-    "qwen4": Preset(
+    "qwen4": Preset(  # DeepSWE 61.8
         repo="unsloth/Qwen4-35B-A3B-GGUF",
         files="Q8_0/Qwen4-35B-A3B-Q8_0-*.gguf",
         ctx=262144,
