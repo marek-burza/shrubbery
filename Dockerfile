@@ -66,15 +66,16 @@ ENV TERM=xterm-256color
 # Route ALSA default device through PulseAudio (Claude Code voice mode)
 RUN /bin/bash -c "echo -e 'pcm.!default pulse\nctl.!default pulse' > $HOME/.asoundrc"
 
-ARG LLAMA_RELEASE=b13368
+ARG LLAMA_RELEASE=b13506
 ARG LLAMA_CUDA=13.5
-ARG LLAMA_SHA256=5e02a5c20816617e12a1a80bccb28adb796effd60a277280bedece458d7f3ebd
+ARG LLAMA_SHA256=68c11b747f7aa418d7246591cc2ce3f32c3a82fbd95cd2849fa78aac7ff7f594
 RUN curl --proto '=https' --tlsv1.2 -fsSL -o /tmp/llama.tar.gz \
         https://github.com/ggml-org/llama.cpp/releases/download/$LLAMA_RELEASE/llama-$LLAMA_RELEASE-bin-ubuntu-cuda-$LLAMA_CUDA-x64.tar.gz && \
     echo "$LLAMA_SHA256  /tmp/llama.tar.gz" | sha256sum -c - && \
     mkdir -p $HOME/.local/lib/llama $HOME/.local/bin && \
     tar -xzf /tmp/llama.tar.gz -C $HOME/.local/lib/llama --strip-components=1 && \
     ln -s $HOME/.local/lib/llama/llama $HOME/.local/bin/llama && \
+    ln -s $HOME/.local/lib/llama/llama-server $HOME/.local/bin/llama-server && \
     rm /tmp/llama.tar.gz
 ENV PATH="$PATH:$VIRTUAL_ENV/bin:$HOME/.local/bin:$HOME/.opencode/bin"
 
