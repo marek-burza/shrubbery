@@ -11,7 +11,9 @@
 # Adding a preset (notes for the coding agent):
 #   1. Quant: a dense model must sit wholly in VRAM: file + draft file + KV cache
 #      (ctx x KV bytes per token) + compute buffers under ~20.5 GiB. An MoE model
-#      may spill to RAM: file under ~100 GiB. Take the largest quant that fits.
+#      may spill to RAM: file under ~100 GiB. Take the largest quant that fits,
+#      except that with moe_cache_fit the non-expert weights compete with the
+#      expert cache for VRAM: nemochonk ran 46 tok/s with them in Q8_0, 33 in BF16.
 #   2. Verify on the GPU: serve it and time generation. --fit pushes layers to the
 #      CPU silently, which shows as a sharp drop in tokens/s (27b: 87 tok/s at 64K
 #      context, 53 at 72K). Set ctx to the largest value before the drop, at most the
@@ -20,6 +22,8 @@
 #      spec=MTP and compare against no drafting on real prompts, reading
 #      predicted_per_second and draft_n_accepted from the llama-server response
 #      timings. llama bench cannot draft. 2 drafted tokens beat 3 on bonsai and 27b.
+#      On an MoE model with moe_cache_fit the draft also shrinks the expert cache:
+#      nemochonk ran 65 tok/s without MTP and 46 with it.
 #   4. Threads and micro-batch matter only when layers run on the CPU: sweep them with
 #      llama bench -m <gguf> -fa on -t 8,16,24,32 (or -ub 512,1024,2048) and
 #      hard-code the winner in server_command.
@@ -141,13 +145,11 @@ STOCK_PRESETS: dict[str, Preset] = {
     ),
     "nemochonk": Preset(  # AA Intelligence Index 35.7, Terminal-Bench 4.1 32.8,
         # FrontierCode 2.0-AA 28.2, AA-Briefcase v1.1 54.6 (qwen4 24.7, 21.2, 16.1, 49.4)
-        repo="unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF",
-        files="UD-Q8_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q8_K_XL-*.gguf",
-        ctx=262144,
+        repo="ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+        files="NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf",
+        ctx=1048576,
         sampling=MISTRAL_SAMPLING,
         reasoning_effort="max",
-        spec=MTP,
-        draft="mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf",
         kv_cache="q8_0",
         moe_cache_fit=True,
     ),
@@ -191,14 +193,11 @@ ABLITERATED_PRESETS: dict[str, Preset] = {
     ),
     "nemochonk": Preset(
         repo="onemunanoyo/NemoChonk-Nano-95B-A7B-Preview-Abliterated-GGUF",
-        files="NemoChonk-Nano-95B-A7B-Preview-Abliterated-BF16_MXFP4/"
-        "NemoChonk-Nano-95B-A7B-Preview-Abliterated-BF16_MXFP4-*.gguf",
-        ctx=262144,
+        files="NemoChonk-Nano-95B-A7B-Preview-Abliterated-MXFP4_MOE/"
+        "NemoChonk-Nano-95B-A7B-Preview-Abliterated-MXFP4_MOE-*.gguf",
+        ctx=1048576,
         sampling=MISTRAL_SAMPLING,
         reasoning_effort="max",
-        spec=MTP,
-        draft="mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf",
-        draft_repo="unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF",
         kv_cache="q8_0",
         moe_cache_fit=True,
     ),
