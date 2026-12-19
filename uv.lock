@@ -2180,7 +2180,7 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.0.2" },
     { name = "requests", specifier = ">=2.33.1" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17.6" },
-    { name = "scikit-learn", specifier = "==1.9.1" },
+    { name = "scikit-learn", specifier = ">=1.9.1,<1.10" },
     { name = "scipy", specifier = ">=1.17.1" },
     { name = "sklearn-genetic-opt", specifier = ">=0.17.0" },
     { name = "tabulate", specifier = ">=0.10.0" },
