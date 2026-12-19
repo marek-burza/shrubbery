@@ -48,7 +48,18 @@ PORT = 8080
 UBATCH = 1024
 MAX_OUTPUT_TOKENS = 32768
 FIT_TARGET_MIB = 1536
-REASONING_EFFORT = "xhigh"
+
+QWEN_SAMPLING = ("--temp", "1.0", "--top-p", "0.95", "--top-k", "20", "--min-p", "0")
+MISTRAL_SAMPLING = (
+    "--temp",
+    "1.0",
+    "--top-p",
+    "1.0",
+    "--top-k",
+    "0",
+    "--min-p",
+    "0.005",
+)
 
 
 @dataclass(frozen=True)
@@ -56,10 +67,13 @@ class Preset:
     repo: str
     files: str
     ctx: int
+    sampling: tuple[str, ...]
+    reasoning_effort: str
     spec: tuple[str, ...] = ()
     draft: Optional[str] = None
     draft_repo: Optional[str] = None
     kv_cache: str = "f16"
+    moe_cache_fit: bool = False
 
     @property
     def draft_source(self) -> str:
@@ -93,6 +107,8 @@ STOCK_PRESETS: dict[str, Preset] = {
         repo="prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
         files="Ternary-Bonsai-2.5-27B-Q2_0-mtp.gguf",
         ctx=262144,
+        sampling=QWEN_SAMPLING,
+        reasoning_effort="xhigh",
         spec=MTP,
         kv_cache="q8_0",
     ),
@@ -101,12 +117,16 @@ STOCK_PRESETS: dict[str, Preset] = {
         repo="unsloth/Qwen3.8-Flash-Next-GGUF",
         files="UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-*.gguf",
         ctx=262144,
+        sampling=QWEN_SAMPLING,
+        reasoning_effort="xhigh",
     ),
     "27b": Preset(  # DeepSWE 42.2, SWE-bench Pro 61.7,
         # APEX-Agents 47.5, AA-Briefcase Elo 1391, CoWorkBench 70.7
         repo="unsloth/Qwen3.8-27B-GGUF",
         files="Qwen3.8-27B-UD-Q4_K_XL.gguf",
         ctx=65536,
+        sampling=QWEN_SAMPLING,
+        reasoning_effort="xhigh",
         spec=MTP,
         draft="MTP/mtp-Qwen3.8-27B-Q4_0.gguf",
         kv_cache="q8_0",
@@ -115,7 +135,21 @@ STOCK_PRESETS: dict[str, Preset] = {
         repo="unsloth/Qwen4-35B-A3B-GGUF",
         files="Q8_0/Qwen4-35B-A3B-Q8_0-*.gguf",
         ctx=262144,
+        sampling=QWEN_SAMPLING,
+        reasoning_effort="xhigh",
         spec=MTP,
+    ),
+    "nemochonk": Preset(  # AA Intelligence Index 35.7, Terminal-Bench 4.1 32.8,
+        # FrontierCode 2.0-AA 28.2, AA-Briefcase v1.1 54.6 (qwen4 24.7, 21.2, 16.1, 49.4)
+        repo="unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+        files="UD-Q8_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q8_K_XL-*.gguf",
+        ctx=262144,
+        sampling=MISTRAL_SAMPLING,
+        reasoning_effort="max",
+        spec=MTP,
+        draft="mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf",
+        kv_cache="q8_0",
+        moe_cache_fit=True,
     ),
 }
 
@@ -124,6 +158,8 @@ ABLITERATED_PRESETS: dict[str, Preset] = {
         repo="onemunanoyo/Ternary-Bonsai-2.5-27B-Abliterated-GGUF",
         files="Ternary-Bonsai-2.5-27B-Abliterated-Q2_0-mtp.gguf",
         ctx=262144,
+        sampling=QWEN_SAMPLING,
+        reasoning_effort="xhigh",
         spec=MTP,
         kv_cache="q8_0",
     ),
@@ -131,11 +167,15 @@ ABLITERATED_PRESETS: dict[str, Preset] = {
         repo="huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF",
         files="unsloth-UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-*.gguf",
         ctx=262144,
+        sampling=QWEN_SAMPLING,
+        reasoning_effort="xhigh",
     ),
     "27b": Preset(
         repo="huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF",
         files="Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf",
         ctx=65536,
+        sampling=QWEN_SAMPLING,
+        reasoning_effort="xhigh",
         spec=MTP,
         draft="MTP/mtp-Qwen3.8-27B-Q4_0.gguf",
         draft_repo="unsloth/Qwen3.8-27B-GGUF",
@@ -145,7 +185,22 @@ ABLITERATED_PRESETS: dict[str, Preset] = {
         repo="huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF",
         files="unsloth/Q8_0/Qwen4-35B-A3B-Q8_0-*.gguf",
         ctx=262144,
+        sampling=QWEN_SAMPLING,
+        reasoning_effort="xhigh",
         spec=MTP,
+    ),
+    "nemochonk": Preset(
+        repo="onemunanoyo/NemoChonk-Nano-95B-A7B-Preview-Abliterated-GGUF",
+        files="NemoChonk-Nano-95B-A7B-Preview-Abliterated-BF16_MXFP4/"
+        "NemoChonk-Nano-95B-A7B-Preview-Abliterated-BF16_MXFP4-*.gguf",
+        ctx=262144,
+        sampling=MISTRAL_SAMPLING,
+        reasoning_effort="max",
+        spec=MTP,
+        draft="mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf",
+        draft_repo="unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF",
+        kv_cache="q8_0",
+        moe_cache_fit=True,
     ),
 }
 
@@ -203,15 +258,19 @@ def draft_args(p: Preset) -> list[str]:
     return ["-md", str(draft_path(p, p.draft)), *p.spec]
 
 
-def llama_serve() -> list[str]:
-    b = shutil.which("llama")
+def moe_cache_args(p: Preset) -> list[str]:
+    return ["--moe-cache-fit"] if p.moe_cache_fit else []
+
+
+def llama_server() -> list[str]:
+    b = shutil.which("llama-server")
     if b is None:
         typer.echo(
-            "Missing llama on PATH: the Dockerfile installs llama.cpp",
+            "Missing llama-server on PATH: the Dockerfile installs llama.cpp",
             err=True,
         )
         raise typer.Exit(1)
-    return [b, "serve"]
+    return [b]
 
 
 _GGUF_SCALAR = {
@@ -263,7 +322,7 @@ def gguf_meta(path: Path) -> dict[str, str | int | float | bool]:
 
 def server_command(p: Preset, model: str, gguf: Path, template: list[str]) -> list[str]:
     return [
-        *llama_serve(),
+        *llama_server(),
         "-m",
         str(gguf),
         "--alias",
@@ -291,19 +350,13 @@ def server_command(p: Preset, model: str, gguf: Path, template: list[str]) -> li
         p.kv_cache,
         "-ctv",
         p.kv_cache,
-        "--temp",
-        "1.0",
-        "--top-p",
-        "0.95",
-        "--top-k",
-        "20",
-        "--min-p",
-        "0",
+        *p.sampling,
         "--reasoning-effort",
-        REASONING_EFFORT,
+        p.reasoning_effort,
         "--reasoning-budget",
         str(p.reasoning_budget),
         *draft_args(p),
+        *moe_cache_args(p),
         "-lm",
         "mlock",
         *template,
