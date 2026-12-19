@@ -15,6 +15,7 @@ updates:
           - "*"
   - package-ecosystem: "uv"
     directory: "/"
+    versioning-strategy: "lockfile-only"
     schedule:
       interval: "cron"
       cronjob: "0 1 * * 6"
