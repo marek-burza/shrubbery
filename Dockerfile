@@ -1,7 +1,7 @@
 FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
 # Sync NVIDIA Driver & CUDA versions (`nvidia-smi`)
-FROM nvidia/cuda:13.5.0-devel-ubuntu24.04
+FROM nvidia/cuda:13.5.1-devel-ubuntu24.04
 
 ARG DEBIAN_FRONTEND=noninteractive
 
