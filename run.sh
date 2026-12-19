@@ -40,3 +40,9 @@ podman run \
   --entrypoint /bin/bash \
   ghcr.io/marek-burza/shrubbery:latest \
   "$@"
+STATUS=$?
+
+podman system prune -f --volumes
+uv cache clean
+
+exit $STATUS
