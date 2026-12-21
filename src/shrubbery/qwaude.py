@@ -14,6 +14,10 @@
 #      may spill to RAM: file under ~100 GiB. Take the largest quant that fits,
 #      except that with moe_cache_fit the non-expert weights compete with the
 #      expert cache for VRAM: nemochonk ran 46 tok/s with them in Q8_0, 33 in BF16.
+#      Set moe_cache_fit on an MoE model that spills: it caches the most used
+#      experts in VRAM (qwen4 went from 50 to 91 tok/s, flash from 26 to 46).
+#      When the cache holds little, moe_cache_cpu_share=0.5 lets the CPU compute
+#      half of the misses (nemochonk at 1M: 52 to 64 tok/s; no gain with a big cache).
 #   2. Verify on the GPU: serve it and time generation. --fit pushes layers to the
 #      CPU silently, which shows as a sharp drop in tokens/s (27b: 87 tok/s at 64K
 #      context, 53 at 72K). Set ctx to the largest value before the drop, at most the
@@ -78,6 +82,7 @@ class Preset:
     draft_repo: Optional[str] = None
     kv_cache: str = "f16"
     moe_cache_fit: bool = False
+    moe_cache_cpu_share: float = 0.0
 
     @property
     def draft_source(self) -> str:
@@ -107,7 +112,8 @@ MTP = (
 DEFAULT_MODEL = "qwen4"  # qwen4 leads for coding, flash for finance
 
 STOCK_PRESETS: dict[str, Preset] = {
-    "bonsai": Preset(  # DeepSWE 27.0, SWE-bench Verified 75.6
+    "bonsai": Preset(
+        # DeepSWE 27.0, SWE-bench Verified 75.6, 103 tok/s
         repo="prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
         files="Ternary-Bonsai-2.5-27B-Q2_0-mtp.gguf",
         ctx=262144,
@@ -116,16 +122,20 @@ STOCK_PRESETS: dict[str, Preset] = {
         spec=MTP,
         kv_cache="q8_0",
     ),
-    "flash": Preset(  # DeepSWE 58.7, SWE-bench Pro 62.5,
-        # APEX-Agents 61.0, AA-Briefcase Elo 1567, CoWorkBench 73.9
+    "flash": Preset(
+        # DeepSWE 58.7, SWE-bench Pro 62.5,
+        # APEX-Agents 61.0, AA-Briefcase Elo 1567, CoWorkBench 73.9, 53 tok/s
         repo="unsloth/Qwen3.8-Flash-Next-GGUF",
         files="UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-*.gguf",
         ctx=262144,
         sampling=QWEN_SAMPLING,
         reasoning_effort="xhigh",
+        kv_cache="q8_0",
+        moe_cache_fit=True,
     ),
-    "27b": Preset(  # DeepSWE 42.2, SWE-bench Pro 61.7,
-        # APEX-Agents 47.5, AA-Briefcase Elo 1391, CoWorkBench 70.7
+    "27b": Preset(
+        # DeepSWE 42.2, SWE-bench Pro 61.7,
+        # APEX-Agents 47.5, AA-Briefcase Elo 1391, CoWorkBench 70.7, 91 tok/s
         repo="unsloth/Qwen3.8-27B-GGUF",
         files="Qwen3.8-27B-UD-Q4_K_XL.gguf",
         ctx=65536,
@@ -135,16 +145,21 @@ STOCK_PRESETS: dict[str, Preset] = {
         draft="MTP/mtp-Qwen3.8-27B-Q4_0.gguf",
         kv_cache="q8_0",
     ),
-    "qwen4": Preset(  # DeepSWE 61.8, APEX-Agents 59.0, AA-Briefcase Elo 1486
+    "qwen4": Preset(
+        # DeepSWE 61.8, APEX-Agents 59.0,
+        # AA-Briefcase Elo 1486, 106 tok/s
         repo="unsloth/Qwen4-35B-A3B-GGUF",
         files="Q8_0/Qwen4-35B-A3B-Q8_0-*.gguf",
         ctx=262144,
         sampling=QWEN_SAMPLING,
         reasoning_effort="xhigh",
         spec=MTP,
+        kv_cache="q8_0",
+        moe_cache_fit=True,
     ),
-    "nemochonk": Preset(  # AA Intelligence Index 35.7, Terminal-Bench 4.1 32.8,
-        # FrontierCode 2.0-AA 28.2, AA-Briefcase v1.1 54.6 (qwen4 24.7, 21.2, 16.1, 49.4)
+    "nemochonk": Preset(
+        # AA Intelligence Index 35.7, Terminal-Bench 4.1 32.8,
+        # FrontierCode 2.0-AA 28.2, AA-Briefcase v1.1 54.6, 64 tok/s
         repo="ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF",
         files="NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf",
         ctx=1048576,
@@ -152,6 +167,7 @@ STOCK_PRESETS: dict[str, Preset] = {
         reasoning_effort="max",
         kv_cache="q8_0",
         moe_cache_fit=True,
+        moe_cache_cpu_share=0.5,
     ),
 }
 
@@ -171,6 +187,8 @@ ABLITERATED_PRESETS: dict[str, Preset] = {
         ctx=262144,
         sampling=QWEN_SAMPLING,
         reasoning_effort="xhigh",
+        kv_cache="q8_0",
+        moe_cache_fit=True,
     ),
     "27b": Preset(
         repo="huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF",
@@ -190,6 +208,8 @@ ABLITERATED_PRESETS: dict[str, Preset] = {
         sampling=QWEN_SAMPLING,
         reasoning_effort="xhigh",
         spec=MTP,
+        kv_cache="q8_0",
+        moe_cache_fit=True,
     ),
     "nemochonk": Preset(
         repo="onemunanoyo/NemoChonk-Nano-95B-A7B-Preview-Abliterated-GGUF",
@@ -200,6 +220,7 @@ ABLITERATED_PRESETS: dict[str, Preset] = {
         reasoning_effort="max",
         kv_cache="q8_0",
         moe_cache_fit=True,
+        moe_cache_cpu_share=0.5,
     ),
 }
 
@@ -258,7 +279,11 @@ def draft_args(p: Preset) -> list[str]:
 
 
 def moe_cache_args(p: Preset) -> list[str]:
-    return ["--moe-cache-fit"] if p.moe_cache_fit else []
+    if not p.moe_cache_fit:
+        return []
+    if not p.moe_cache_cpu_share:
+        return ["--moe-cache-fit"]
+    return ["--moe-cache-fit", "--moe-cache-cpu-share", str(p.moe_cache_cpu_share)]
 
 
 def llama_server() -> list[str]:
