@@ -113,12 +113,6 @@ GitHub Actions (`.github/workflows/ci.yaml`): On every push, it runs linting, bu
 
 ## Useful Commands (intended for human operator)
 
-Browsing numerai logs:
-
-```shell
-less +G $(find workspace/logs/ -name '*log' | sort | fzf --tac --preview 'cat {} | grep Name\: ; cat {} | grep Ensemble\: ; tail -n 36 {}')
-```
-
 Browsing notes:
 
 ```shell
